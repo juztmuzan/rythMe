@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111">
+  <title>rythMe Remote</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; background: #111; overflow-x: hidden; }
+    #bg { position: fixed; inset: -20%; background-size: cover; background-position: center; filter: blur(60px) saturate(1.7) brightness(.7); z-index: -1; transition: background-image 1s; }
+    main { padding: 22px 20px 40px; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .glass { background: rgba(255,255,255,.12); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border-radius: 26px; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 10px 30px rgba(0,0,0,.3); }
+    #art { width: 100%; aspect-ratio: 1; border-radius: 24px; object-fit: cover; box-shadow: 0 20px 50px rgba(0,0,0,.45); background: rgba(255,255,255,.08); }
+    h1 { margin: 0; font-size: 24px; } .artist { opacity: .7; margin-top: 2px; }
+    .lyric { font-size: 22px; font-weight: 700; min-height: 1.4em; } .next { opacity: .45; font-weight: 600; margin-top: 4px; }
+    .seek { display: flex; align-items: center; gap: 10px; font-size: 12px; opacity: .8; font-variant-numeric: tabular-nums; }
+    input[type=range] { flex: 1; accent-color: #fff; }
+    .ctl { display: flex; justify-content: space-around; align-items: center; padding: 10px; }
+    .ctl button { background: none; border: 0; color: #fff; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; }
+    .ctl button.play { background: #fff; color: #000; width: 74px; height: 74px; }
+    .ctl svg { width: 30px; height: 30px; }
+    form { display: flex; gap: 8px; padding: 6px; }
+    form input { flex: 1; background: transparent; border: 0; color: #fff; font-size: 16px; padding: 10px 12px; outline: none; }
+    form button, .res button { background: rgba(255,255,255,.2); border: 0; color: #fff; border-radius: 999px; padding: 10px 16px; font-weight: 600; }
+    .res { display: flex; flex-direction: column; gap: 6px; }
+    .res div { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; }
+    .res img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; }
+    .res span { flex: 1; min-width: 0; } .res small { display: block; opacity: .65; }
+    .err { text-align: center; opacity: .8; }
+  </style>
+</head>
+<body>
+  <div id="bg"></div>
+  <main>
+    <img id="art" alt="">
+    <div><h1 id="title">rythMe</h1><div id="artist" class="artist">{{Menghubungkan…}}</div></div>
+    <div class="glass" style="padding:16px 18px"><div id="lyric" class="lyric"></div><div id="next" class="next"></div></div>
+    <div class="seek"><span id="cur">0:00</span><input id="pos" type="range" min="0" max="0" step="1" aria-label="{{Posisi}}"><span id="dur">0:00</span></div>
+    <div class="ctl glass">
+      <button id="prev" aria-label="{{Sebelumnya}}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 5v14L9 12zM6 5h2v14H6z"/></svg></button>
+      <button id="play" class="play" aria-label="{{Putar atau jeda}}"><svg viewBox="0 0 24 24" fill="currentColor"><path id="pi" d="M7 4.5v15l12.5-7.5z"/></svg></button>
+      <button id="next2" aria-label="{{Berikutnya}}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l10-7zM16 5h2v14h-2z"/></svg></button>
+    </div>
+    <div class="seek"><span>🔈</span><input id="vol" type="range" min="0" max="1" step="0.01" aria-label="Volume"><span>🔊</span></div>
+    <form id="f" class="glass"><input id="q" type="search" placeholder="{{Cari lagu untuk diputar}}" aria-label="{{Cari lagu}}"><button>{{Cari}}</button></form>
+    <div id="res" class="res"></div>
+    <p id="err" class="err" hidden></p>
+  </main>
+  <script>
+    'use strict';
+    const key = new URLSearchParams(location.search).get('k');
+    const $ = id => document.getElementById(id);
+    const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    const api = (path, body) => fetch(path + '?k=' + encodeURIComponent(key), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const cmd = (c, arg) => api('/api/cmd', { cmd: c, arg }).then(refresh).catch(() => {});
+    let dragging = false, lastThumb = '';
+    async function refresh() {
+      try {
+        const s = await api('/api/state');
+        $('err').hidden = true;
+        if (!s.track) { $('artist').textContent = '{{Belum ada lagu diputar.}}'; return; }
+        $('title').textContent = s.track.title; $('artist').textContent = s.track.artist;
+        if (s.track.thumb !== lastThumb) { lastThumb = s.track.thumb; $('art').src = s.track.thumb.startsWith('http') ? s.track.thumb : ''; $('bg').style.backgroundImage = s.track.thumb.startsWith('http') ? 'url("' + s.track.thumb + '")' : 'none'; }
+        $('lyric').textContent = s.lyric || '♪'; $('next').textContent = s.nextLyric || '';
+        $('pi').setAttribute('d', s.playing ? 'M7 4h3.5v16H7zM13.5 4H17v16h-3.5z' : 'M7 4.5v15l12.5-7.5z');
+        $('dur').textContent = fmt(s.duration); $('pos').max = Math.floor(s.duration || 0);
+        if (!dragging) { $('pos').value = Math.floor(s.time); $('cur').textContent = fmt(s.time); }
+        if (document.activeElement !== $('vol')) $('vol').value = s.volume;
+      } catch { $('err').hidden = false; $('err').textContent = '{{Tidak terhubung ke rythMe. Pastikan aplikasinya terbuka dan HP di Wi-Fi yang sama.}}'; }
+    }
+    $('play').onclick = () => cmd('toggle'); $('prev').onclick = () => cmd('prev'); $('next2').onclick = () => cmd('next');
+    $('pos').oninput = () => { dragging = true; $('cur').textContent = fmt($('pos').value); };
+    $('pos').onchange = () => { dragging = false; cmd('seek', Number($('pos').value)); };
+    $('vol').onchange = () => cmd('volume', Number($('vol').value));
+    $('f').onsubmit = async e => {
+      e.preventDefault();
+      const q = $('q').value.trim(); if (!q) return;
+      $('res').textContent = '{{Mencari…}}';
+      try {
+        const list = await api('/api/cmd', { cmd: 'search', arg: q });
+        $('res').replaceChildren(...list.slice(0, 15).map(t => {
+          const row = document.createElement('div'); row.className = 'glass';
+          const img = document.createElement('img'); img.src = t.thumb; img.alt = '';
+          const span = document.createElement('span'); span.textContent = t.title;
+          const small = document.createElement('small'); small.textContent = t.artist; span.append(small);
+          const b = document.createElement('button'); b.textContent = '{{Putar}}'; b.onclick = () => { cmd('playTrack', t); $('res').replaceChildren(); $('q').value = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); };
+          row.append(img, span, b); return row;
+        }));
+      } catch { $('res').textContent = '{{Pencarian gagal.}}'; }
+    };
+    refresh(); setInterval(refresh, 1000);
+  </script>
+</body>
+</html>

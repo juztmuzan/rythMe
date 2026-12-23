@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com 'wasm-unsafe-eval'; frame-src https://www.youtube.com; img-src 'self' https: data: blob:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; worker-src 'self' blob:">
+  <title>rythMe</title>
+  <link rel="stylesheet" href="css/glass.css">
+</head>
+<body class="theme-dark glass-on lens-on">
+  <div id="bg" aria-hidden="true"><div class="bg-ambient"></div><div class="bg-art"></div><div class="bg-art"></div><div class="bg-tint"></div></div>
+  <div id="titlebar"></div>
+
+  <aside id="side" class="glass">
+    <div class="brand"><img src="icon.png" alt=""><span>rythMe</span></div>
+    <nav id="nav" aria-label="Navigasi utama"></nav>
+    <div class="side-section">
+      <div class="side-head"><span data-say="Playlist##many">Playlist</span></div>
+      <div id="sidePlaylists" class="side-list"></div>
+    </div>
+  </aside>
+
+  <main id="view" tabindex="-1"></main>
+
+  <section id="np" class="glass" aria-label="Sedang diputar">
+    <header class="np-head">
+      <div class="np-from"><small class="eyebrow" data-say="Sedang diputar">Sedang diputar</small><strong id="npFrom"></strong></div>
+      <div id="npTools" class="np-group"></div>
+    </header>
+    <div id="media" class="media">
+      <div id="yt"></div>
+      <div id="art" class="art" aria-hidden="true"><img class="art-main" alt=""></div>
+      <div id="mediaEmpty" data-say="Pilih lagu untuk mulai">Pilih lagu untuk mulai</div>
+      <div id="videoGuard" class="video-guard" aria-hidden="true"><span id="videoGuardPlay" class="vg-play"></span></div>
+    </div>
+    <div id="npLine" class="np-line" aria-hidden="true"></div>
+    <div id="npPanel" class="np-panel">
+      <div id="lyrics" class="lyrics"></div>
+      <div id="queueView" class="queue-view" hidden></div>
+    </div>
+    <div class="np-meta">
+      <div class="np-text"><div id="npTitle" class="np-title"></div><div id="npArtist" class="np-artist"></div></div>
+      <div id="npActions" class="np-actions"></div>
+    </div>
+    <button id="npNext" class="np-next" hidden></button>
+    <div id="npTabs" class="np-tabs" role="tablist"></div>
+  </section>
+
+  <header id="videoHead" hidden></header>
+
+  <footer id="bar" class="glass">
+    <div id="barGlow" aria-hidden="true"></div>
+    <div class="bar-track">
+      <div id="barCover" class="cover sm"></div>
+      <div class="bar-text"><div id="barTitle" class="t"></div><div id="barArtist" class="a"></div></div>
+      <span id="barLike" class="np-twin"></span>
+    </div>
+    <div class="bar-center">
+      <div id="controls" class="controls"></div>
+      <div class="seek">
+        <span id="cur">0:00</span>
+        <input id="pos" class="pos" type="range" min="0" max="0" step="0.1" value="0" aria-label="Posisi lagu">
+        <span id="dur">0:00</span>
+      </div>
+    </div>
+    <div id="barRight" class="bar-right"></div>
+  </footer>
+
+  <audio id="localAudio" preload="auto"></audio>
+  <div id="toasts" aria-live="polite"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

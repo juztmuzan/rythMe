@@ -1,0 +1,81 @@
+# Fitur
+
+[English](FEATURES.md) · **Bahasa Indonesia**
+
+Semua yang bisa dilakukan rythMe. Nama yang *miring* adalah sebutannya di menu bahasa Indonesia. Untuk petunjuk langkah demi langkah, lihat [panduan](GUIDE.id.md).
+
+[Musik](#musik) · [Lirik](#lirik) · [Suara](#suara) · [Jalan sendiri](#jalan-sendiri) · [Melihat ke belakang](#melihat-ke-belakang) · [Tampilan dan lainnya](#tampilan-dan-lainnya) · [Tombol](#tombol) · [Layanan](#layanan-yang-dihubungi)
+
+## Musik
+
+- ***Musik di PC*.** Pilih folder, lalu rythMe membaca tag dan sampulnya. Folder bisa dihapus satu per satu atau sekaligus; filenya tetap ada. Format: MP3, M4A/AAC/ALAC, FLAC, Ogg, Opus, WebM, WAV/W64/BWF, AIFF, CAF, AU, WMA, APE, WavPack, TTA, TAK, Shorten, Musepack, DSD (DSF, DFF), Dolby Digital, DTS, TrueHD, AMR, ATRAC, dan QOA. File yang tidak bisa diputar Chromium dibuatkan salinan FLAC saat pertama diputar; salinan disimpan paling banyak 2 GB.
+- **YouTube Music.** Cari lagu, video, album, artis, playlist, dan podcast. Pemutarannya memakai pemutar sematan milik YouTube sendiri.
+- **Akun YouTube Music.** Menampilkan playlist dan lagu yang kamu sukai. Masuknya lewat Chrome atau Edge milikmu.
+- **Akun Spotify.** Menampilkan playlist, album tersimpan, dan lagu yang disukai. Lagunya diputar dari YouTube Music.
+- ***Impor playlist*** dari tautan Spotify dan Apple Music, serta berkas CSV dan M3U.
+
+## Lirik
+
+- Sumber: LRCLIB, BetterLyrics, Zarz-LRC, LyricsPlus, BiniLyrics, lrc.red, KuGou, Unison, Paxsenix, dan YouTube Music. Masing-masing bisa dimatikan. Lirik yang tersimpan di dalam file juga dipakai.
+- Empat gaya: daftar (*Baris*), *Dinamis* (beberapa kata sekaligus dalam ukuran berbeda), *Mesin tik* (huruf demi huruf mengikuti penyanyi), dan *Chat*. Lima jenis huruf, dua ketebalan, cahaya lembut yang bisa dinyalakan, dan baris yang sudah lewat meninggalkan jejak atau menghilang.
+- Penyorotan per kata atau per baris. Di *Chat*, gelembung muncul saat dinyanyikan, titik mengetik menandai yang berikutnya, dan penyanyi kedua serta suara latar ada di sisi seberang.
+- Terjemahan, dan huruf Latin untuk aksara Jepang, Mandarin, dan lainnya.
+- *Tulis lirik*, *Sinkronkan lirik* dengan mengetuk mengikuti lagu, dan geseran waktu untuk tiap lagu.
+- *Bagikan lirik*: baris pilihan sebagai gambar atau video yang kata-katanya menyala bersama lagu; tampilan, latar, huruf, warna, dan bentuknya bisa dipilih.
+
+## Suara
+
+- *Bentuk suara*: sepuluh gaya suara (*Asli*, *Bass tebal*, *Jernih*, *Lirih*, *Konser*, *Keliling* (8D), *Lo-fi*, *Slowed + reverb*, *Speed up*, *Nightcore*), suara yang kamu simpan, bidang *Rasa*, bass dan treble, *Kurva nada* sepuluh pita, koreksi headphone dari AutoEq, ruang, dan laju.
+- *Panel kontrol*, di bilah pemutar: gaya, kecepatan, nada, dan ruang lagu yang sedang diputar, bersama timer tidur, *Mode video*, dan musik pagi.
+- Kenyaringan antarlagu yang rata, jeda pendek atau tanpa jeda, atau berbaur selama 1 sampai 10 detik.
+- *Kualitas lagu ini* menunjukkan mutu file atau stream yang sebenarnya.
+- Pilih perangkat keluaran, atau utamakan DAC USB saat tersambung.
+
+## Jalan sendiri
+
+- *Musik pagi*, *Rutinitas* (bisa ditulis sebagai kalimat: "tiap jam 10 malam putar lagu santai"), *Jam tidur*, dan *Timer tidur*.
+- rythMe bisa menjeda saat aplikasi lain bersuara, mengecil saat ada aplikasi layar penuh, dan melanjutkan saat Bluetooth tersambung.
+- Lagu sejenis diputar setelah antrean habis.
+- Reff tampak sebagai bagian yang lebih terang di bilah putar. Tahan tombol Berikutnya untuk loncat ke sana.
+
+## Melihat ke belakang
+
+- *Statistik* per hari, pekan, bulan, dan tahun.
+- *Kilas balik*, cerita dari satu bulan, kuartal, tahun, atau semuanya.
+- Streak untuk tiap hari dengan setidaknya 15 menit musik, dengan empat *Pemulihan* sebulan dan api yang tumbuh.
+
+## Tampilan dan lainnya
+
+- Tema gelap, terang, atau mengikuti Windows; kaca atau datar; warna dari sampul; 20 ikon aplikasi.
+- *Mode video*, di *Panel kontrol*, untuk lagu dari YouTube Music: video utuh di kartu berwarna sampul, dengan lirik atau antrean di sampingnya. Klik videonya untuk menjeda; sampul kecil di bilah pemutar menyembunyikan panel supaya videonya lebih lega. *Layar penuh* (tombolnya, atau klik dua kali) hanya menampilkan video, dan kontrolnya menghilang setelah beberapa detik tanpa gerakan. *Pengaturan → Pemutaran → Video musik* bisa membukanya otomatis untuk lagu dari hasil pencarian video, atau mematikannya.
+- *Mode ambient*: jam, sampul, dan lirik di layar penuh, di atas latar berputar yang dibuat dari sampul, atau gelap polos. Sampulnya di kiri, tengah, atau kanan dalam lima ukuran dan tiga bentuk, atau memenuhi sisinya dari atas ke bawah lalu melebur ke latar. Bingkai, gerak, lirik, dan jam bisa diubah, dan semuanya bisa dikembalikan ke awal.
+- *Poster lagu*: kartu lagu dari kaca di atas warna sampul, atau di sekelilingmu di foto atau videomu sendiri, dengan cahaya, efek film, tulisan, dan stiker; disimpan sebagai gambar, video dengan suara, atau foto bergerak.
+- *Kontrol dari HP*: pindai kode QR di Wi-Fi yang sama. Mati sampai kamu menyalakannya.
+- Bahasa Inggris dan Indonesia.
+- Cadangkan dan pulihkan pustaka sebagai satu berkas.
+
+## Tombol
+
+| Tombol | Fungsi |
+|---|---|
+| Spasi | Putar atau jeda |
+| ← / → | Mundur atau maju 5 detik |
+| Ctrl + ← / → | Lagu sebelumnya atau berikutnya |
+| Ctrl + F | Cari |
+| Ctrl + L | Sukai lagu, atau batalkan |
+| Esc | Keluar dari layar penuh, mode video, atau mode ambient; menutup menu atau jendela |
+
+## Layanan yang dihubungi
+
+YouTube dihubungi setiap kali rythMe berjalan, karena pemutarnya dimuat di awal dan Beranda menampilkan rekomendasi YouTube Music. Yang lain hanya dihubungi saat fiturnya kamu pakai.
+
+| Layanan | Untuk | Yang diterimanya |
+|---|---|---|
+| YouTube dan YouTube Music | pemutar, rekomendasi, pencarian, pustaka akun, sampul | pencarian, lagu yang kamu putar, sesi masukmu kalau dihubungkan |
+| Spotify | pustaka akun, tautan playlist, sampul | sesi masukmu kalau dihubungkan, pencarian di halaman Spotify, tautannya |
+| Apple Music, pencarian iTunes | tautan playlist, mengenali lagu untuk lirik | tautannya, atau judul dan artis |
+| Sumber lirik di atas | lirik | judul, artis, album, dan durasi |
+| MyMemory | terjemahan | baris liriknya |
+| GitHub (AutoEq) | koreksi headphone | model yang kamu pilih |
+
+Seperti situs web mana pun, masing-masing juga melihat alamat internetmu.

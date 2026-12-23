@@ -1,0 +1,73 @@
+{
+  "name": "rythme",
+  "productName": "rythMe",
+  "version": "1.3.0",
+  "description": "Desktop music player with synced lyrics",
+  "author": "rythMe",
+  "license": "MIT",
+  "main": "main.mjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "any-ascii": "^0.3.3",
+    "kuroshiro": "^1.2.1",
+    "kuroshiro-analyzer-kuromoji": "^1.1.0",
+    "music-metadata": "^13.5.1",
+    "pinyin-pro": "^3.29.5",
+    "qrcode": "^1.5.4",
+    "youtubei.js": "^18.3.0"
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "mediabunny": "^1.66.7"
+  },
+  "build": {
+    "appId": "app.senandung.desktop",
+    "productName": "rythMe",
+    "files": [
+      "main.mjs",
+      "preload.cjs",
+      "renderer/**/*",
+      "lib/**/*",
+      "assets/**/*",
+      "licenses/**/*",
+      "LICENSE",
+      "THIRD-PARTY.md"
+    ],
+    "asarUnpack": [
+      "lib/watch.ps1",
+      "assets/app-icons"
+    ],
+    "extraResources": [
+      {
+        "from": "build/ffmpeg",
+        "to": "."
+      }
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "installerLanguages": [
+        "en_US",
+        "id_ID"
+      ],
+      "displayLanguageSelector": true,
+      "include": "build/installer.nsh"
+    }
+  }
+}

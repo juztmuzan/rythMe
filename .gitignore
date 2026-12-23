@@ -1,0 +1,21 @@
+# Dependencies and builds
+node_modules/
+dist/
+
+# 231 MB, over GitHub's 100 MB file limit. docs/BUILDING.md says where to get it.
+build/ffmpeg/ffmpeg.exe
+
+# Private notes, recordings, signing keys: never publish
+pribadi/
+*.jks
+*.keystore
+*.apk
+*.idsig
+*.mp4
+.env*
+
+# Machine clutter
+.claude/
+*.log
+Thumbs.db
+desktop.ini

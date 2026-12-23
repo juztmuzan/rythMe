@@ -1,0 +1,93 @@
+// The arithmetic behind two lyric styles. Dynamic: which words share a row and which are large, the way music
+// templates in Stories set them. Typewriter: how many letters have been struck at a moment of the song.
+
+const SMALL = new Set(('a an and are as at be but by do for from had has have he her him his i i\'m i\'ve if in into is it its just me my no not of oh on or our she so that the their them then there they this to too up us was we were what when who will with yeah you your you\'re '
+  + 'aku kamu dan yang di ke dari ini itu untuk dengan pada ku mu nya tak tidak akan ada juga saja jika bila kau dia kita kami oh').split(' '));
+const plain = w => w.toLowerCase().replace(/’/g, "'").replace(/[^\p{L}\p{N}']/gu, '');
+const NO_SPACES = /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff]/;
+
+/** The words of a line with where each begins and ends. Scripts without spaces are cut into words first. */
+export function timed(line) {
+  const src = line.words?.length ? line.words : [{ text: line.text, time: line.time }], out = [];
+  src.forEach((w, i) => {
+    const end = Math.max(w.time + .05, src[i + 1]?.time ?? line.end ?? w.time + .6), text = w.text.trim();
+    if (!text) return;
+    if (!NO_SPACES.test(text) || text.length < 4) { out.push({ text, time: w.time, end, space: true }); return; }
+    // Short pieces (particles) stay with the word before them.
+    const parts = [];
+    for (const { segment } of new Intl.Segmenter('ja', { granularity: 'word' }).segment(text)) if (parts.length && (segment.length < 2 || parts.at(-1).length < 2)) parts[parts.length - 1] += segment; else parts.push(segment);
+    let at = 0;
+    parts.forEach((p, k) => { const from = w.time + (end - w.time) * at / text.length; at += p.length; out.push({ text: p, time: from, end: w.time + (end - w.time) * at / text.length, space: k === parts.length - 1 }); });
+  });
+  return out;
+}
+
+// ---- Dynamic -----------------------------------------------------------------------------------
+const MOST = 7, LONG = 36; // words and letters in one arrangement
+const SCALES = { 1: [[1]], 2: [[1, .5], [.5, 1], [1, .36], [.36, 1], [1, .7], [.7, 1]], 3: [[.36, 1, .5], [.5, 1, .36], [.5, .36, 1], [.36, .6, 1], [1, .5, .36], [1, .36, .6], [.6, 1, .6]] };
+const letters = ws => ws.reduce((n, w) => n + w.text.length + (w.space ? 1 : 0), 0);
+
+/** Cuts a long line where the singer breathes, at a comma, or in the middle. */
+function parts(ws) {
+  if (ws.length < 2 || (ws.length <= MOST && letters(ws) <= LONG)) return [ws];
+  const all = letters(ws);
+  let best = 1, most = -Infinity;
+  for (let i = 1; i < ws.length; i++) {
+    const even = 1 - Math.abs(letters(ws.slice(0, i)) / all - .5) * 2, held = ws[i - 1].end - ws[i - 1].time;
+    const score = even * 1.6 + (/[,.;!?，、。]$/.test(ws[i - 1].text) ? .7 : 0) + Math.min(.5, held * .3) - (SMALL.has(plain(ws[i - 1].text)) ? .35 : 0);
+    if (score > most) { most = score; best = i; }
+  }
+  return [...parts(ws.slice(0, best)), ...parts(ws.slice(best))];
+}
+
+/** Every way to put n words on one to three rows, as the places where a row begins. */
+function* cuts(n) {
+  yield [0];
+  for (let a = 1; a < n; a++) { yield [0, a]; for (let b = a + 1; b < n; b++) yield [0, a, b]; }
+}
+const chance = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32; };
+
+function arrange(ws, aspect, name, last) {
+  // The word to stress: the longest that is not a little one; of equals the later.
+  const key = ws.reduce((b, w) => { const n = plain(w.text).length - (SMALL.has(plain(w.text)) ? 20 : 0); return n >= b.n ? { n, w } : b; }, { n: -99, w: ws[0] }).w;
+  let best = null;
+  for (const at of cuts(ws.length)) {
+    const rows = at.map((from, i) => ws.slice(from, at[i + 1]));
+    for (const scales of SCALES[rows.length]) {
+      const wide = rows.map((r, i) => letters(r) * .62 * scales[i]), tall = scales.reduce((a, b) => a + b, 0);
+      const size = Math.min(aspect / Math.max(...wide), .92 / tall, .5), look = scales.join('/');
+      const filled = rows.reduce((a, r, i) => a + wide[i] * scales[i], 0) * size * size / aspect, large = rows[scales.indexOf(1)];
+      const score = filled * 1.5 + (large.includes(key) ? .35 : 0) - (large.every(w => SMALL.has(plain(w.text))) ? .3 : 0) - (Math.min(...scales) * size < .07 ? .5 : 0)
+        - (rows.length === 1 && ws.length > 2 ? .4 : 0) - (rows.some((r, i) => i && SMALL.has(plain(rows[i - 1].at(-1).text)) && rows[i - 1].length > 1) ? .06 : 0)
+        - (look === last ? 2 : 0) + chance(name + look + at) * .3;
+      if (!best || score > best.score) best = { score, look, rows: rows.map((words, i) => ({ scale: scales[i], words })) };
+    }
+  }
+  return best;
+}
+
+/** The whole song as arrangements for an area of this width/height: [{ line, start, end, look, rows: [{ scale, words }] }]. */
+export function verses(lines, aspect) {
+  const out = [];
+  lines.forEach((l, line) => {
+    if (!/[\p{L}\p{N}]/u.test(l.text || '')) return; // "..." and "♪" only mark a pause
+    parts(timed(l)).forEach((ws, i) => {
+      const { look, rows } = arrange(ws, aspect, `${line}.${i}.${l.text}`, out.at(-1)?.look);
+      out.push({ line, start: ws[0].time, end: ws.at(-1).end, look, rows });
+    });
+  });
+  return out;
+}
+
+// ---- Typewriter --------------------------------------------------------------------------------
+/** How many letters (with the spaces between words) are on the paper at `t`. A word's letters come while it is
+ *  sung: `pace` is the part of its time they take. */
+export function typed(words, t, pace) {
+  let n = 0;
+  for (const [i, w] of words.entries()) {
+    if (t < w.time) break;
+    const size = w.text.length, takes = Math.min(w.end - w.time, size * .17) * pace;
+    n += (i && words[i - 1].space ? 1 : 0) + Math.min(size, Math.floor((t - w.time) / takes * size + 1e-6) + 1);
+  }
+  return n;
+}
