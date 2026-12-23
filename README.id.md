@@ -106,6 +106,10 @@ Dokumentasi teknisnya berbahasa Inggris:
 | memahami susunan kode | [Architecture](docs/ARCHITECTURE.md) |
 | melaporkan masalah atau mengirim perubahan | [Contributing](CONTRIBUTING.md) |
 
+## Dibuat oleh
+
+[juztmuzan](https://github.com/juztmuzan), dibantu [Claude Code](https://claude.com/claude-code).
+
 ## Lisensi
 
 [MIT](LICENSE). Bagian pihak ketiga tetap memakai lisensinya masing-masing, terdaftar di [THIRD-PARTY.md](THIRD-PARTY.md); ffmpeg yang ikut di installer berlisensi GPL v3.

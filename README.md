@@ -104,6 +104,10 @@ npm test
 | find your way in the code | [Architecture](docs/ARCHITECTURE.md) |
 | report a bug or send a change | [Contributing](CONTRIBUTING.md) |
 
+## Made by
+
+[juztmuzan](https://github.com/juztmuzan), with help from [Claude Code](https://claude.com/claude-code).
+
 ## Licence
 
 [MIT](LICENSE). Third-party parts keep their own licences, listed in [THIRD-PARTY.md](THIRD-PARTY.md); the ffmpeg shipped with the installer is GPL v3.
