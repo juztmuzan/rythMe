@@ -28,7 +28,7 @@ Everything rythMe can do. Names in *italics* are what the English interface call
 - *Sound shape*: ten sound styles (*Original*, *Bass boost*, *Clear*, *Hushed*, *Concert*, *Orbit* (8D), *Lo-fi*, *Slowed + reverb*, *Speed up*, *Nightcore*), sounds you save, a *Feel* pad, bass and treble, a ten-band *Tone curve*, headphone corrections from AutoEq, room and speed.
 - *Control panel*, in the player bar: style, speed, pitch and room of the song that plays, with the sleep timer, *Video mode* and morning music.
 - Even loudness between songs, a short or no gap, or blending for 1 to 10 seconds.
-- *This song's quality* shows what the file or stream really is.
+- *This song's quality* shows what the file or stream really is. For songs on this PC it reads the whole file: damage, bits in use, frequency range, traces of lossy compression, raised quality, loudness and clipping, with a spectrogram. For songs from YouTube it looks at 30 seconds of the sound while the song plays.
 - Choose the output device, or prefer a USB DAC when one is connected.
 
 ## Playing by itself

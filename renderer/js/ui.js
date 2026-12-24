@@ -108,6 +108,10 @@ const P = {
   'trend-down': 'M3 7l6 6 4-4 7 7M16 17h5v-5',
   music: 'M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 18V5l11-2v12M20 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.5h.01',
+  puzzle: 'M9.5 6V4.8a2.2 2.2 0 0 1 4.4 0V6H18v4.1h1.2a2.2 2.2 0 0 1 0 4.4H18V20h-4.6v-1.2a2.1 2.1 0 0 0-4.2 0V20H4.5v-5h1.2a2.1 2.1 0 0 0 0-4.2H4.5V6z',
+  layers: 'M12 3l9 5-9 5-9-5 9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5',
+  'minus-circle': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12h8',
+  refresh: 'M20 11a8 8 0 0 0-14.3-4L3.5 9.3M3.5 4.5v4.8h4.8M4 13a8 8 0 0 0 14.3 4l2.2-2.3M20.5 19.5v-4.8h-4.8',
   lock: 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v9H5zM12 15v2',
 };
 const FILLED = new Set(['play', 'pause', 'next', 'prev']);
@@ -207,6 +211,7 @@ export function sheet(title, body, { wide = false, onClose, cls = '', mayClose }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetStack.length) { e.stopPropagation(); sheetStack.at(-1)(); } }, true);
 
 // ---- Popup menu -----------------------------------------------------------------
+/** An item that is a node is shown as it is, and does not close the menu. */
 export function menu(anchor, items, head) {
   document.querySelector('body > .menu')?.remove();
   const close = () => {
@@ -220,7 +225,7 @@ export function menu(anchor, items, head) {
   const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   // The label leads and its icon closes the row; a nested list is a row of small tiles.
   const entry = it => el('button.menu-item', { attrs: { role: 'menuitem' }, on: { click: () => { close(); it.run(); } } }, el('span', { textContent: it.label }), it.icon ? icon(it.icon, { size: 18 }) : null);
-  const m = el('div.menu.glass', { attrs: { role: 'menu' } }, head?.(close), items.filter(Boolean).map(it => it === '-' ? el('hr') : Array.isArray(it) ? el('div.menu-quick', {}, it.map(entry)) : entry(it)));
+  const m = el('div.menu.glass', { attrs: { role: 'menu' } }, head?.(close), items.filter(Boolean).map(it => it === '-' ? el('hr') : it instanceof Node ? it : Array.isArray(it) ? el('div.menu-quick', {}, it.map(entry)) : entry(it)));
   document.body.append(m);
   growFrom(m, anchor);
   setTimeout(() => document.addEventListener('mousedown', off, true));
@@ -408,9 +413,11 @@ export function loadImage(url) {
   });
 }
 
-export function cover(url, cls = '') {
+/** `full`: shown large, so a song on this PC gives its whole cover and not the small copy for lists. */
+export function cover(url, cls = '', { full = false } = {}) {
   if (!url) return el('div.cover' + (cls ? '.' + cls : ''), {}, icon('disc', { size: 22 }));
   if (!fx.pictures) url = url.replace('=w544-h544', '=w226-h226');
+  if (!full && url.startsWith('/covers/')) url += '?small';
   const img = el('img', { src: url, alt: '', loading: 'lazy', decoding: 'async' });
   // A cover that won't load: try once through the app's own image proxy, then show the disc icon
   // instead of a broken image.

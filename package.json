@@ -29,6 +29,10 @@
   },
   "build": {
     "appId": "app.senandung.desktop",
+    "electronLanguages": [
+      "en-US",
+      "id"
+    ],
     "productName": "rythMe",
     "files": [
       "main.mjs",
@@ -47,6 +51,10 @@
     "extraResources": [
       {
         "from": "build/ffmpeg",
+        "to": "."
+      },
+      {
+        "from": "build/ytdlp",
         "to": "."
       }
     ],

@@ -23,6 +23,17 @@ npx electron . --user-data-dir=C:\somewhere\else
 - **To run from source,** any ffmpeg on `PATH` works: `winget install Gyan.FFmpeg`. Without it, formats Chromium cannot play stay silent.
 - **To build the installer,** copy a static `ffmpeg.exe` to `build/ffmpeg/ffmpeg.exe`. The `ffmpeg-LICENSE.txt` and `ffmpeg-README.txt` next to it belong to gyan.dev's 9.1 full build. When you use another build, replace them with that build's own files.
 
+## yt-dlp
+
+`yt-dlp.exe` downloads the audio of a YouTube song. It is not in the repository either; download it from the project's releases:
+
+```powershell
+curl.exe -L -o build/ytdlp/yt-dlp.exe https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe
+```
+
+- **To run from source,** keep `yt-dlp.exe` in `build/ytdlp/` (as above) or install it on `PATH` (`winget install yt-dlp`). Without it, the Unduh menu reports *yt-dlp not found*.
+- **To build the installer,** the same `build/ytdlp/yt-dlp.exe` is bundled automatically. YouTube keeps changing its player, so refresh the file before a release.
+
 ## Installer
 
 ```bash

@@ -26,6 +26,8 @@
 
 **[FFmpeg](https://ffmpeg.org)**, the Windows build by [gyan.dev](https://www.gyan.dev/ffmpeg/builds/), under the **GNU GPL v3**. rythMe runs it as a separate program. Its licence is in [build/ffmpeg/ffmpeg-LICENSE.txt](build/ffmpeg/ffmpeg-LICENSE.txt); the exact version and a link to its source code are in [build/ffmpeg/ffmpeg-README.txt](build/ffmpeg/ffmpeg-README.txt).
 
+**[yt-dlp](https://github.com/yt-dlp/yt-dlp)**, the Windows build from the project's own GitHub releases, under **The Unlicense**. rythMe runs it as a separate program to download the audio of a YouTube song.
+
 ## Data
 
 Headphone corrections are read from [AutoEq](https://github.com/jaakkopasanen/AutoEq) (MIT) when you look for a model.

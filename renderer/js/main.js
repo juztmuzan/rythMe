@@ -16,6 +16,7 @@ import './ytmusic.js'; // registers the YouTube Music page
 import './home.js'; // registers the Beranda page and its mood pages
 import './search.js'; // registers the Cari page
 import './library.js'; // registers the Pustaka page
+import { startDownloads } from './downloads.js'; // also registers the Unduhan page
 import './playback.js'; // registers Musik pagi, Rutinitas and Jam tidur
 import './tone-page.js'; // registers Bentuk suara
 import './groups.js'; // registers the song-list pages (PC music, liked, history, all songs) and their groups
@@ -30,10 +31,18 @@ for (const n of document.querySelectorAll('[aria-label]')) n.setAttribute('aria-
 
 const NAV = [['home', say('Beranda'), 'home'], ['search', say('Cari'), 'search'], ['library', say('Pustaka'), 'library'], ['you', say('Kamu'), 'user']];
 
+/** Opened without internet: try again until YouTube's script arrives. */
+function loadYouTube() {
+  const s = el('script', { src: 'https://www.youtube.com/iframe_api' });
+  s.addEventListener('error', () => { s.remove(); setTimeout(loadYouTube, 5000); });
+  document.head.append(s);
+}
+
 async function boot() {
   await loadState();
   applyTheme();
   await startPerf();
+  await startDownloads(); // before the queue comes back: a downloaded song is loaded from its file
   // The 'Kamu' button shows the profile photo and name once there is one.
   const drawNav = () => $('#nav').replaceChildren(...NAV.map(([k, label, ic]) => el('button.nav-btn' + (k === route()?.name || (k === 'you' && route()?.name === 'settings') ? '.on' : ''), { dataset: { route: k }, on: { click: () => go(k) } },
     k === 'you' && (state.profile.photo || profileName()) ? avatar(22) : icon(ic), el('span', { textContent: k === 'you' ? profileName() || label : label }))));
@@ -56,7 +65,7 @@ async function boot() {
   initGlassTabs(); // sliding liquid-glass indicator for the sidebar nav + now-playing tabs
 
   // Load the YouTube player API only now that our handler is in place.
-  document.head.append(el('script', { src: 'https://www.youtube.com/iframe_api' }));
+  loadYouTube();
 
   state.engineOk = await api.engine.get();
   applyVolume();

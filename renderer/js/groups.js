@@ -1,6 +1,7 @@
 // Song lists of the library (PC music, liked, history, all songs) with grouping by artist, album,
 // genre, year or folder.
-import { state, save } from './state.js';
+import { state, save, emit } from './state.js';
+import { player } from './player.js';
 import { el, icon, cover, fmt, fill, debounce, toast } from './ui.js';
 import { registerPage, head, hero, go, rerender, playButtons, trackList } from './views.js';
 import { slideLens } from './glasstabs.js';
@@ -84,6 +85,15 @@ function groupSongs(songs, kind) {
 const matches = (t, q) => [t.title, t.artist, t.album, ...(t.genre ?? [])].some(s => (s || '').toLowerCase().includes(q));
 
 // ---- PC music scan -----------------------------------------------------------------------------
+/** Liked songs, playlists and the rest keep a copy of a song: a scan can give its cover another file. */
+function followCovers() {
+  const thumbs = new Map(state.localTracks.map(t => [t.id, t.thumb]));
+  const follow = list => { let n = 0; for (const t of list ?? []) if (t.kind === 'local' && thumbs.get(t.id) && t.thumb !== thumbs.get(t.id)) { t.thumb = thumbs.get(t.id); n++; } return n; };
+  for (const key of ['liked', 'history', 'plays']) if (follow(state[key])) save(key);
+  if (state.playlists.filter(p => follow(p.tracks)).length) { save('playlists'); emit('playlists'); }
+  if (follow(player.queue)) emit('queue'); // it also writes the saved queue
+}
+
 let scanning = null;
 export function rescanLocal(onStatus = () => {}) {
   if (scanning) return scanning;
@@ -94,6 +104,7 @@ export function rescanLocal(onStatus = () => {}) {
     do { asked = [...state.localFolders]; tracks = await api.local.scan(asked); } while (state.localFolders.some(f => !asked.includes(f))); // added meanwhile
     state.localTracks = songsIn(tracks, state.localFolders); // and removed meanwhile
     save('localTracks');
+    followCovers();
     if (state.localFolders.length) toast(say`${state.localTracks.length} lagu ditemukan.`);
   };
   scanning = run()

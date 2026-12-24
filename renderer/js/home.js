@@ -7,7 +7,8 @@ import { el, icon, iconBtn, cover, fmt, fill, menu, toast } from './ui.js';
 import { registerPage, head, section, go, row, trackList, trackMenu } from './views.js';
 import { songsOf } from './groups.js';
 import { mosaic } from './library.js';
-import { streakCard } from './streak.js';
+import { streakSlot } from './streak.js';
+import { offlineCard } from './downloads.js';
 import { slideLens } from './glasstabs.js';
 import { GLIDE, moves } from './motion.js';
 import { say, locale } from './i18n.js';
@@ -169,8 +170,9 @@ registerPage('home', () => {
   const today = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   return [
     head(say('Beranda'), el('button.pill', { on: { click: e => shuffleMenu(e.currentTarget) } }, icon('shuffle', { size: 16 }), say('Acak')), today),
-    state.settings.streakOnHome ? streakCard() : null,
+    streakSlot(),
     nowSection(index), tasteSection(index), resumeSection(index),
+    offlineCard(),
     state.playlists.length ? [section(say('Milik kamu'), say('Playlist buatanmu'), iconBtn('chevron-right', say('Buka Pustaka'), () => go('library'))),
       row(state.playlists.map(p => ({ type: 'local-playlist', id: p.id, title: p.title, thumb: p.thumb || p.tracks[0]?.thumb, artist: say`${p.tracks.length} lagu` })))] : null,
     recent.length ? [section(say('Terakhir diputar'), say('Riwayat'), iconBtn('chevron-right', say('Buka riwayat'), () => go('history'))), row(recent)] : null,

@@ -34,7 +34,7 @@ export async function controlPanel(anchor) {
     return [
       el('div.cp-tiles', {},
         tile('moon', say('Timer tidur'), sleep.until === -1 ? say('Akhir lagu ini') : sleep.until ? hm(sleep.until) : say('Mati'), sleep.until !== 0, sleepSheet),
-        state.settings.videoFrom !== 'off' && player.current() && player.current().kind !== 'local' ? tile('video', say('Mode video'), video ? say('Nyala') : say('Mati'), video, () => setVideoMode(!video)) : null,
+        state.settings.videoFrom !== 'off' && player.current() && !player.isLocal() ? tile('video', say('Mode video'), video ? say('Nyala') : say('Mati'), video, () => setVideoMode(!video)) : null,
         tile('sun', say('Musik pagi'), wake ? hm(wake) : say('Mati'), !!wake, () => go('wakes'))),
       el('header.cp-head', {}, el('h2', { textContent: say('Suara') }), sound.reset),
       ...sound.rows,

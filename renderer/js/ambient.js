@@ -177,7 +177,7 @@ export function ambient(onOff) {
   const fillTrack = async tr => {
     cur = tr;
     title.textContent = tr.title; artist.textContent = tr.artist;
-    pic.replaceChildren(cover(large(tr.thumb)));
+    pic.replaceChildren(cover(large(tr.thumb), '', { full: true }));
     fillLike();
     const c = await artColors(tr.thumb);
     if (cur !== tr || !box.isConnected) return;

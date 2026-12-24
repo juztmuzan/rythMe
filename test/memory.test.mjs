@@ -4,7 +4,7 @@ import { createImageCache } from '../lib/image-cache.mjs';
 import { romanize } from '../lib/lyrics.mjs';
 import { romajiLoaded } from '../lib/romaji.mjs';
 import { Parser } from 'youtubei.js';
-import { stampIn } from '../lib/youtube.mjs';
+import { stampIn, warmUp } from '../lib/youtube.mjs';
 
 test('covers in memory are limited by their size, and the ones in use stay', () => {
   const c = createImageCache(100), pic = n => ({ type: 'image/jpeg', body: Buffer.alloc(n) });
@@ -34,7 +34,8 @@ test("the number YouTube asks for is found in its player's script", () => {
   assert.equal(stampIn('nothing here'), null);
 });
 
-test('something new in an answer from YouTube is skipped with one line of our own', t => {
+test('something new in an answer from YouTube is skipped with one line of our own', async t => {
+  await warmUp();
   const warn = t.mock.method(console, 'warn', () => {});
   assert.doesNotThrow(() => Parser.parseItem({ brandNewThingRenderer: { title: { simpleText: 'x' } } }));
   assert.deepEqual(warn.mock.calls.map(c => c.arguments.slice(0, 3)), [['YouTube answer:', 'class_not_found', 'BrandNewThing']]);

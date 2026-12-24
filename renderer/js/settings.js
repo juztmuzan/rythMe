@@ -8,6 +8,7 @@ import { resetFolders } from './groups.js';
 import { playbackRows } from './playback.js';
 import { performanceRows } from './perf-page.js';
 import { player, beforeClose } from './player.js';
+import { downloadSettings } from './downloads.js';
 import { LANGS } from './i18n-core.mjs';
 import { say, lang, point } from './i18n.js';
 
@@ -89,12 +90,12 @@ function parts() {
       rowEl('video', 'YouTube Music', say('Bawa lagu disukai dan playlist dari akunmu.'), el('div.conn-ctl', {}, ytStatus, ytButtons)),
       linkRow('library', say('Buka pustaka YouTube Music'), null, () => go('ytmusic'))); }],
     remote: [say('Kontrol dari HP'), () => group(null, remoteBlock())],
-    data: ['Data', () => group(null,
+    data: ['Data', () => [...downloadSettings(), ...group(say('Pustaka dan preferensi'),
       rowEl('download', say('Cadangkan'), say('Simpan semua pustaka, playlist, dan pengaturan ke satu berkas.'), el('button.pill', { textContent: say('Simpan cadangan'), on: { click: async () => { if (await api.backup.export()) toast(say('Cadangan disimpan.')); } } })),
       rowEl('upload', say('Pulihkan'), say('Ganti data sekarang dengan isi berkas cadangan.'), el('button.pill', { textContent: say('Pulihkan…'), on: { click: restore } })),
       rowEl('trash', say('Hapus riwayat dengar'), say('Riwayat, statistik, dan recap dimulai dari awal.'), el('button.pill', { textContent: say('Hapus'), on: { click: clearHistory } })),
       rowEl('folder', say('Reset folder lagu'), say('Kosongkan daftar folder musik di PC. File lagunya tidak dihapus.'), el('button.pill', { textContent: say('Reset folder'), on: { click: resetFolders } })),
-      rowEl('repeat', say('Atur ulang preferensi'), say('Kembalikan tampilan, lirik, suara, dan ikon ke bawaan.'), el('button.pill', { textContent: say('Atur ulang…'), on: { click: resetPrefs } })))],
+      rowEl('repeat', say('Atur ulang preferensi'), say('Kembalikan tampilan, lirik, suara, dan ikon ke bawaan.'), el('button.pill', { textContent: say('Atur ulang…'), on: { click: resetPrefs } })))]],
   };
 }
 
@@ -110,7 +111,7 @@ registerPage('settings', ({ part }) => {
   const menu = [
     ...group(null, linkRow('play', say('Pemutaran'), say('Sambungan lagu, suara, musik pagi, jam tidur'), open('pemutaran')), linkRow('lyrics', say('Lirik'), say('Gaya, terjemahan, layar kunci'), open('lirik'))),
     ...group(null, linkRow('palette', say('Tampilan'), say('Bahasa, tema, pemutar, ikon aplikasi'), open('tampilan')), linkRow('gauge', say('Performa'), say('Animasi dan efek, untuk laptop ringan sampai kuat'), open('performa')), linkRow('phone', say('Kontrol dari HP'), say('Remote lewat kode QR'), open('remote')),
-      linkRow('download', 'Data', say('Cadangan, riwayat, atur ulang'), open('data'))),
+      linkRow('download', 'Data', say('Unduhan, cadangan, riwayat, atur ulang'), open('data'))),
     ...group(say('Asal musik'), yt, spotify,
       linkRow('folder', say('Musik di PC'), state.localFolders.join(' · ') || say('Belum ada folder'), () => go('local')),
       linkRow('link', say('Impor playlist'), say('Tautan Spotify atau Apple Music, berkas CSV atau M3U'), () => import('./imports.js').then(m => m.importSheet()))),

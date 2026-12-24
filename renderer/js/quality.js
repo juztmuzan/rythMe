@@ -1,8 +1,9 @@
-// "Kualitas lagu ini": honest audio-quality facts read from the file's own header,
-// plus an output-device picker.
+// "Kualitas lagu ini": what the file's own header says, and for songs on this PC what its sound is really like
+// (inspect.js). Plus an output-device picker.
 import { state, setSetting } from './state.js';
 import { el, icon, sheet, toast } from './ui.js';
-import { player, applyOutput } from './player.js';
+import { player, applyOutput, findSpotifySong, heardId, unmatched } from './player.js';
+import { inspectView, listenView } from './inspect.js';
 import { say, point } from './i18n.js';
 
 const api = window.api;
@@ -75,51 +76,38 @@ export async function openOutput() {
 /** Open the "Kualitas lagu ini" sheet for a track (defaults to the one playing). */
 export function openQuality(t = player.current()) {
   if (!t) { toast(say('Belum ada lagu yang diputar.')); return; }
-  const body = el('div.quality-sheet');
-  sheet(say('Kualitas lagu ini'), body, { cls: 'sheet-quality' });
-  fill(body, t);
+  const body = el('div.quality-sheet'), closing = new AbortController();
+  sheet(say('Kualitas lagu ini'), body, { cls: 'sheet-quality', onClose: () => { closing.abort(); if (t.kind === 'local') api.sound.stopInspect(); } });
+  fill(body, t, closing.signal);
 }
 
-async function fill(body, t) {
+async function fill(body, t, closed) {
   const a = t.audio;
   const srcName = t.kind === 'spotify' ? 'Spotify → YouTube Music' : 'YouTube Music';
   let kids;
-  if (t.kind === 'local' && a) {
-    kids = [
+  if (t.kind === 'local') {
+    kids = [inspectView(t, a ? [
       row(say('Format berkas'), codecName(a)),
       a.sampleRate && row(say('Sampel per detik'), kHz(a.sampleRate)),
       a.bitsPerSample && row(say('Bit per sampel'), a.bitsPerSample + ' bit'),
       a.channels && row(say('Kanal suara'), channelsLabel(a.channels), a.channels > 2 ? say('Diputar dalam stereo') : ''),
       a.bitrate && row(say('Data per detik'), kbps(a.bitrate), a.lossless ? say('Tertulis di file') : say('Rata-rata dari ukuran file')),
       row(say('Kompresi'), a.lossless ? 'Lossless' : 'Lossy'),
-      row(say('Sumber'), say('File di PC')),
-      el('p.q-hint', { textContent: a.lossless ? say('File lossless. Tidak ada data suara yang dibuang.') : say('Kualitas tertinggi dari sumber ini.') }),
-    ];
-  } else if (t.kind === 'local') {
-    kids = [
-      row(say('Sumber'), say('File di PC')),
-      row(say('Format berkas'), say('Diketahui setelah diputar')),
-      el('p.q-hint', { textContent: say('Pindai ulang folder musik di Pengaturan untuk membaca detail berkas lagu ini.') }),
-    ];
+    ].filter(Boolean) : [])];
   } else {
-    // Streamed: read YouTube's own adaptive-format facts ("Menurut YouTube").
+    // Streamed: what YouTube says about its own stream, and the sound itself while it plays.
     body.replaceChildren(row(say('Sumber'), srcName), el('p.q-hint', { textContent: say('Membaca kualitas dari YouTube…') }));
-    const vid = t.kind === 'spotify' ? null : t.id;
-    let q = null;
-    if (vid) { try { q = await api.yt.quality(vid); } catch {} }
-    kids = q ? [
-      row(say('Format berkas'), ytCodec(q.codec)),
-      q.sampleRate && row(say('Sampel per detik'), kHz(q.sampleRate)),
-      q.channels && row(say('Kanal suara'), channelsLabel(q.channels)),
-      q.bitrate && row(say('Data per detik'), kbps(q.bitrate), say('Menurut YouTube')),
+    const id = unmatched(t) ? (await findSpotifySong(t).catch(() => null))?.id : t.id;
+    const heard = id && heardId({ id }), q = id ? await api.yt.quality(heard).catch(() => null) : null;
+    if (closed.aborted) return;
+    kids = [listenView(id, q, closed, [
+      row(say('Sumber'), srcName, heard !== id ? say('Unggahan aslinya ditolak YouTube, jadi yang diputar unggahan lain') : ''),
+      q && row(say('Format berkas'), ytCodec(q.codec)),
+      q?.sampleRate && row(say('Sampel per detik'), kHz(q.sampleRate)),
+      q?.channels && row(say('Kanal suara'), channelsLabel(q.channels)),
+      q?.bitrate && row(say('Data per detik'), kbps(q.bitrate), say('Menurut YouTube')),
       row(say('Kompresi'), 'Lossy'),
-      row(say('Sumber'), srcName),
-      el('p.q-hint', { textContent: say('Kualitas audio tertinggi yang disediakan YouTube untuk lagu ini.') }),
-    ] : [
-      row(say('Sumber'), srcName),
-      row(say('Format berkas'), say('Diketahui setelah diputar')),
-      el('p.q-hint', { textContent: say('Detail stream tidak terbaca sekarang. Coba lagi setelah lagu diputar.') }),
-    ];
+    ].filter(Boolean), q ? ytCodec(q.codec) : '')];
   }
   body.replaceChildren(...kids.filter(Boolean));
 }

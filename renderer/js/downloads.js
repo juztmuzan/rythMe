@@ -1,0 +1,93 @@
+// Offline downloads in the page: the "Unduh" card on Home, the Downloads page and the folder setting. The queue
+// itself runs in the main process (lib/downloads.mjs); the buttons in menus and on albums are in download-ui.js.
+import { state, emit, on } from './state.js';
+import { el, icon, iconBtn, cover, toast } from './ui.js';
+import { registerPage, head, section, go, trackList, rerender, route } from './views.js';
+import { confirmRemove, howFar } from './download-ui.js';
+import { group, rowEl } from './rows.js';
+import { say } from './i18n.js';
+
+const api = window.api;
+const wide = i => `${i.total ? Math.min(100, i.bytes / i.total * 100) : 0}%`;
+const about = i => [i.artist, i.status === 'failed' ? i.err : howFar(i)].filter(Boolean).join(' · ');
+
+function progressRow(i) {
+  const failed = i.status === 'failed';
+  return el('div.dl-row.surface', { dataset: { dl: i.id } },
+    cover(i.thumb),
+    el('div.lib-text', {},
+      el('strong', { textContent: i.title }),
+      el('small', { textContent: about(i) }),
+      el('span.dl-bar' + (failed ? '.failed' : ''), {}, el('i', { style: `width:${wide(i)}` }))),
+    failed ? iconBtn('refresh', say('Coba lagi'), () => api.downloads.add({ ...i, kind: 'song' }), { cls: 'round' }) : null,
+    iconBtn('x', say('Batalkan unduhan'), () => api.downloads.cancel([i.id]), { cls: 'round' }));
+}
+
+registerPage('downloads', () => {
+  const { items, done, dir } = state.downloadsLive;
+  const songs = done.map(d => ({ type: 'track', kind: 'song', id: d.id, title: d.title, artist: d.artist, album: d.album, thumb: d.thumb, duration: d.duration }));
+  return [
+    head(say('Unduhan'),
+      songs.length ? iconBtn('trash', say('Hapus semua unduhan'), () => confirmRemove(say('Hapus semua unduhan?'), say('Semua lagu offline akan dihapus dari PC ini. Kamu bisa mengunduhnya lagi nanti.'), songs.map(t => t.id)), { cls: 'round' }) : null,
+      say('Untuk didengar tanpa internet')),
+    ...group(null, rowEl('folder', say('Tersimpan di'), dir, folderButtons())),
+    items.length ? [section(say('Sedang diunduh'), say`${items.length} lagu`), el('div.dl-list', {}, ...items.map(progressRow))] : null,
+    songs.length ? [section(say('Tersimpan untuk offline'), say`${songs.length} lagu`), trackList(songs, { source: say('Unduhan') })] : null,
+    !items.length && !songs.length ? el('p.empty', { textContent: say('Belum ada unduhan. Buka menu "⋯" di lagu mana pun, lalu pilih Unduh.') }) : null,
+  ].flat();
+});
+
+// ---- The folder ----------------------------------------------------------------------
+async function changeDir(ask) {
+  try {
+    const r = await ask();
+    if (!r) return; // closed without picking
+    toast(r.left ? say`Folder diganti. ${r.left} unduhan tidak bisa dipindah dan tetap di folder lama.` : r.moved ? say`Folder diganti. ${r.moved} unduhan ikut dipindah.` : say('Folder unduhan diganti.'));
+    rerender();
+  } catch (e) { toast(e.message); }
+}
+const folderButtons = () => el('div.conn-ctl', {},
+  el('button.pill', { textContent: say('Buka'), on: { click: () => api.downloads.openDir().catch(e => toast(e.message)) } }),
+  el('button.pill', { textContent: say('Ganti…'), on: { click: () => changeDir(api.downloads.pickDir) } }));
+/** Pengaturan > Data > Unduhan. */
+export const downloadSettings = () => group(say('Unduhan'),
+  rowEl('folder', say('Folder unduhan'), state.downloadsLive.dir, folderButtons()),
+  state.downloadsLive.ownDir ? rowEl('repeat', say('Folder bawaan'), say('Simpan unduhan di folder Musik lagi. Unduhan yang ada ikut dipindah.'), el('button.pill', { textContent: say('Kembalikan'), on: { click: () => changeDir(api.downloads.resetDir) } })) : null);
+
+/** The "Unduh" card for Home. */
+export function offlineCard() {
+  const count = state.downloads.size;
+  return el('button.surface.offline-card', { attrs: { 'aria-label': say('Buka Unduhan') }, on: { click: () => go('downloads') } },
+    el('div.offline-badge', {}, icon('download', { size: 30 })),
+    el('div.lib-text', {}, el('strong', { textContent: say('Unduh') }), el('small', { textContent: count ? say`${count} lagu siap didengar tanpa internet` : say('Untuk didengar tanpa internet') })),
+    icon('chevron-right', { size: 22, cls: 'offline-arrow' }));
+}
+
+// ---- Staying current -------------------------------------------------------------------
+function apply(snap) {
+  if (snap.tick) { // several times a second while a song comes in
+    const i = state.downloadsLive.items.find(x => x.id === snap.tick.id);
+    if (i) { Object.assign(i, snap.tick); emit('downloading', i); }
+    return;
+  }
+  state.downloadsLive = snap;
+  state.downloads = new Map(snap.done.map(d => [d.id, d]));
+  emit('downloads');
+}
+/** Boot: load the current snapshot, keep it current with live events. */
+export async function startDownloads() {
+  apply(await api.downloads.list().catch(() => ({ items: [], done: [], dir: '' })));
+  api.downloads.onSnapshot(apply);
+}
+on('downloading', i => {
+  const row = document.querySelector(`[data-dl="${i.id}"]`);
+  if (!row) return;
+  row.querySelector('small').textContent = about(i);
+  row.querySelector('.dl-bar i').style.width = wide(i);
+});
+on('downloads', () => {
+  // A downloaded row looks like any other, but keeps a small dot.
+  for (const r of document.querySelectorAll('.trow')) r.classList.toggle('offline', state.downloads.has(r.dataset.id));
+  document.querySelector('.offline-card')?.replaceWith(offlineCard());
+  if (route()?.name === 'downloads') rerender();
+});

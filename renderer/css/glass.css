@@ -213,6 +213,9 @@ body.has-track.glass-on #bar { box-shadow: var(--glass-depth); }
   animation: barGlowSpin 7.5s steps(112) infinite;
 }
 body:is(.still-light, :has(> #ambient)) #barGlow { animation: none; } /* ambient mode covers the bar */
+body:not(.is-playing) #barGlow { animation-play-state: paused; }
+/* The window is minimised or in the tray: nobody sees anything move. */
+body.away, body.away *, body.away *::before, body.away *::after { animation-play-state: paused !important; }
 body.has-track.glass-on #barGlow { opacity: .5; }
 @keyframes barGlowSpin { to { --glow-ang: 360deg; } }
 body:not(.glass-on) #barGlow { display: none; }
@@ -327,8 +330,9 @@ body:not(.glass-on) .pill::before { -webkit-backdrop-filter: none; backdrop-filt
 /* Flame drawn as SVG (own artwork). The glow lives inside the viewBox, so no square/box here. */
 .flame { display: inline-flex; line-height: 0; flex: none; }
 .flame-svg { display: block; overflow: visible; }
-@keyframes flameFlicker { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.05) translateY(-1px); } 72% { transform: scale(.985); } }
-.flame-svg.anim { animation: flameFlicker 2.6s ease-in-out infinite; transform-origin: 50% 88%; }
+/* The whole picture licks from its foot, some 16 steps a second: drawn on every frame it cost five times as much. */
+@keyframes flameFlicker { 0%, 100% { transform: none; } 18% { transform: skewX(-4deg) scale(.97, 1.08); } 36% { transform: skewX(3deg) scale(1.03, .95); } 55% { transform: skewX(5deg) scale(.96, 1.11); } 76% { transform: skewX(-3deg) scale(1.04, .94); } }
+.flame-svg.anim { animation: flameFlicker 1.9s steps(6) infinite; transform-origin: 50% 88%; }
 /* Home card: flame · big day count + "hari beruntun" + level name · chevron */
 .streak-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .streak-n { font-size: 34px; font-weight: 820; line-height: 1.04; letter-spacing: -.02em; }
@@ -491,7 +495,9 @@ body:not(.glass-on) .pill::before { -webkit-backdrop-filter: none; backdrop-filt
 .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
 
 /* Track list */
-.tracks { display: flex; flex-direction: column; }
+.tracks { display: flex; flex-direction: column; --row: 60px; }
+.tracks.numbered { --row: 56px; }
+.part:empty { height: calc(var(--rows) * var(--row)); } /* rows far from the screen are not there (views.js) */
 .trow { display: grid; grid-template-columns: 28px 48px minmax(0, 1fr) auto auto auto; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 14px; }
 .trow:hover { background: var(--fill-hover); }
 .trow.playing .tt { color: var(--accent-text); }
@@ -582,6 +588,28 @@ body:not(.np-song) :is(.np-line, .np-next), body.np-song .np-panel { display: no
 .q-val span { font-size: 15px; font-weight: 600; }
 .q-val small { font-size: 11px; color: var(--muted); font-weight: 400; }
 .q-hint { margin: 10px 2px 2px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+
+/* What was found in the file (inspect.js) */
+.sheet.sheet-quality { width: min(620px, 100%); }
+.qi { display: flex; flex-direction: column; }
+.qi-wait { margin-bottom: 6px; display: grid; gap: 10px; padding: 16px; border-radius: 18px; background: var(--fill); font-size: 14px; color: var(--muted); }
+.qi-verdict { --mark: var(--muted); display: flex; gap: 12px; padding: 16px; border-radius: 18px; background: var(--fill); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mark) 55%, transparent); line-height: 1.45; }
+.qi-verdict .ico { flex: none; color: var(--mark); }
+.qi-verdict strong { font-size: 16px; }
+.qi-verdict :is(p, ul) { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
+.qi-verdict ul { padding-left: 18px; color: var(--text); }
+.qi-verdict[data-is="clean"] { --mark: #2fb463; }
+.qi-verdict:is([data-is="doubt"], [data-is="raised"], [data-is="lossy"]) { --mark: #e09a1a; }
+.qi-verdict[data-is="damaged"] { --mark: #e5484d; }
+.qi-pics { display: grid; gap: 8px; margin-top: 16px; }
+.qi-pics canvas { width: 100%; height: 230px; border-radius: 16px; cursor: crosshair; }
+.qi-read { font-size: 12.5px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+.qi-head { margin: 22px 2px 2px; font-size: 15px; font-weight: 700; }
+.qi-sides { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.qi-sides :is(th, td) { padding: 7px 2px; text-align: right; }
+.qi-sides :is(th, td):first-child { text-align: left; }
+.qi-sides th { color: var(--muted); font-weight: 500; }
+.qi-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 
 /* Tabbed "Atur lirik" sheet */
 .lyric-setup { display: flex; flex-direction: column; gap: 14px; }
@@ -1636,10 +1664,14 @@ button.surface:hover, .streak-card:hover { background: var(--surface-hover); }
 .eqb b { width: 3px; height: 100%; border-radius: 2px; background: var(--text); transform-origin: bottom; transform: scaleY(.25); }
 .trow.playing .no > span { display: none; }
 .trow.playing .eqb { display: flex; }
-.is-playing .eqb b { animation: eqb 1s ease-in-out infinite; }
-.is-playing .eqb b:nth-child(2) { animation-duration: .74s; animation-delay: -.3s; }
-.is-playing .eqb b:nth-child(3) { animation-duration: 1.22s; animation-delay: -.6s; }
-@keyframes eqb { 0%, 100% { transform: scaleY(.25); } 35% { transform: scaleY(1); } 65% { transform: scaleY(.5); } }
+/* One clock of 20 beats a second for the three bars. Each moving by itself redrew all the glass of the window at every
+   frame of the screen, which took a whole processor core. */
+@property --beat { syntax: "<number>"; inherits: true; initial-value: 0; }
+.is-playing .eqb { animation: eqb 1.6s steps(32) infinite; }
+.is-playing .eqb b { transform: scaleY(calc(.6 + .38 * sin(var(--beat) * 360deg))); }
+.is-playing .eqb b:nth-child(2) { transform: scaleY(calc(.58 + .4 * sin(var(--beat) * 720deg + 110deg))); }
+.is-playing .eqb b:nth-child(3) { transform: scaleY(calc(.55 + .24 * sin(var(--beat) * 720deg + 250deg) + .2 * sin(var(--beat) * 360deg + 60deg))); }
+@keyframes eqb { to { --beat: 1; } }
 
 .srow { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; padding: 9px 12px; text-align: left; transition: background .2s; }
 .srow + .srow::before, .past-row + .past-row::before { content: ""; position: absolute; top: 0; left: 74px; right: 14px; height: 1px; background: var(--rim-soft); }
@@ -1675,6 +1707,44 @@ button.surface:hover, .streak-card:hover { background: var(--surface-hover); }
 .now-card:hover .fan .cover:nth-child(1) { transform: rotate(-5deg) translateX(-3px); }
 .now-card:hover .fan .cover:nth-child(2) { transform: scale(.9) translateX(7px) rotate(3deg); }
 .now-card:hover .fan .cover:nth-child(3) { transform: scale(.8) translateX(15px) rotate(9deg); }
+
+/* The "Unduh" card on Home, and the Downloads page it opens. */
+.offline-card { display: flex; margin-top: 12px; align-items: center; gap: 16px; padding: 14px 16px; width: 100%; text-align: left;
+  color: var(--text); transition: background .2s; }
+.offline-card:hover { background: var(--surface-hover); }
+.offline-card .lib-text { flex: 1; }
+.offline-card .lib-text strong { font-size: 15.5px; }
+.offline-card .lib-text small { color: var(--muted); }
+.offline-badge { width: 58px; height: 58px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  background: var(--fill-strong); color: var(--text); }
+.offline-arrow { opacity: .7; }
+.dl-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.dl-row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; }
+.dl-row > .cover { width: 46px; height: 46px; }
+.dl-row .lib-text { flex: 1; }
+.dl-row .lib-text strong { font-size: 14.5px; }
+.dl-row .lib-text small { color: var(--muted); }
+.dl-bar { display: block; height: 4px; margin-top: 8px; border-radius: 4px; background: var(--fill-strong); overflow: hidden; }
+.dl-bar i { display: block; height: 100%; border-radius: 4px; background: var(--text); transition: width .25s linear; }
+.dl-bar.failed i { background: #e05a5a; }
+/* The download row of a song's menu: words, a sign, and a line along the bottom that fills up. */
+.menu-item.dl-item { position: relative; padding-bottom: 13px; }
+.dl-words { display: grid; min-width: 0; }
+.dl-words small { color: var(--muted); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-slot { flex: none; display: grid; place-items: center; width: 18px; height: 18px; }
+.dl-line { position: absolute; left: 14px; right: 14px; bottom: 5px; height: 3px; border-radius: 3px; background: var(--fill-strong); overflow: hidden; opacity: 0; transition: opacity .3s; }
+.dl-line i { display: block; height: 100%; border-radius: 3px; background: var(--accent-text); }
+.dl-item[data-state=working] .dl-line { opacity: 1; }
+.dl-item[data-state=done] .dl-line { transition-delay: .35s; }
+.dl-item:is([data-state=working], [data-state=done]) .dl-line i { transition: width .25s linear; }
+.dl-ring, .dl-ring svg { display: block; width: 100%; height: 100%; }
+.dl-ring circle { fill: none; stroke: var(--fill-strong); stroke-width: 2.4; }
+.dl-ring .on { stroke: var(--accent-text); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dasharray .25s linear; }
+.dl-ring rect { fill: currentColor; }
+.dl-all .dl-ring { width: 22px; height: 22px; }
+.trow.offline .no:after { content: ""; position: absolute; right: -4px; bottom: -2px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--text); opacity: .75; }
+.trow.offline .no { position: relative; }
 
 .taste-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; height: 108px; margin-bottom: 12px; }
 .taste { position: relative; height: 74px; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; padding: 14px 16px; border-radius: 20px; corner-shape: var(--corner); text-align: left; background: var(--surface);
@@ -1805,8 +1875,10 @@ button.surface:hover, .streak-card:hover { background: var(--surface-hover); }
 .settings-group > .stack { padding: 2px 0; }
 .settings-group .qr-box { padding: 14px; }
 .folder-list > .settings-group { max-height: 330px; overflow-y: auto; } /* many folders must not push the songs away */
-.folder-list ~ div .tracks > * { content-visibility: auto; contain-intrinsic-size: auto 48px; } /* removing folders redraws every song */
 .set-foot { text-align: center; margin-top: 20px; }
+.stack > p:empty { display: none; } /* a status line with nothing to say yet */
+.stack > .searchbox { flex: none; }
+.ibtn.danger { color: #ff453a; }
 
 /* ---- Switches and sliders: a wide white knob that turns to glass while it is held ---- */
 .switch { width: 54px; }
@@ -1830,7 +1902,7 @@ button.surface:hover, .streak-card:hover { background: var(--surface-hover); }
 .theme-light .np-actions .ibtn { background: rgba(0, 0, 0, .06); }
 .np-actions .ibtn:hover { background: rgba(255, 255, 255, .17); }
 .np-actions .ibtn.liked { color: #ff453a; }
-@media (prefers-reduced-motion: reduce) { .eqb b, .skeleton i, .sk-cards i, .you-days i, .you-bars i { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .eqb, .skeleton i, .sk-cards i, .you-days i, .you-bars i { animation: none !important; } }
 
 /* On light cards the "empty" marks need to be darker than the card, not lighter. */
 .theme-light .you-days i, .theme-light .you-bars i, .theme-light .streak-today, .theme-light .skeleton i, .theme-light .sk-cards i { background-color: rgba(0, 0, 0, .12); }
@@ -1848,6 +1920,7 @@ button.surface:hover, .streak-card:hover { background: var(--surface-hover); }
   .tracks.numbered .trow { grid-template-columns: 22px minmax(0, 1fr) auto auto; }
   .trow .td, .trow .badge { display: none; }
   .trow .cover { width: 44px; height: 44px; }
+  .tracks { --row: 56px; }
   .hero .play-pair { flex-wrap: wrap; }
   .hero .play-pair > .pill { min-width: 0; }
   .you-head { gap: 12px; }

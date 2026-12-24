@@ -26,3 +26,32 @@ test('a song in two chosen folders is listed once', async t => {
   await writeFile(path.join(root, 'in', 'b.mp3'), '');
   assert.deepEqual((await scan([root, path.join(root, 'in')])).map(x => x.title).sort(), ['a', 'b']);
 });
+
+test('songs on a drive that is unplugged stay in the list', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'rythme-')), gone = path.join(root, 'usb');
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(path.join(root, 'a.mp3'), '');
+  await mkdir(gone);
+  await writeFile(path.join(gone, 'b.mp3'), '');
+  const known = await scan([root, gone]);
+  await rm(gone, { recursive: true });
+  assert.deepEqual((await scan([gone], null, null, known)).map(x => x.title), ['b']);
+  assert.deepEqual((await scan([root], null, null, known)).map(x => x.title), ['a'], 'a file deleted from a folder that is there goes');
+});
+
+test('a second scan reads only new and changed files', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'rythme-')), file = n => path.join(root, n);
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const n of ['a.mp3', 'b.mp3', 'c.mp3']) await writeFile(file(n), '');
+  const first = await scan([root]);
+  // A mark on the known songs shows which ones were taken over.
+  const known = first.map(x => ({ ...x, album: 'kept' }));
+  await writeFile(file('b.mp3'), 'changed');
+  await writeFile(file('d.mp3'), '');
+  await rm(file('c.mp3'));
+  const again = Object.fromEntries((await scan([root], null, null, known)).map(x => [x.title, x.album]));
+  assert.deepEqual(again, { a: 'kept', b: '', d: '' });
+  // Songs from an older version have no stamp, and a lost cover has to be made again.
+  assert.equal((await scan([file('.')], null, null, [{ ...known[0], stamp: undefined }])).find(x => x.title === 'a').album, '');
+  assert.equal((await scan([root], null, null, [{ ...known[0], thumb: '/covers/x.jpg' }])).find(x => x.title === 'a').album, '');
+});

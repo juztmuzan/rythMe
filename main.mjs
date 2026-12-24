@@ -1,10 +1,10 @@
 import {
   app, BrowserWindow, ipcMain, shell, session, Tray, Menu,
-  dialog, safeStorage, screen,
+  dialog, safeStorage, screen, nativeImage,
 } from 'electron';
 import { cpus, totalmem } from 'node:os';
 import { createServer } from 'node:http';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,15 +13,20 @@ import * as Lyrics from './lib/lyrics.mjs';
 import * as Import from './lib/importers.mjs';
 import * as Local from './lib/local.mjs';
 import * as Remote from './lib/remote.mjs';
+import { createDownloads } from './lib/downloads.mjs';
+import * as Ytdlp from './lib/ytdlp.mjs';
 import { createStore } from './lib/store.mjs';
 import { createImageCache } from './lib/image-cache.mjs';
+import { smallCover, tidyCovers, SMALL } from './lib/covers.mjs';
 import { homeFor } from './lib/home.mjs';
 import { createFacts } from './lib/facts.mjs';
+import { inspect, stopInspect } from './lib/inspect.mjs';
 import { createWatch } from './lib/watch.mjs';
 import * as AutoEq from './lib/autoeq.mjs';
 import { signInToYouTube } from './lib/browser-login.mjs';
 import { createSpotify } from './lib/spotify.mjs';
 import { createSpotifyAuth } from './lib/spotify-auth.mjs';
+import { header } from './lib/decode.mjs';
 import { say, lang, setLang, startLang } from './lib/i18n.mjs';
 
 // Renderer assets are served fresh from disk every launch; the HTTP cache only ever makes the
@@ -70,13 +75,15 @@ const MIME = {
   '.tflite': 'application/octet-stream', '.json': 'application/json', '.woff2': 'font/woff2',
 };
 
-async function serveFile(res, root, rel) {
+const makeSmall = async file => (await nativeImage.createThumbnailFromPath(file, { width: SMALL, height: SMALL })).toJPEG(88);
+
+async function serveFile(res, root, rel, keep = 'no-store') {
   const file = path.normalize(path.join(root, rel));
   if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
   try {
     const body = await readFile(file);
     // Served fresh from disk every load; caching only risks the renderer showing a stale build.
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body);
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': keep }).end(body);
   } catch {
     res.writeHead(404).end();
   }
@@ -114,7 +121,11 @@ function startServer() {
     let url, urlPath;
     try { url = new URL(req.url, 'http://x'); urlPath = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end(); return; }
     if (urlPath.startsWith('/local/')) return Local.serve(urlPath.slice(7), req, res, url.searchParams.has('decode') ? path.join(app.getPath('userData'), 'decoded') : null);
-    if (urlPath.startsWith('/covers/')) return serveFile(res, coverDir(), urlPath.slice(8));
+    if (urlPath.startsWith('/covers/')) {
+      const name = urlPath.slice(8);
+      if (!url.searchParams.has('small')) return serveFile(res, coverDir(), name);
+      return serveFile(res, coverDir(), path.relative(coverDir(), await smallCover(coverDir(), name, makeSmall)), 'max-age=86400');
+    }
     if (urlPath.startsWith('/icons/')) return serveFile(res, iconsDir, urlPath.slice(7));
     if (urlPath === '/img') return proxyImage(url.searchParams.get('u'), res);
     return serveFile(res, rendererDir, urlPath === '/' ? 'index.html' : urlPath);
@@ -158,7 +169,26 @@ function createMain() {
   guard(mainWin);
   mainWin.loadURL(origin + '/index.html');
   mainWin.on('close', onClose);
+  const seen = () => mainWin?.webContents.send('app:away', !mainWin.isVisible() || mainWin.isMinimized());
+  for (const e of ['show', 'hide', 'minimize', 'restore']) mainWin.on(e, seen);
+  mainWin.webContents.on('did-finish-load', seen);
+  mainWin.webContents.once('did-finish-load', () => YT.warmUp());
+  mainWin.webContents.on('render-process-gone', (e, { reason }) => revive(reason));
   mainWin.on('closed', () => { mainWin = null; app.quit(); });
+}
+
+/** A page that died leaves an empty window: load it again, with the queue as it was last saved. The engine lives in
+ *  the same process. Give up when it keeps dying. */
+let deaths = [];
+function revive(reason) {
+  if (quitting || reason === 'clean-exit') return;
+  console.error('page gone:', reason);
+  deaths = [...deaths.filter(t => Date.now() - t < 60000), Date.now()];
+  if (deaths.length > 3) return;
+  engineOk = false;
+  mainWin?.webContents.setAudioMuted(false);
+  mainWin?.webContents.reload();
+  engineWin?.webContents.reload();
 }
 
 // ---- Closing ------------------------------------------------------------------
@@ -273,6 +303,12 @@ handle('yt:quality', id => YT.quality(str(id, 100)));
 // Loudness and silence at both ends of a song: measured for files, told by YouTube for its songs.
 let facts;
 handle('sound:facts', id => facts.get(str(id, 100)));
+handle('sound:inspect', id => {
+  const file = Local.fileOf(str(id, 100));
+  if (!file) throw new Error(say('File tidak ditemukan.'));
+  return inspect(file, done => mainWin?.webContents.send('sound:inspecting', id, done));
+});
+handle('sound:stopInspect', stopInspect);
 // Headphone corrections from the AutoEq project.
 handle('eq:index', () => AutoEq.index(app.getPath('userData')));
 handle('eq:fetch', dir => AutoEq.fetchEq(str(dir, 300)));
@@ -287,7 +323,7 @@ async function localLyricCandidate(t) {
   return { key: 'filetag', source: say('Lirik di file lagu'), label: fl.synced ? say('Lirik tersinkron (file)') : say('Lirik di file lagu'), synced: fl.synced, own: true, word: /<\d+:\d/.test(fl.raw), durationDiff: 0, raw: fl.raw };
 }
 const ownLyrics = async t => [await localLyricCandidate(t)].filter(Boolean);
-const allLyricCandidates = async (t, muted) => Lyrics.candidates(trackArg(t), mutedArg(muted), await ownLyrics(t));
+const allLyricCandidates = async (t, muted) => Lyrics.candidates(trackArg(t), mutedArg(muted), await ownLyrics(t), {});
 const lyricCard = ({ raw, own, loose, ...c }) => ({ ...c, preview: raw.slice(0, 400) });
 handle('lyrics:candidates', async (t, muted) => (await allLyricCandidates(t, muted)).map(lyricCard));
 handle('lyrics:get', async (t, key, muted) => {
@@ -296,7 +332,7 @@ handle('lyrics:get', async (t, key, muted) => {
     const picked = await Lyrics.getById(str(key, 80)) ?? Lyrics.toLyrics((await allLyricCandidates(t, muted)).find(c => c.key === key));
     if (picked.key) return picked;
   }
-  return Lyrics.toLyrics(await Lyrics.best(trackArg(t), mutedArg(muted), await ownLyrics(t)));
+  return Lyrics.toLyrics(await Lyrics.best(trackArg(t), mutedArg(muted), await ownLyrics(t), {}));
 });
 handle('lyrics:search', async q => (await Lyrics.search(str(q, 120))).map(lyricCard));
 handle('lyrics:custom', raw => {
@@ -361,8 +397,8 @@ handle('local:pickFolder', async () => {
   return canceled ? [] : filePaths;
 });
 handle('local:scan', async folders => {
-  const list = (Array.isArray(folders) ? folders : []).map(f => str(f, 1000)).filter(f => existsSync(f));
-  const tracks = await Local.scan(list, coverDir(), n => mainWin?.webContents.send('local:progress', n));
+  const asked = (Array.isArray(folders) ? folders : []).map(f => str(f, 1000)), known = store.get('localTracks') ?? [];
+  const tracks = await Local.scan(asked, coverDir(), n => mainWin?.webContents.send('local:progress', n), known);
   await store.set('localTracks', tracks);
   return tracks;
 });
@@ -432,6 +468,28 @@ handle('account:logout', async () => {
 });
 handle('account:status', () => !!store.secret('ytCookie'));
 handle('account:library', () => YT.libraryFromAccount());
+
+// ---- IPC: downloads (offline songs) ---------------------------------------
+let downloads;
+// Cleaned-up track the download service may be told to store. Only song/video/episode
+// are accepted (lib/downloads.mjs rejects everything else).
+const dlTrack = t => ({
+  ...trackArg(t),
+  kind: ['song', 'video', 'episode'].includes(t?.kind) ? t.kind : 'song',
+  thumb: /^https?:\/\//.test(t?.thumb ?? '') || String(t?.thumb ?? '').startsWith('/') ? str(t.thumb, 500) : '',
+});
+handle('downloads:list', () => downloads.snapshot());
+const ids = list => (Array.isArray(list) ? list : []).slice(0, 5000).map(id => str(id, 50));
+handle('downloads:add', t => downloads.addMany([dlTrack(t)]));
+handle('downloads:addMany', list => downloads.addMany((Array.isArray(list) ? list : []).slice(0, 5000).map(dlTrack)));
+handle('downloads:cancel', list => downloads.cancel(ids(list)));
+handle('downloads:remove', list => downloads.remove(ids(list)));
+handle('downloads:pickDir', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWin, { title: say('Pilih folder unduhan'), defaultPath: downloads.dir(), properties: ['openDirectory', 'createDirectory'] });
+  return canceled || !filePaths[0] ? null : downloads.setDir(filePaths[0]);
+});
+handle('downloads:resetDir', () => downloads.setDir(''));
+handle('downloads:openDir', async () => { await mkdir(downloads.dir(), { recursive: true }); await shell.openPath(downloads.dir()); });
 
 // ---- IPC: windows, engine ------------------------------------------
 handle('app:icon', name => {
@@ -529,6 +587,19 @@ app.whenReady().then(async () => {
   spotifyAuth = createSpotifyAuth(app.getPath('userData'), { get: () => store.secret('spotifyCookies'), set: list => store.setSecret('spotifyCookies', list) });
   spotifyAuth.start().catch(e => console.error('Spotify session not restored', e.message));
   rememberLocalFiles();
+  // yt-dlp: tell the module where to keep auto-updates, then promote any staged `.new` left by the
+  // previous session (ytdlpPath does the rename on its first call, before any download spawns).
+  Ytdlp.setUserData(app.getPath('userData'));
+  Ytdlp.ytdlpPath();
+  downloads = createDownloads({
+    work: path.join(app.getPath('userData'), 'downloads'), home: path.join(app.getPath('music'), APP_NAME), yt: Ytdlp, store,
+    register: Local.register, forget: Local.forget,
+    onChange: snap => mainWin?.webContents.send('downloads:snapshot', snap),
+  });
+  await downloads.init();
+  // In the background, check GitHub for a newer yt-dlp once a day. Staged copy takes effect next
+  // launch; today's downloads keep using the current binary.
+  Ytdlp.checkForUpdate(store).catch(e => console.error('yt-dlp update check', e));
   facts = createFacts(app.getPath('userData'), { fileOf: Local.fileOf, online: YT.loudness });
   watch = createWatch({ ownPids: () => app.getAppMetrics().map(m => m.pid), onChange: s => mainWin?.webContents.send('watch', s) });
 
@@ -562,6 +633,8 @@ app.whenReady().then(async () => {
 
   createMain();
   createEngine();
+  // After a library that couldn't be read, its covers may still be wanted.
+  if (!problem && store.get('localTracks')?.length) setTimeout(() => tidyCovers(coverDir(), JSON.stringify(store.all())).catch(e => console.error('covers', e)), 30000);
   createTray();
   if (problem) {
     dialog.showMessageBox(mainWin, {

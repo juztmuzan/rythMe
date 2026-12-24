@@ -1,9 +1,10 @@
 // Streak ("Nyala" / HARI BERUNTUN): Home card + "Api kamu sekarang" sheet + "Tingkat api" gallery.
 // Layout, flame ladder, progress ("N hari lagi menuju X"), stats and toggles.
 // The flame artwork is drawn here as SVG.
-import { state, setSetting, streak, recoverStreak, FLAMES, FLAME_AT } from './state.js';
+import { state, setSetting, on, streak, recoverStreak, FLAMES, FLAME_AT } from './state.js';
 import { el, icon, iconBtn, sheet, toggle, toast } from './ui.js';
 import { say } from './i18n.js';
+import { fx } from './perf.mjs';
 
 const api = window.api;
 
@@ -34,14 +35,14 @@ let flameN = 0;
 function flameMarkup(lv, size, { anim = false } = {}) {
   const c = FLAME_COLORS[lv] ?? FLAME_COLORS[0];
   const id = 'fl' + (++flameN);
-  const on = anim && state.settings.streakMotion ? ' anim' : '';
+  const cls = anim ? ' live' + (state.settings.streakMotion ? ' anim' : '') : '';
   const scale = (0.78 + lv * 0.026).toFixed(3);        // flame grows with the streak
   const gr = +(52 + lv * 1.4).toFixed(1);              // glow widens higher up
   const nsp = Math.min(6, 1 + Math.round(lv / 1.5));   // more embers higher up
   const r = (1.8 + lv * 0.12).toFixed(1);
   const sparks = SPARKS.slice(0, nsp).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c.c1}"/>`).join('');
   const ring = lv >= 8 ? `<circle cx="50" cy="66" r="47" fill="none" stroke="${c.glow}" stroke-width="2.2" opacity=".45"/>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 128" width="${size}" height="${Math.round(size * 1.28)}" class="flame-svg${on}" aria-hidden="true">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 128" width="${size}" height="${Math.round(size * 1.28)}" class="flame-svg${cls}" aria-hidden="true">
       <defs>
         <radialGradient id="${id}g" cx="50%" cy="52%" r="58%">
           <stop offset="0%" stop-color="${c.glow}" stop-opacity=".92"/>
@@ -89,8 +90,17 @@ function nextInfo(st) {
 const stat = (value, label) =>
   el('div.sh-stat', {}, el('b', { textContent: value }), el('small', { textContent: label }));
 
-/** The streak card on the Home page — taps open the detail sheet. */
-export function streakCard() {
+/** The streak's place on the Home page, empty when the card is switched off. */
+export const streakSlot = () => el('div.streak-slot', {}, state.settings.streakOnHome ? streakCard() : null);
+
+// Both switches show at once, also on the Home page behind the sheet.
+on('settings', k => {
+  if (k === 'streakOnHome') document.querySelector('.streak-slot')?.replaceWith(streakSlot());
+  if (k === 'streakMotion') for (const f of document.querySelectorAll('.flame-svg.live')) f.classList.toggle('anim', state.settings.streakMotion);
+});
+
+/** The streak card — taps open the detail sheet. */
+function streakCard() {
   const st = streak();
   // Grey until today's minutes are in, with the bar showing how far along you are.
   const line = st.today ? say('Hari ini sudah terisi. Streak aman.')
@@ -146,7 +156,8 @@ export function openStreak() {
       recover ?? '',
       el('div.streak-toggles', {},
         toggle(say('Tampilkan streak di Beranda'), state.settings.streakOnHome, v => setSetting('streakOnHome', v)),
-        toggle(say('Animasi streak'), state.settings.streakMotion, v => { setSetting('streakMotion', v); render(); })));
+        toggle(say('Animasi streak'), state.settings.streakMotion, v => setSetting('streakMotion', v),
+          fx.motion ? '' : say('Tidak bergerak selama Animasi halus mati di Performa'))));
   };
   render();
 }

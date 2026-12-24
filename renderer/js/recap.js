@@ -78,7 +78,7 @@ function momentCard(mo) {
     el('span.km-dot'),
     el('div.km-date', { textContent: fmtDate(mo.date) }),
     el('div.km-card', {},
-      cover(mo.t.thumb, 'km-cover'),
+      cover(mo.t.thumb, 'km-cover', { full: true }),
       el('div.km-meta', {},
         el('span.km-tag', { textContent: mo.tag }),
         el('div.km-title', { textContent: mo.t.title }),
@@ -170,7 +170,7 @@ export function openRecap() {
   const slides = [
     { bg: s.opener?.thumb ?? top.thumb, body: () => [txt(say('Kilas balik'), 'opacity:.8;font-weight:700;letter-spacing:.08em'), txt(r.label, 'font-size:26px;font-weight:800;margin-top:-4px'), cover(s.opener?.thumb ?? top.thumb), txt(r.opener, 'opacity:.85'), txt(s.opener?.title ?? top.title, 'font-size:26px;font-weight:800')] },
     { bg: top.thumb, body: () => [txt(say('MENIT DIDENGAR'), 'opacity:.8;font-weight:700;letter-spacing:.08em'), el('div.big', { textContent: String(s.minutes) }), txt(say`${s.plays.length} kali putar · ${s.topSongs.length} lagu`, 'opacity:.8'), txt(say`Kira-kira ${perDay} menit tiap hari`, 'opacity:.7')] },
-    { bg: top.thumb, body: () => [txt(say('Lagu andalan'), 'opacity:.8;font-weight:700'), cover(top.thumb), txt(top.title, 'font-size:28px;font-weight:800'), txt(top.artist, 'opacity:.8'), el('span.pill', { style: 'background:rgba(255,255,255,.2);color:#fff', textContent: say`Diputar ${top.count} kali` })] },
+    { bg: top.thumb, body: () => [txt(say('Lagu andalan'), 'opacity:.8;font-weight:700'), cover(top.thumb, '', { full: true }), txt(top.title, 'font-size:28px;font-weight:800'), txt(top.artist, 'opacity:.8'), el('span.pill', { style: 'background:rgba(255,255,255,.2);color:#fff', textContent: say`Diputar ${top.count} kali` })] },
     { bg: s.topSongs[1]?.thumb ?? top.thumb, body: () => [txt(say('Lima lagu teratas'), 'font-size:24px;font-weight:800'), el('ol', {}, ...s.topSongs.slice(0, 5).map(t => el('li', {}, cover(t.thumb), el('div', {}, el('div', { textContent: t.title }), el('small', { style: 'opacity:.7', textContent: `${t.artist} · ${t.count}×` })))))] },
     { bg: top.thumb, body: () => [txt(say('Artis andalan'), 'font-size:24px;font-weight:800'), el('ol', {}, ...s.topArtists.slice(0, 5).map(([a, sec]) => el('li', {}, el('div', {}, el('div', { textContent: a || say('Tidak diketahui') }), el('small', { style: 'opacity:.7', textContent: say`${Math.round(sec / 60)} menit` })))))] },
     { bg: top.thumb, body: () => [txt(say('Kamu paling sering dengar di'), 'opacity:.8;font-weight:600'), el('div.big', { style: 'font-size:48px', textContent: timeOfDay(s.peak) }), txt(say`sekitar pukul ${String(s.peak).padStart(2, '0')}.00`, 'opacity:.8')] },

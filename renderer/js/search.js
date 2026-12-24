@@ -17,13 +17,14 @@ const BROWSE = [
 let last = { q: '', type: 'song', results: null };
 
 registerPage('search', () => {
+  const filters = FILTERS;
   const input = el('input', { type: 'search', placeholder: say('Lagu, artis, album, atau podcast'), value: last.q, attrs: { 'aria-label': say('Cari') }, autocomplete: 'off' });
   const sugg = el('div.suggest.menu-look', { hidden: true });
   const results = el('div');
   const chips = el('div.chips', { style: 'margin-top:14px' });
   const cancel = el('button.link.search-cancel', { textContent: say('Batal'), on: { click: () => { input.value = ''; last = { ...last, q: '', results: null }; token++; showBrowse(); input.blur(); } } });
   let lens = null;
-  const btns = FILTERS.map(([k, label], i) => el('button.chip' + (k === last.type ? '.on' : ''), {
+  const btns = filters.map(([k, label], i) => el('button.chip' + (k === last.type ? '.on' : ''), {
     textContent: label, on: { click: () => {
       if (last.type === k) return;
       last.type = k;

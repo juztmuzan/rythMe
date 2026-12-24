@@ -31,7 +31,8 @@ class Deck {
     audio.addEventListener('ended', () => this.isLocal() && this === cur && ended());
     audio.addEventListener('error', () => this.audioFailed());
   }
-  isLocal() { return this.track?.kind === 'local'; }
+  /** Plays from a file here. Settled when the song is put on: a download that ends (or is removed) meanwhile must not switch it. */
+  isLocal() { return this.file; }
   time() {
     if (this.fresh) return this.startAt;
     return this.isLocal() ? this.audio.currentTime : this.ready ? this.yt.getCurrentTime?.() ?? 0 : 0;
@@ -41,9 +42,9 @@ class Deck {
   /** Puts a song on this deck. With `hold` it waits, paused, for play(). */
   load(t, at = 0, { hold = false } = {}) {
     this.cancelFade();
-    this.track = t; this.startAt = at; this.fresh = hold; this.gain = 1;
+    this.track = t; this.file = onDisk(t); this.startAt = at; this.fresh = hold; this.gain = 1;
     this.setLevel();
-    if (t.kind === 'local') {
+    if (this.isLocal()) {
       if (this.ready) this.yt.stopVideo();
       this.pending = null;
       this.loadFile(at, hold);
@@ -76,7 +77,7 @@ class Deck {
   pause() { if (this.isLocal()) this.audio.pause(); else if (this.ready) this.yt.pauseVideo(); else if (this.pending) this.pending.hold = true; }
   stop() {
     this.cancelFade();
-    this.track = null; this.primed = false; this.fresh = false; this.pending = null;
+    this.track = null; this.file = false; this.primed = false; this.fresh = false; this.pending = null;
     this.audio.pause(); this.audio.removeAttribute('src'); this.audio.load();
     if (this.ready) this.yt.stopVideo();
   }
@@ -154,6 +155,13 @@ class Deck {
       },
     });
   }
+  /** Made while there was no internet, the frame holds an error page and never gets ready. */
+  remakeYt() {
+    if (!this.yt || this.ready) return;
+    this.yt.destroy();
+    this.yt = null;
+    this.makeYt();
+  }
   ytState(s) {
     if (this.isLocal() || !this.track) return;
     if (s === YT.PlayerState.PLAYING) {
@@ -173,6 +181,8 @@ class Deck {
   hideCaptions() { for (const m of ['captions', 'cc']) try { this.yt.unloadModule(m); } catch { /* not loaded */ } }
 }
 
+/** A song that needs no internet: a file on this PC, or a YouTube song that was downloaded (served under its video id). */
+export const onDisk = t => t?.kind === 'local' || !!state.downloads?.has(t?.id);
 // Files Chromium refuses are asked for again as a decoded copy (lib/decode.mjs).
 const needsDecode = new Set();
 const localSrc = t => `/local/${encodeURIComponent(t.id)}${needsDecode.has(t.id) ? '?decode' : ''}`;
@@ -198,6 +208,39 @@ function showDeck() {
 }
 window.onYouTubeIframeAPIReady = () => cur.makeYt();
 
+// ---- Without internet ------------------------------------------------------------------
+// Songs from YouTube wait for the connection, unless a song on this PC comes later in the queue.
+let waiting = null; // { track, at }: starts once the connection is back
+function noInternet(t, at) {
+  const i = player.queue.findIndex((x, k) => k > player.index && onDisk(x));
+  if (i > 0) {
+    toast(say('Tidak ada internet. Lanjut ke lagu berikutnya yang ada di PC.'));
+    player.index = i;
+    start();
+    return;
+  }
+  waiting = { track: t, at };
+  if (other?.track) other.stop();
+  cur.stop();
+  setPlaying(false);
+  announce(t);
+  toast(say('Tidak ada internet. Lagu ini diputar begitu tersambung lagi.'));
+}
+addEventListener('online', () => {
+  for (const d of [cur, other]) d?.remakeYt();
+  const w = waiting;
+  waiting = null;
+  if (w && player.current() === w.track && !player.playing) start(w.at);
+});
+
+// The download that is playing was removed: go on from YouTube at the same place.
+on('downloads', () => {
+  for (const d of [cur, other]) {
+    if (!d?.track || !d.isLocal() || onDisk(d.track)) continue;
+    if (d === cur) d.load(d.track, d.time(), { hold: !player.playing }); else d.stop();
+  }
+});
+
 export const player = {
   queue: [],
   index: -1,
@@ -207,7 +250,7 @@ export const player = {
   source: '',    // what started this queue (for "Playing from ...")
   stopAtEnd: null, // set by the sleep timer: called instead of going on when this song ends
   current() { return this.queue[this.index]; },
-  isLocal() { return this.current()?.kind === 'local'; },
+  isLocal() { return cur.track ? cur.isLocal() : onDisk(this.current()); },
   time() { return cur.track ? cur.time() : 0; },
   duration() {
     const t = this.current(), d = cur.track ? cur.duration() : 0;
@@ -260,16 +303,21 @@ let fallback = { track: null, ids: [] };
 async function playAlternative(e) {
   const t = player.current();
   if (!t || player.isLocal()) return;
+  if (!navigator.onLine) { noInternet(t, Math.floor(player.time())); return; } // not the song's fault
   if (fallback.track !== t) {
     fallback = { track: t, ids: [] };
     fallback.ids = await api.yt.alternatives(t).catch(() => []);
     if (player.current() !== t) return;
   }
   const id = fallback.ids.shift();
+  fallback.id = id;
   if (id) { cur.yt.loadVideoById(id); return; }
   toast(say`"${t.title}" tidak bisa diputar di sini (kode ${e.data}). Lanjut ke lagu berikutnya.`);
   next();
 }
+
+/** The upload that is heard for `t`: another one than its own when YouTube refused that. */
+export const heardId = t => (fallback.id && fallback.track?.id === t.id ? fallback.id : t.id);
 
 // ---- Volume and speed ----------------------------------------------------------
 // What you hear is your volume times whatever else turns it down for a while.
@@ -321,9 +369,11 @@ function logPlay() {
   listened = 0;
 }
 
-// Songs from Spotify carry only title, artist and length: find the YouTube Music copy just before they play.
+// Songs from Spotify and from extensions carry only title, artist and length: find the YouTube Music copy just before they play.
 const spotifyMatches = new Map(); // 'sp:<id>' -> Promise<track | null>
-function findSpotifySong(t) {
+/** Songs that say what they are, not where they play: from Spotify, or found by an extension. */
+export const unmatched = t => t?.kind === 'spotify';
+export function findSpotifySong(t) {
   if (!spotifyMatches.has(t.id)) {
     const p = api.yt.match(t.title, t.artist, t.duration).then(hit => hit && {
       ...slim(hit), title: t.title, artist: t.artist, album: t.album || hit.album, thumb: t.thumb || hit.thumb, duration: hit.duration || t.duration,
@@ -349,7 +399,9 @@ function startSpotify(t, resumeAt) {
 function start(resumeAt, { hold = false } = {}) {
   const t = player.current();
   if (!t) return;
-  if (t.kind === 'spotify') { startSpotify(t, resumeAt); return; }
+  waiting = null;
+  if (!onDisk(t) && !hold && !navigator.onLine) { noInternet(t, resumeAt); return; }
+  if (unmatched(t)) { startSpotify(t, resumeAt); return; }
   fallback = { track: null, ids: [] };
   const saved = state.positions[t.id];
   const at = resumeAt ?? (saved && saved > 30 && (!t.duration || saved < t.duration - 30) ? saved : 0);
@@ -382,9 +434,9 @@ function announce(t, how = {}) {
   emit('track', t, how);
   emit('queue');
   const upcoming = player.queue[nextIndex()];
-  if (upcoming?.kind === 'spotify') findSpotifySong(upcoming).catch(() => {}); // ready before it's needed
-  if (upcoming?.kind === 'local') prepareLocal(upcoming);
-  if (upcoming && upcoming.kind !== 'spotify' && loudnessTarget() != null) factsFor(upcoming);
+  if (unmatched(upcoming)) findSpotifySong(upcoming).catch(() => {}); // ready before it's needed
+  if (onDisk(upcoming)) prepareLocal(upcoming);
+  if (upcoming && !unmatched(upcoming) && loudnessTarget() != null) factsFor(upcoming);
   if (state.settings.between === 'tight' && t.kind === 'local') factsFor(t);
 }
 
@@ -406,7 +458,7 @@ setInterval(() => {
   if (left > blend + PRIME_AHEAD + 8) { listenForQuiet(false); return; }
   if (nextIndex() < 0) { if (canRadio(t) && player.repeat !== 'one') moreSongs(t).catch(() => {}); return; }
   const n = nextIndex(), up = player.queue[n];
-  if (up.kind === 'spotify') { findSpotifySong(up).then(hit => { if (hit && player.queue[n] === up) player.queue[n] = hit; }, () => {}); return; }
+  if (unmatched(up)) { findSpotifySong(up).then(hit => { if (hit && player.queue[n] === up) player.queue[n] = hit; }, () => {}); return; }
   if (up.kind === 'episode' || left > blend + PRIME_AHEAD) return;
   if (!(other?.primed && other.track.id === up.id)) prime(up);
   if (!other.primed) return;
@@ -422,7 +474,7 @@ function prime(t) {
   if (d.fade) return; // still fading out the song before this one
   const saved = state.positions[t.id];
   d.primed = true;
-  d.load(t, saved > 30 ? saved : state.settings.between === 'tight' ? f?.head ?? 0 : 0, { hold: t.kind === 'local' });
+  d.load(t, saved > 30 ? saved : state.settings.between === 'tight' ? f?.head ?? 0 : 0, { hold: onDisk(t) });
   d.primed = true;
 }
 /** Goes on to queue[n] on the spare deck while this song still sounds for `seconds`. */
@@ -618,7 +670,7 @@ export function restoreQueue({ playing = false, always = false } = {}) {
   const s = state.session, queue = Array.isArray(s?.queue) ? s.queue.filter(t => t?.id && t.title) : [];
   if ((state.settings.onOpen !== 'resume' && !always) || !queue[s?.index] || queue.length !== s.queue.length) return;
   Object.assign(player, { queue, index: s.index, shuffle: !!s.shuffle, repeat: ['all', 'one'].includes(s.repeat) ? s.repeat : 'off', source: relabel(String(s.source ?? '')) });
-  if (player.current().kind !== 'spotify') start(state.playAt || 0, { hold: !playing });
+  if (!unmatched(player.current())) start(state.playAt || 0, { hold: !playing });
   emit('modes');
 }
 /** Before the app closes: keep the listening time and the place in the queue. */

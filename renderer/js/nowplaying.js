@@ -57,7 +57,7 @@ function glassPointer() {
 on('track', async t => {
   const media = $('#media');
   media.classList.remove('empty');
-  media.classList.toggle('local', t.kind === 'local');
+  media.classList.toggle('local', player.isLocal());
   // The cover art stands in front of the video; the video itself only shows in video mode.
   const art = t.thumb || 'icon.png';
   $('#art .art-main').src = art;
@@ -389,9 +389,15 @@ function renderQueue() {
 }
 
 // ---- Frame loop: lyrics sync -------------------------------------------------------------
-let drawn = 0;
+// While paused, or with the window out of sight, a few looks a second are enough.
+let drawn = 0, away = false, resting = 0;
+const wake = () => { if (resting) { clearTimeout(resting); resting = 0; requestAnimationFrame(frame); } };
+on('playing', wake);
+on('track', wake);
+api.app.onAway(v => { away = v; document.body.classList.toggle('away', v); wake(); });
 function frame(now) {
-  requestAnimationFrame(frame);
+  if (away || !player.playing) resting = setTimeout(() => { resting = 0; frame(performance.now()); }, away ? 250 : 80);
+  else requestAnimationFrame(frame);
   if (!fx.highRefresh && now - drawn < 1000 / 60 - 3) return; // on a fast screen, every other frame will do
   drawn = now;
   syncLyrics();
@@ -468,7 +474,7 @@ document.addEventListener('keydown', e => {
 // A page was opened: it needs the place the video is in.
 on('go', () => setVideoMode(false));
 // A song from the PC has no video: leave video mode when one starts.
-on('track', t => { if (t.kind === 'local') setVideoMode(false); });
+on('track', () => { if (player.isLocal()) setVideoMode(false); });
 // The cover, out of focus, stands in while a new video loads and YouTube still shows its own buttons over it.
 let settling = 0;
 function unsettle() { clearInterval(settling); document.body.classList.remove('video-settling'); }

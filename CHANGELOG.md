@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Every YouTube song downloads, popular ones too. yt-dlp keeps up with YouTube's player, and rythMe checks GitHub for a newer yt-dlp once a day so a song that stops downloading one week keeps working the next.
+- "This song's quality" now reads the whole file of a song on this PC: whether it is intact, how many bits are really in use, how far up the sound reaches, traces of MP3, AAC or Vorbis in a lossless file, signs of raised quality, loudness, true peak, dynamic range and clipping, with a spectrogram and the average spectrum. The result can be copied and the spectrogram saved.
+- "This song's quality" for songs from YouTube also looks at 30 seconds of the sound while the song plays: spectrogram, how far up it reaches, dynamic range, and how much YouTube turns it down. Nothing of the sound is kept.
+- Fixed: for some YouTube songs the quality sheet named AAC although the player plays Opus.
+- Long song lists open at once and scroll smoothly: only the rows near the screen are drawn, with small covers.
+- rythMe takes much less of the processor while paused, minimised, or showing a list of songs, and its window opens sooner.
+- Rescanning music folders reads only new and changed files. Songs on a drive that is unplugged stay in the list.
+- The songs of an album share one cover file, and covers no song uses any more are cleared out. Press "Rescan" once to free the space in an older library.
+- Without internet, songs on this PC later in the queue play instead of YouTube songs; with none, the song starts once the connection is back. YouTube also works when rythMe was opened offline.
+- If the window's page crashes, it loads again by itself with the queue.
+- Fixed: the switches "Show the streak on Home" and "Streak animation" now show their effect at once, also on the Home page behind the window, and the flame moves clearly instead of barely.
+
 ## 1.3.1 (2026-12-24)
 
 - rythMe needs less memory, most of all in the first half minute after opening it and after Japanese lyrics were shown in the Latin alphabet.

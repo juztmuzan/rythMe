@@ -28,7 +28,7 @@ Semua yang bisa dilakukan rythMe. Nama yang *miring* adalah sebutannya di menu b
 - *Bentuk suara*: sepuluh gaya suara (*Asli*, *Bass tebal*, *Jernih*, *Lirih*, *Konser*, *Keliling* (8D), *Lo-fi*, *Slowed + reverb*, *Speed up*, *Nightcore*), suara yang kamu simpan, bidang *Rasa*, bass dan treble, *Kurva nada* sepuluh pita, koreksi headphone dari AutoEq, ruang, dan laju.
 - *Panel kontrol*, di bilah pemutar: gaya, kecepatan, nada, dan ruang lagu yang sedang diputar, bersama timer tidur, *Mode video*, dan musik pagi.
 - Kenyaringan antarlagu yang rata, jeda pendek atau tanpa jeda, atau berbaur selama 1 sampai 10 detik.
-- *Kualitas lagu ini* menunjukkan mutu file atau stream yang sebenarnya.
+- *Kualitas lagu ini* menunjukkan mutu file atau stream yang sebenarnya. Untuk lagu di PC, seluruh isi filenya dibaca: kerusakan, bit yang terisi, jangkauan frekuensi, bekas kompresi lossy, kualitas yang dinaikkan, kenyaringan, dan clipping, lengkap dengan spektrogram. Untuk lagu YouTube, 30 detik suaranya diperiksa selama lagunya diputar.
 - Pilih perangkat keluaran, atau utamakan DAC USB saat tersambung.
 
 ## Jalan sendiri
