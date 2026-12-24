@@ -13,6 +13,7 @@
 //                                rebuilt on navigation, so no MutationObserver lingers.
 import { lensFor } from './liquid.js';
 import { moves } from './motion.js';
+import { fx } from './perf.mjs';
 
 const TRAVEL = 400; // ms the glass stays lifted while it glides to a clicked tab
 const GRAB = 5;     // px the pointer has to move before a press becomes a drag
@@ -49,7 +50,7 @@ function makeLens(container, axis) {
   const lift = () => {
     clearTimeout(settle);
     if (!moves()) return;
-    set('--lens', lensFor(W, H, H / 2, { bezel: Math.min(15, H * .28), bend: 11, split: .06 }));
+    set('--lens', fx.lens ? lensFor(W, H, H / 2, { bezel: Math.min(15, H * .28), bend: 11, split: .06 }) : 'none');
     lens.classList.add('lift');
   };
   const land = (after = 0) => { clearTimeout(settle); settle = setTimeout(() => lens.classList.remove('lift'), after); };

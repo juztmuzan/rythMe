@@ -6,6 +6,7 @@ import { pushEngine } from './controls.js';
 import { group, item, rowEl, linkRow } from './rows.js';
 import { resetFolders } from './groups.js';
 import { playbackRows } from './playback.js';
+import { performanceRows } from './perf-page.js';
 import { player, beforeClose } from './player.js';
 import { LANGS } from './i18n-core.mjs';
 import { say, lang, point } from './i18n.js';
@@ -83,6 +84,7 @@ function parts() {
           .map(([v, l]) => el('option', { value: v, textContent: l, selected: s.translateTo === v })))),
       item('lock', toggle(say('Lirik di layar kunci'), s.lockLyrics, v => setSetting('lockLyrics', v), say('Baris lirik menggantikan nama artis di kontrol media Windows, widget media, dan layar kunci.'))))]],
     pemutaran: [say('Pemutaran'), playbackRows],
+    performa: [say('Performa'), performanceRows],
     ytm: ['YouTube Music', () => { drawYt(); return group(null,
       rowEl('video', 'YouTube Music', say('Bawa lagu disukai dan playlist dari akunmu.'), el('div.conn-ctl', {}, ytStatus, ytButtons)),
       linkRow('library', say('Buka pustaka YouTube Music'), null, () => go('ytmusic'))); }],
@@ -107,7 +109,7 @@ registerPage('settings', ({ part }) => {
   api.spotify.status().then(st => spotify.setValue(st.connected ? say('Tersambung') : say('Sambungkan')), () => {});
   const menu = [
     ...group(null, linkRow('play', say('Pemutaran'), say('Sambungan lagu, suara, musik pagi, jam tidur'), open('pemutaran')), linkRow('lyrics', say('Lirik'), say('Gaya, terjemahan, layar kunci'), open('lirik'))),
-    ...group(null, linkRow('palette', say('Tampilan'), say('Bahasa, tema, pemutar, ikon aplikasi'), open('tampilan')), linkRow('phone', say('Kontrol dari HP'), say('Remote lewat kode QR'), open('remote')),
+    ...group(null, linkRow('palette', say('Tampilan'), say('Bahasa, tema, pemutar, ikon aplikasi'), open('tampilan')), linkRow('gauge', say('Performa'), say('Animasi dan efek, untuk laptop ringan sampai kuat'), open('performa')), linkRow('phone', say('Kontrol dari HP'), say('Remote lewat kode QR'), open('remote')),
       linkRow('download', 'Data', say('Cadangan, riwayat, atur ulang'), open('data'))),
     ...group(say('Asal musik'), yt, spotify,
       linkRow('folder', say('Musik di PC'), state.localFolders.join(' · ') || say('Belum ada folder'), () => go('local')),

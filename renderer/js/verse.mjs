@@ -22,6 +22,16 @@ export function timed(line) {
   return out;
 }
 
+/** The last of the three dots of a break that is lit: one more with every third of the wait. */
+export const lamp = (t, from, to) => Math.min(2, Math.max(0, Math.floor((t - from) / (to - from) * 3)));
+/** The letter size for lines that must each stay on one row, given their widths at size `most`: one size for the song that most of
+ *  its lines fit at. Only the longest are set smaller. `scale`: how much larger or smaller than usual `most` is; the lines follow it
+ *  for as long as they fit. */
+export function rowSizes(widths, room, most, scale = 1) {
+  const sorted = [...widths].sort((a, b) => a - b), usual = sorted[Math.floor((sorted.length - 1) * .8)] || 1, song = most * Math.min(1, room * scale / usual);
+  return widths.map(w => Math.min(song, most * room / (w || 1)));
+}
+
 // ---- Dynamic -----------------------------------------------------------------------------------
 const MOST = 7, LONG = 36; // words and letters in one arrangement
 const SCALES = { 1: [[1]], 2: [[1, .5], [.5, 1], [1, .36], [.36, 1], [1, .7], [.7, 1]], 3: [[.36, 1, .5], [.5, 1, .36], [.5, .36, 1], [.36, .6, 1], [1, .5, .36], [1, .36, .6], [.6, 1, .6]] };

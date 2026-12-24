@@ -2,6 +2,7 @@
 import { slideLens } from './glasstabs.js';
 import { moves, SPRING, GLIDE } from './motion.js';
 import { say } from './i18n.js';
+import { fx } from './perf.mjs';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -395,6 +396,8 @@ export function artColors(url) {
 
 /** A larger picture of an album cover, where the source has one. */
 export const bigger = url => (url ?? '').replace(/=w\d+-h\d+/, '=w1200-h1200');
+/** The same for a picture on screen, smaller when pictures are kept light. */
+export const large = url => (fx.pictures ? bigger(url) : (url ?? '').replace(/=w\d+-h\d+/, '=w720-h720'));
 export function loadImage(url) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -407,6 +410,7 @@ export function loadImage(url) {
 
 export function cover(url, cls = '') {
   if (!url) return el('div.cover' + (cls ? '.' + cls : ''), {}, icon('disc', { size: 22 }));
+  if (!fx.pictures) url = url.replace('=w544-h544', '=w226-h226');
   const img = el('img', { src: url, alt: '', loading: 'lazy', decoding: 'async' });
   // A cover that won't load: try once through the app's own image proxy, then show the disc icon
   // instead of a broken image.

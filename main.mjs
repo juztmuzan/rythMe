@@ -1,7 +1,8 @@
 import {
   app, BrowserWindow, ipcMain, shell, session, Tray, Menu,
-  dialog, safeStorage,
+  dialog, safeStorage, screen,
 } from 'electron';
+import { cpus, totalmem } from 'node:os';
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -13,6 +14,7 @@ import * as Import from './lib/importers.mjs';
 import * as Local from './lib/local.mjs';
 import * as Remote from './lib/remote.mjs';
 import { createStore } from './lib/store.mjs';
+import { createImageCache } from './lib/image-cache.mjs';
 import { homeFor } from './lib/home.mjs';
 import { createFacts } from './lib/facts.mjs';
 import { createWatch } from './lib/watch.mjs';
@@ -46,6 +48,8 @@ if (!app.commandLine.hasSwitch('user-data-dir')) {
 const APP_ID = app.isPackaged ? 'app.senandung.desktop' : 'app.rythme.source';
 app.setAppUserModelId(APP_ID);
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// The hidden engine window shares the main window's process instead of having one to itself.
+app.commandLine.appendSwitch('process-per-site');
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let store;
@@ -81,7 +85,7 @@ async function serveFile(res, root, rel) {
 // Cover art is drawn into canvases (shared images, posters); loading it through
 // our own origin keeps those canvases exportable. Only known image hosts.
 const IMAGE_HOSTS = /(^|\.)(googleusercontent\.com|ytimg\.com|ggpht\.com|scdn\.co|spotifycdn\.com|mzstatic\.com)$/;
-const imageCache = new Map();
+const imageCache = createImageCache(16e6); // some 40 large covers, or hundreds of small ones
 async function proxyImage(raw, res) {
   let u;
   try { u = new URL(raw); } catch { res.writeHead(400).end(); return; }
@@ -94,7 +98,6 @@ async function proxyImage(raw, res) {
       hit = { type: r.headers.get('content-type') ?? 'image/jpeg', body: Buffer.from(await r.arrayBuffer()) };
       if (!hit.type.startsWith('image/')) throw new Error('not an image');
       imageCache.set(u.href, hit);
-      if (imageCache.size > 300) imageCache.delete(imageCache.keys().next().value);
     }
     res.writeHead(200, { 'Content-Type': hit.type, 'Cache-Control': 'max-age=86400' }).end(hit.body);
   } catch {
@@ -437,6 +440,11 @@ handle('app:icon', name => {
   return applyAppIcon(safe);
 });
 handle('app:theme', theme => mainWin?.setTitleBarOverlay({ color: '#00000000', symbolColor: theme === 'light' ? '#1d1d1f' : '#f5f5f7', height: 44 }));
+// What this PC can do, for the automatic performance mode.
+handle('app:specs', () => ({
+  ram: Math.round(totalmem() / 1048576), cores: cpus().length, software: app.getGPUFeatureStatus().gpu_compositing !== 'enabled',
+  hz: Math.round((mainWin ? screen.getDisplayMatching(mainWin.getBounds()) : screen.getPrimaryDisplay()).displayFrequency) || 60,
+}));
 handle('window:focusMain', () => { mainWin?.show(); mainWin?.focus(); });
 handle('window:fullscreen', on => mainWin?.setFullScreen(!!on));
 

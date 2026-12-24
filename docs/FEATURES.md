@@ -48,7 +48,8 @@ Everything rythMe can do. Names in *italics* are what the English interface call
 
 - Dark, light or Windows theme; glass or flat; colours from the cover; 20 app icons.
 - *Video mode*, in the *Control panel*, for songs from YouTube Music: the whole video on a card in the cover's colours, with the lyrics or the queue beside it. Click the video to pause; the small cover in the player bar hides the panel and gives the video its room. *Full screen* (its button, or a double-click) shows only the video, and the controls leave after a few seconds without movement. *Settings → Playback → Music videos* can open it by itself for songs from the video search, or leave it out.
-- *Ambient mode*: clock, cover and lyrics on the whole screen, over a swirling background made of the cover, or a plain dark one. The cover stands left, in the middle or right in five sizes and three shapes, or fills its side from top to bottom and melts into the background. Frames, motion, lyrics and the clock can be changed, and everything reset.
+- *Ambient mode*: clock, cover and lyrics on the whole screen, over a swirling background made of the cover, or a plain dark one. The cover stands left, in the middle or right in five sizes and three shapes, or fills its side from top to bottom and melts into the background. Frames, motion, lyrics with their own font size and the clock can be changed, the song controls hidden, and everything reset.
+- *Performance*: Automatic, Light, Balanced, Maximum or Custom, for slow and fast PCs. Eight effects can be switched one by one, and a 3-second test finds the mode for this PC.
 - *Song poster*: glass song cards on the cover's colours or around you in your own photo or video, with light, film effects, texts and stickers; saves an image, a video with sound or a moving photo.
 - *Control from your phone*: scan a QR code on the same Wi-Fi. Off until you turn it on.
 - English and Indonesian.

@@ -74,6 +74,8 @@ flowchart LR
 | `spotify.mjs`, `spotify-auth.mjs` | Spotify library (the web player's own queries) and its session |
 | `browser-login.mjs` | sign-in to both through the user's own Chrome or Edge |
 | `lyrics.mjs`, `lyric-sources.mjs`, `lyric-match.mjs` | choosing lyrics, the sources, and whether a lyric belongs to a song |
+| `romaji.mjs`, `romaji-worker.mjs` | Japanese lyrics in the Latin alphabet, in a process of its own that closes after use because its dictionary is large |
+| `image-cache.mjs` | covers kept in memory, up to a fixed size |
 | `local.mjs`, `decode.mjs`, `facts.mjs` | scanning files, decoding with ffmpeg, loudness and silence of a song |
 | `importers.mjs`, `autoeq.mjs` | playlist import, headphone corrections |
 | `watch.mjs`, `watch.ps1` | whether another app makes sound or fills the screen |
@@ -100,6 +102,7 @@ flowchart LR
 | `poster.js`, `posterparts.js`, `postergl.js` | song poster editor, its ingredients, and its WebGL drawing |
 | `capture.js`, `videofile.js` | the window's own sound for recordings, and turning a recording into a standard MP4 |
 | `motion.js`, `glasstabs.js`, `liquid.js` | press and page motion, the sliding glass tab, glass that bends what is behind it |
+| `perf.mjs`, `perf-page.js` | performance modes: which effects are on (`fx`), the test, and the page |
 | `i18n.js`, `i18n-core.mjs`, `en.mjs` | texts |
 
 `chords.js` (guitar chords) is switched off and has no way to open it.

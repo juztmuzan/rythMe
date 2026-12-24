@@ -7,6 +7,7 @@ import { el, $, icon, iconBtn, fmt, artColors, cover, proxied, toast, fill, rest
 import { go, trackMenu } from './views.js';
 import { fitLens } from './liquid.js';
 import { GLIDE, moves } from './motion.js';
+import { fx } from './perf.mjs';
 import { say } from './i18n.js';
 
 const api = window.api;
@@ -16,7 +17,8 @@ export function mountNowPlaying() {
   mountLyrics($('#lyrics'));
   buildBar();
   buildTabs();
-  fitLens($('#bar'), { bezel: 24, bend: 30, split: .1, blur: 5 });
+  const lens = fitLens($('#bar'), () => (fx.lens ? { bezel: 24, bend: 30, split: .1, blur: 5 } : null));
+  on('perf', lens.fit);
   $('#npNext').addEventListener('click', () => setTab('queue'));
   $('#media').classList.add('empty');
   $('#videoHead').append(
@@ -387,11 +389,14 @@ function renderQueue() {
 }
 
 // ---- Frame loop: lyrics sync -------------------------------------------------------------
-function frame() {
+let drawn = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!fx.highRefresh && now - drawn < 1000 / 60 - 3) return; // on a fast screen, every other frame will do
+  drawn = now;
   syncLyrics();
   drawLine();
   strip?.update();
-  requestAnimationFrame(frame);
 }
 
 // ---- State broadcast (phone remote, Windows media controls) -------

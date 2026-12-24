@@ -1,6 +1,7 @@
 // What the two share studios (lyric card, song poster) have in common: the window with
 // its preview and tools, the fonts, colours taken from a cover, recording and saving.
 import { el, icon, sheet, toast, fmt, clamp, loadImage, bigger } from './ui.js';
+import { fx } from './perf.mjs';
 import { slideLens } from './glasstabs.js';
 import { captureAudio } from './capture.js';
 import { finishVideo } from './videofile.js';
@@ -224,6 +225,10 @@ export async function copyPng(canvas) {
  *  Sound (0-1) mixes in what the player plays. Resolves to true when the video was saved. */
 export async function recordVideo({ canvas, seconds, draw, volume = 1, sound = true, name, bitrate = 12_000_000, onProgress, prepare, message = say('Video disimpan.') }) {
   let audio = null, ctx = null;
+  // 720p: a smaller copy of the picture is what gets recorded.
+  const even = v => 2 * Math.round(v * 360 / Math.min(canvas.width, canvas.height));
+  const small = fx.video ? null : newCanvas(even(canvas.width), even(canvas.height)), pen = small?.getContext('2d', { alpha: false });
+  if (small) bitrate /= 2;
   if (sound) {
     try {
       const src = await captureAudio();
@@ -234,7 +239,7 @@ export async function recordVideo({ canvas, seconds, draw, volume = 1, sound = t
       audio = out.stream;
     } catch (e) { ctx?.close(); toast(say('Tidak bisa merekam suara: ') + e.message); return false; }
   }
-  const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...(audio?.getAudioTracks() ?? [])]);
+  const stream = new MediaStream([...(small ?? canvas).captureStream(30).getVideoTracks(), ...(audio?.getAudioTracks() ?? [])]);
   const release = () => { stream.getTracks().forEach(t => t.stop()); ctx?.close(); };
   if (await prepare?.() === false) { release(); return false; }
   const mime = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
@@ -254,7 +259,7 @@ export async function recordVideo({ canvas, seconds, draw, volume = 1, sound = t
       const t = (performance.now() - t0) / 1000;
       if (!document.body.contains(canvas)) { state = 'gone'; stop(); return; }
       if (state === 'cancel' || t >= seconds) { stop(); return; }
-      try { if (draw(t) === false) { stop(); return; } } catch (e) { failed = e; stop(); return; }
+      try { if (draw(t) === false) { stop(); return; } pen?.drawImage(canvas, 0, 0, small.width, small.height); } catch (e) { failed = e; stop(); return; }
       onProgress(t / seconds, say`Merekam video ${Math.round(t / seconds * 100)}%`, () => { state = 'cancel'; });
       setTimeout(loop, Math.max(0, t0 + ++frame * 1000 / 30 - performance.now())); // a timer keeps going while the window is hidden; animation frames do not
     };

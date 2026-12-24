@@ -3,10 +3,11 @@
 import { state, save, emit, on, setSetting, resetSettings } from './state.js';
 import { player, seek, toggle as playToggle } from './player.js';
 import { el, icon, sheet, toast, debounce, segmented, slider, toggle } from './ui.js';
+import { moves } from './motion.js';
 import { chordsFor, chordLabel, chordsEnabled, chordPopover, chordClock } from './chords.js';
 import { say, point } from './i18n.js';
 import { reffSpans } from './reff.mjs';
-import { stage } from './lyric-stage.js';
+import { stage, dots, light } from './lyric-stage.js';
 import { fontOf, loadFont } from './studio.js';
 
 const api = window.api;
@@ -228,32 +229,38 @@ function dress() {
   reframe();
 }
 
-// Where the sung line stands: a little above the middle, or, when sung lines disappear and would leave a hole there, at the very top:
-// level with the cover beside it in ambient mode, right under the title in the song panel.
-let beside = null; // () => how far the top of that cover lies under the top of the lyrics, or null
-const TOP = 14, pen = document.createElement('canvas').getContext('2d');
-const lineTop = line => line.offsetTop - (state.settings.lyricPast === 'fade' ? parseFloat(root.style.getPropertyValue('--lead')) || TOP : root.clientHeight * 0.38);
+// Where the sung line stands. Beside a cover in ambient mode its middle is level with the middle of that cover. Elsewhere it is a
+// little above the middle, or, when sung lines disappear and would leave a hole there, right under the title of the song panel.
+let beside = null; // () => how far the middle of that cover lies under the top of the lyrics, or null
+let middle = null; // what it said last
+const TOP = 14;
+let resting = false; // level with a cover, the dots of a break take the place of the line before them, which has disappeared
+const fades = () => state.settings.lyricPast === 'fade';
+const level = () => fades() && middle !== null;
+/** What the list follows: the line being sung or the dots; level with a cover the first line waits there too. */
+const followed = () => (resting ? breakEl : lineEls[lyr.active]?.el ?? (level() ? lineEls[0]?.el : null));
+/** Under a cover in the middle there is no room for Chat and Dynamic: there they give way to lines, and come back elsewhere. */
+export const UNDER = ['lines', 'type'];
+let under = false;
+const styleNow = () => (under && !UNDER.includes(state.settings.lyricStyle) ? 'lines' : state.settings.lyricStyle);
+const stand = line => (middle === null ? TOP : Math.max(TOP, middle - (line?.offsetHeight ?? 0) / 2)); // for lines that disappear: where the top of this one goes
+const lineTop = line => line.offsetTop - (fades() ? stand(line) : root.clientHeight * 0.38);
 
-/** From the top of a line to the top of its capitals. */
-function capTop() {
-  let line = root.querySelector('.line, .t-line');
-  const own = line ? null : (line = el(view ? 'div.t-line' : 'div.line', {}, el('p.txt')));
-  if (own) root.append(own);
-  const c = getComputedStyle(line.querySelector('.txt'));
-  pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
-  const m = pen.measureText('H'), up = m.fontBoundingBoxAscent, y = parseFloat(getComputedStyle(line).paddingTop) + (parseFloat(c.lineHeight) - up - m.fontBoundingBoxDescent) / 2 + up - m.actualBoundingBoxAscent;
-  own?.remove();
-  return y;
-}
 function reframe() {
   if (!root?.clientHeight || root.classList.contains('chat')) return;
-  const y = state.settings.lyricPast === 'fade' ? beside?.() ?? null : null;
-  root.style.setProperty('--lead', `${Math.round(y === null ? TOP : Math.max(TOP, y - capTop()))}px`);
-  const line = lineEls[lyr.active]?.el;
-  if (line?.isConnected && !view && reSnapped && state.settings.lyricFollow !== false) root.scrollTop = lineTop(line);
+  middle = beside?.() ?? null;
+  root.classList.toggle('level', level());
+  if (middle === null) root.style.removeProperty('--middle'); else root.style.setProperty('--middle', `${Math.round(middle)}px`);
+  root.style.setProperty('--lead', `${level() ? Math.max(TOP, Math.round(middle)) : TOP}px`);
+  const at = followed();
+  if (at?.isConnected && !view && reSnapped && state.settings.lyricFollow !== false) root.scrollTop = lineTop(at);
 }
-/** Ambient mode: keep the sung line level with something beside the lyrics (see `beside`), or not any more (null). */
-export function alignLyrics(to) { beside = to; reframe(); }
+/** Ambient mode: keep the sung line level with something beside the lyrics (see `beside`), or not any more (null).
+ *  `below`: the lyrics are under the cover. */
+export function alignLyrics(to, below = false) {
+  beside = to;
+  if (below !== under) { under = below; render(); } else reframe();
+}
 
 export function render() {
   if (!root) return;
@@ -269,11 +276,11 @@ export function render() {
   root.classList.toggle('al-right', al === 'right');
   root.classList.toggle('blur-lines', !!state.settings.lyricBlur);
   dress();
-  const style = state.settings.lyricStyle, isChat = style === 'chat', staged = (style === 'story' || style === 'type') && !lyr.loading && !!lyr.track && d.synced.length > 0;
+  const style = styleNow(), isChat = style === 'chat', staged = (style === 'story' || style === 'type') && !lyr.loading && !!lyr.track && d.synced.length > 0;
   view = null;
   root.classList.toggle('stage', staged);
   root.classList.toggle('chat', isChat);
-  root.classList.remove('browsing');
+  root.classList.remove('browsing', 't-resting');
   chat.items = []; chat.n = -1; chat.typing = null;
   if (!lyr.track) { put(el('p.lyr-empty', { textContent: say('Pilih lagu untuk melihat lirik.') })); return; }
   if (lyr.loading) { put(el('p.lyr-empty', { textContent: say('Mencari lirik…') })); return; }
@@ -284,8 +291,10 @@ export function render() {
       lines: d.synced.map((l, i) => ({ ...l, end: Math.max(l.time + 0.3, l.end ?? sungEnd(d.synced, i)) })),
       under: i => { const text = d.synced[i].text; return [rom?.[i] && !same(rom[i], text) ? el('p.rom', { textContent: rom[i] }) : null, tr?.[i] ? el('p.tr', { textContent: tr[i] }) : null].filter(Boolean); },
       go: i => seek(d.synced[i].time + (state.engineOk ? state.settings.lyricLatency : 0) - offsetFor(lyr.track.id)),
-      look: () => { const s = state.settings; return { perWord: s.lyricMode === 'word', past: s.lyricPast, typing: s.lyricTyping, pace: s.lyricTypePace, dots: s.lyricDots !== false }; },
+      middle: () => middle,
+      look: () => { const s = state.settings; return { perWord: s.lyricMode === 'word', past: s.lyricPast, oneRow: under, scale: root.closest('#ambient') ? s.ambientTextSize / 100 : 1, typing: s.lyricTyping, pace: s.lyricTypePace, dots: s.lyricDots !== false }; },
     });
+    reframe();
     return;
   }
   if (d.synced.length) {
@@ -323,6 +332,8 @@ export function render() {
   }
   lyr.active = -1;
   breakAt = -2; // put() detached any break dots
+  resting = false;
+  reframe();
 }
 
 function sourceNote() {
@@ -354,26 +365,31 @@ export function syncLyrics() {
   while (i + 1 < L.length && L[i + 1].time <= t) i++;
   if (view) { lyr.active = i; lyr.currentText = L[i]?.text ?? ''; view.sync(t); return; }
   if (root.classList.contains('chat')) { lyr.active = i; lyr.currentText = L[i]?.text ?? ''; syncChat(t); return; }
+  const waited = resting ? lineEls[i]?.el : null, was = waited?.offsetTop;
   if (state.settings.lyricDots !== false) updateBreak(i, t); else hideBreak(); // before the scrolling: the dots take room
-  if (i !== lyr.active) {
+  const rest = level() && breakAt === i + 1;
+  if (waited && !rest) root.scrollTop += waited.offsetTop - was; // the dots have gone: the next line glides into their place, it doesn't jump
+  if (i !== lyr.active || rest !== resting) {
+    resting = rest;
     lineEls.forEach((le, k) => {
-      le.el.classList.toggle('active', k === i);
-      le.el.classList.toggle('past', k < i);
-      if (k < i) le.el.style.setProperty('--d', Math.min(6, i - k));
+      const past = k < i || (rest && k === i);
+      le.el.classList.toggle('active', k === i && !rest);
+      le.el.classList.toggle('past', past);
+      if (past) le.el.style.setProperty('--d', Math.min(6, Math.max(1, i - k)));
     });
     lyr.active = i;
     lyr.currentText = L[i]?.text ?? '';
-    const line = lineEls[i]?.el;
+    const at = followed();
     if (state.settings.lyricFollow !== false && performance.now() - userScrollAt > 3000) {
-      root.scrollTo({ top: line ? lineTop(line) : 0, behavior: 'smooth' });
+      root.scrollTo({ top: at ? lineTop(at) : 0, behavior: 'smooth' });
       reSnapped = true;
     }
   }
   if (reSnapped) root.classList.remove('browsing');
   // Re-follow once the user has stopped scrolling for a moment, even without a line change.
   if (!reSnapped && state.settings.lyricFollow !== false && lyr.active >= 0 && performance.now() - userScrollAt > 3000) {
-    const line = lineEls[lyr.active]?.el;
-    if (line) root.scrollTo({ top: lineTop(line), behavior: 'smooth' });
+    const at = followed();
+    if (at) root.scrollTo({ top: lineTop(at), behavior: 'smooth' });
     reSnapped = true;
   }
   if (state.settings.lyricMode === 'word' && i >= 0) {
@@ -391,7 +407,6 @@ export function syncLyrics() {
 // ---- Chat style: every line is a message that arrives when it is sung -------
 const LEAD = 0.134;                                   // a message lands just before its first word
 const GLIDE = { duration: 300, easing: 'cubic-bezier(.2,0,0,1)' };
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const BRACKETS = /^\s*[(\[（]([^()[\]（）]*)[)\]）]\s*$/; // a whole line in brackets is a backing vocal
 
 function chatLines(lines, tr, rom, same) {
@@ -419,7 +434,7 @@ function chatLines(lines, tr, rom, same) {
 
 /** Change the thread, then let every message glide from where it was. */
 function glide(change) {
-  const seen = calm.matches ? [] : [...root.children].filter(n => n.offsetHeight && n.offsetTop + n.offsetHeight > root.scrollTop - 200);
+  const seen = !moves() ? [] : [...root.children].filter(n => n.offsetHeight && n.offsetTop + n.offsetHeight > root.scrollTop - 200);
   const from = seen.map(n => n.getBoundingClientRect().top);
   change();
   root.scrollTop = root.scrollHeight;
@@ -459,7 +474,7 @@ function syncChat(t) {
     if (browsing) apply();
     else if (chat.n < 0 || Math.abs(n - chat.n) > 1) { apply(); root.scrollTop = root.scrollHeight; }
     else glide(apply);
-    if (arrives && !calm.matches) {
+    if (arrives && moves()) {
       const m = items[n - 1].el, from = old ? { top: `${Math.max(0, m.offsetHeight - old.h)}px`, [m.classList.contains('right') ? 'left' : 'right']: `${Math.max(0, m.offsetWidth - old.w)}px` } : { opacity: 0, transform: 'scale(.92)' };
       for (const pseudoElement of ['::before', '::after']) m.animate([from, old ? { top: 0, left: 0, right: 0 } : { opacity: 1, transform: 'none' }], { ...GLIDE, pseudoElement }); // the typing bubble grows into the message
       for (const c of m.children) c.animate([{ opacity: 0 }, { opacity: 0, offset: old ? 0.25 : 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
@@ -467,9 +482,7 @@ function syncChat(t) {
     chat.n = n; chat.typing = typing;
   }
   if (typing != null) {
-    const p = Math.min(1, Math.max(0, (t - lands + last) / last));
-    breakEl.classList.toggle('waiting', p === 0);
-    [...breakEl.children].forEach((dot, k) => dot.style.setProperty('--on', Math.min(1, Math.max(0, p * 3 - k)).toFixed(2)));
+    light(breakEl, t, lands - wait, lands);
   }
 
   const perWord = state.settings.lyricMode === 'word';
@@ -493,7 +506,8 @@ function updateBreak(i, t) {
   if (!next) return hideBreak();
   const gapStart = i >= 0 ? sungEnd(L, i) : 0;
   if (next.time - gapStart < 5 || t < gapStart + 0.4 || t >= next.time) return hideBreak();
-  if (!breakEl) breakEl = el('div.lyric-break', { attrs: { 'aria-hidden': 'true' } }, el('i'), el('i'), el('i'));
+  if (!breakEl) breakEl = dots();
+  light(breakEl, t, gapStart, next.time);
   if (breakAt !== i + 1) { lineEls[i + 1]?.el.before(breakEl); breakAt = i + 1; }
 }
 
@@ -582,9 +596,10 @@ function tampilanTab() {
   return box;
 }
 
-/** Everything that decides how the words look: in the lyric sheet and in ambient mode. */
-export function lyricLook() {
-  const s = state.settings, box = el('div.stack');
+/** Everything that decides how the words look: in the lyric sheet and in ambient mode, which has a text size of its own. `below`: for
+ *  lyrics under the cover. */
+export function lyricLook({ ambient = false, below = false } = {}) {
+  const s = state.settings, box = el('div.stack'), style = () => (below && !UNDER.includes(s.lyricStyle) ? 'lines' : s.lyricStyle);
   const pick = (label, key, list) => el('div.look-opt', {}, el('span', { textContent: label }), segmented(list, s[key], v => { setSetting(key, v); draw(); }));
   const samples = [];
   const faces = (label, key, list) => {
@@ -599,26 +614,33 @@ export function lyricLook() {
   };
   const flip = (label, key, hint) => toggle(label, s[key] !== false && !!s[key], v => setSetting(key, v), hint);
   // Every row is made once and then only shown or hidden: made anew, the glass that is gliding in it would be lost.
-  const is = (...styles) => styles.includes(s.lyricStyle), lines = () => !is('chat', 'type', 'story');
+  const is = (...styles) => styles.includes(style()), lines = () => !is('chat', 'type', 'story');
+  // Dynamic fills its area at 100% already, so there the scale ends at 100.
+  const size = el('div'), sized = () => {
+    const most = is('story') ? 100 : 160;
+    if (size.most !== most) size.replaceChildren(slider(say('Ukuran font'), { min: 60, max: size.most = most, step: 5, value: Math.min(most, s.ambientTextSize), format: v => `${v}%`, onInput: v => setSetting('ambientTextSize', v) }));
+  };
   const rows = [
-    [pick(say('Gaya lirik'), 'lyricStyle', LYRIC_STYLES)],
+    [el('div.look-opt', {}, el('span', { textContent: say('Gaya lirik') }), segmented(below ? LYRIC_STYLES.filter(([key]) => UNDER.includes(key)) : LYRIC_STYLES, style(), v => { setSetting('lyricStyle', v); draw(); }))],
+    [size, () => ambient],
     [faces(say('Gaya font'), 'lyricTypeFont', TYPE_FACES), () => is('type')],
     [faces(say('Gaya font'), 'lyricFont', FACES), () => !is('type')],
     [pick(say('Ketebalan'), 'lyricWeight', [['normal', 'Normal'], ['bold', say('Tebal')]])],
     [toggle(say('Cahaya lirik'), s.lyricGlow, v => { setSetting('lyricGlow', v); draw(); }, say('Yang sedang dinyanyikan bercahaya.'))],
     [slider(say('Kekuatan cahaya'), { min: 0, max: 100, step: 5, value: s.lyricGlowForce, format: v => `${v}%`, onInput: v => setSetting('lyricGlowForce', v) }), () => s.lyricGlow],
-    [pick(say('Lirik yang sudah lewat'), 'lyricPast', [['trail', say('Meninggalkan jejak')], ['fade', say('Menghilang')]]), () => lines() || is('type')],
+    [pick(say('Lirik yang sudah lewat'), 'lyricPast', [['trail', say('Meninggalkan jejak')], ['fade', say('Menghilang')]]), () => lines() || is('type') && !below],
     [toggle(say('Ketik huruf demi huruf'), s.lyricTyping, v => { setSetting('lyricTyping', v); draw(); }, say('Mengikuti suara penyanyi. Mati: baris langsung muncul utuh.')), () => is('type')],
     [pick(say('Kecepatan ketik'), 'lyricTypePace', [['slow', say('Pelan')], ['normal', say('Sedang')], ['fast', say('Cepat##ketik')]]), () => is('type') && s.lyricTyping],
     [flip(say('Kursor berkedip'), 'lyricCaret'), () => is('type')],
     [flip(say('Duet di dua sisi'), 'lyricDuet', say('Penyanyi kedua dan suara latar (dalam kurung) muncul di sisi seberang.')), () => is('chat')],
     [pick(say('Cara baca'), 'lyricMode', [['word', say('Per kata')], ['line', say('Per baris')]]), () => !is('type')],
-    [slider(say('Ukuran teks'), { min: 18, max: 40, value: s.lyricSize, format: v => `${v}px`, onInput: v => setSetting('lyricSize', v) }), () => !is('story')],
-    [pick(say('Susunan baris'), 'lyricAlign', [['left', say('Kiri')], ['center', say('Tengah')], ['right', say('Kanan')]]), () => !is('story')],
+    [slider(say('Ukuran teks'), { min: 18, max: 40, value: s.lyricSize, format: v => `${v}px`, onInput: v => setSetting('lyricSize', v) }), () => !ambient && !is('story')],
+    [pick(say('Susunan baris'), 'lyricAlign', [['left', say('Kiri')], ['center', say('Tengah')], ['right', say('Kanan')]]), () => !is('story') && !below],
     [flip(say('Ikuti baris yang dinyanyikan'), 'lyricFollow', say('Mati: lirik diam di tempat kamu menggulirnya.')), () => lines() || is('chat')],
     [flip(say('Blur baris lirik'), 'lyricBlur', say('Baris yang tidak sedang dinyanyikan sedikit diburamkan.')), lines],
   ];
   const draw = () => {
+    if (ambient) sized();
     for (const [row, when] of rows) row.hidden = when ? !when() : false;
     for (const [sample, face] of samples) wear(sample, face, s.lyricWeight);
   };

@@ -7,6 +7,7 @@ import { mountNowPlaying } from './nowplaying.js';
 import { pushEngine } from './controls.js';
 import { startAutomation } from './automation.js';
 import { applyTheme } from './settings.js';
+import { startPerf } from './perf-page.js';
 import { avatar, profileName } from './profile.js';
 import { initGlassTabs } from './glasstabs.js';
 import { initPress } from './motion.js';
@@ -32,6 +33,7 @@ const NAV = [['home', say('Beranda'), 'home'], ['search', say('Cari'), 'search']
 async function boot() {
   await loadState();
   applyTheme();
+  await startPerf();
   // The 'Kamu' button shows the profile photo and name once there is one.
   const drawNav = () => $('#nav').replaceChildren(...NAV.map(([k, label, ic]) => el('button.nav-btn' + (k === route()?.name || (k === 'you' && route()?.name === 'settings') ? '.on' : ''), { dataset: { route: k }, on: { click: () => go(k) } },
     k === 'you' && (state.profile.photo || profileName()) ? avatar(22) : icon(ic), el('span', { textContent: k === 'you' ? profileName() || label : label }))));

@@ -9,6 +9,7 @@ Cara melakukan sesuatu di rythMe. Daftar lengkap kemampuannya ada di [Fitur](FEA
 - [Lirik](#lirik)
 - [Suara](#suara)
 - [Mode video dan mode ambient](#mode-video-dan-mode-ambient)
+- [Di laptop yang lambat](#di-laptop-yang-lambat)
 - [Musik yang jalan sendiri](#musik-yang-jalan-sendiri)
 - [Berbagi](#berbagi)
 - [HP sebagai remote](#hp-sebagai-remote)
@@ -89,7 +90,11 @@ Geseran waktu, versi yang dipilih, dan lirik tulisanmu disimpan untuk lagu itu. 
 
 **Mode video** ada di Panel kontrol selama lagu dari YouTube Music diputar. Klik videonya untuk menjeda, klik dua kali untuk layar penuh. *Esc* kembali satu langkah.
 
-**Mode ambient** dibuka dari bilah pemutar. Tampilannya (tata letak, sampul, latar, jam) juga bisa diubah di **Pengaturan → Tampilan → Mode ambient**.
+**Mode ambient** dibuka dari bilah pemutar. Tampilannya (tata letak, sampul, latar, jam) juga bisa diubah di **Pengaturan → Tampilan → Mode ambient**. Di bagian **Sampul**, kontrol lagunya bisa disembunyikan; spasi dan tombol panah tetap berfungsi.
+
+## Di laptop yang lambat
+
+**Pengaturan → Performa** menentukan seberapa banyak efek yang digambar rythMe. **Otomatis** memilih mode dari RAM dan prosesor PC, dan pindah ke **Hemat** saat baterai tinggal sedikit. **Mulai tes** mengukur kelancaran rythMe selama tiga detik; setelah itu Otomatis mengikuti hasilnya. Dengan **Kustom**, tiap efek kamu atur sendiri.
 
 ## Musik yang jalan sendiri
 

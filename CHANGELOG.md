@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.1 (2026-12-24)
+
+- rythMe needs less memory, most of all in the first half minute after opening it and after Japanese lyrics were shown in the Latin alphabet.
+- Ambient mode: with "Lines already sung" set to "Disappear", the line being sung now stands level with the middle of the cover instead of at the top. The dots of an instrumental break and the words of the Dynamic style stand there too.
+- The three dots of an instrumental break no longer pulse. They light up one after the other and stay lit; when all three are lit, the next line is near.
+- Ambient mode with the cover in the centre: the cover and the lyrics stand lower and the letters are larger. Typewriter always stays on one row and picks a letter size that fits. Only Lines and Typewriter can be chosen there; Chat and Dynamic come back with the other cover positions.
+- Ambient mode can hide the song's controls (Ambient look, Cover): only the cover, the title and the lyrics stay. The space bar and the arrow keys still work.
+- Ambient mode has a font size of its own for the lyrics (Ambient look, Lyrics), in every lyric style. The size in the song panel no longer changes it.
+- Performance modes (Settings, Performance): Automatic, Light, Balanced, Maximum or Custom, with eight effects to switch one by one and a 3-second test that finds the mode for this PC.
+- The light around the player bar takes far less of the processor and graphics card, and rests while ambient mode covers it.
+- Fixed: liking a song in the player, in ambient mode or with the keyboard now also changes its heart in the search results and other lists.
+- Fixed: in the installed app, some searches and the audio quality of songs from YouTube failed with an error.
+
 ## 1.3.0 (2026-12-24)
 
 - Video mode is part of the app now: the whole video, no longer cropped, on a card in the colours of the cover, with the lyrics or the queue beside it. It grows out of the cover and back into it.

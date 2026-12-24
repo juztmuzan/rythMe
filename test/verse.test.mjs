@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { timed, verses, typed } from '../renderer/js/verse.mjs';
+import { timed, verses, typed, lamp, rowSizes } from '../renderer/js/verse.mjs';
 
 const line = (text, time, end) => { const w = text.split(' '), step = (end - time) / w.length; return { text, time, end, words: w.map((t, i) => ({ text: t, time: time + i * step })) }; };
 const song = ['How can you stand and watch', 'And I\'ve been waiting for the sunset', 'But you\'re never sorry', 'Oh', '', 'I could have told you every single thing that you wanted to hear, but you walked away', 'How can you stand and watch', 'Stay with me tonight'].map((t, i) => (t ? line(t, i * 5, i * 5 + 4) : { text: '', time: i * 5, end: i * 5, words: [] }));
@@ -56,4 +56,20 @@ test('typewriter: no letter before its word is sung, all of them at the end, nev
 test('typewriter: a faster pace is never behind a slower one', () => {
   const words = timed(line('waiting for the sunset', 0, 3));
   for (let t = 0; t < 3; t += .05) assert.ok(typed(words, t, .35) >= typed(words, t, 1));
+});
+
+test('break: one more dot with every third of the wait, all three just before the words', () => {
+  assert.deepEqual([10, 12.9, 13.1, 15.9, 16.1, 18.9].map(t => lamp(t, 10, 19)), [0, 0, 1, 1, 2, 2]);
+  assert.deepEqual([lamp(5, 10, 19), lamp(25, 10, 19)], [0, 2]);
+});
+
+test('typewriter on one row: no line is wider than the room, and most share one size', () => {
+  const widths = [200, 400, 500, 600, 700, 800, 900, 950, 1000, 2400], sizes = rowSizes(widths, 900, 50);
+  widths.forEach((w, i) => assert.ok(w * sizes[i] / 50 <= 900 + 1e-6));
+  assert.ok(sizes.filter(s => s === sizes[0]).length >= 8);
+  assert.deepEqual(rowSizes([100, 200], 900, 50), [50, 50]);
+  // A larger size reaches every line that still has room, and none grows past it.
+  const larger = rowSizes(widths.map(w => w * 1.5), 900, 75, 1.5);
+  assert.ok(larger[0] > sizes[0] * 1.49);
+  widths.forEach((w, i) => assert.ok(w * larger[i] / 50 <= 900 + 1e-6));
 });

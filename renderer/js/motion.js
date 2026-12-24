@@ -4,9 +4,10 @@
 // you go deeper or back.
 import { on } from './state.js';
 import { say, locale } from './i18n.js';
+import { fx } from './perf.mjs';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-export const moves = () => !calm.matches;
+export const moves = () => fx.motion && !calm.matches;
 export const SPRING = 'linear(0, .12 3%, .44 8%, .9 15%, 1.06 20%, 1.1 24%, 1.04 32%, .99 42%, 1)';
 export const GLIDE = 'cubic-bezier(.22, 1, .36, 1)';
 

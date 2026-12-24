@@ -35,7 +35,7 @@ contextBridge.exposeInMainWorld('api', {
     liked: invoke('spotify:liked'), playlist: invoke('spotify:playlist'), album: invoke('spotify:album'), search: invoke('spotify:search'),
   },
   account: { connect: invoke('account:connect'), logout: invoke('account:logout'), status: invoke('account:status'), library: invoke('account:library') },
-  app: { setLang: invoke('app:setLang'), icon: invoke('app:icon'), theme: invoke('app:theme'), fullscreen: invoke('window:fullscreen'), focusMain: invoke('window:focusMain'),
+  app: { setLang: invoke('app:setLang'), icon: invoke('app:icon'), theme: invoke('app:theme'), specs: invoke('app:specs'), fullscreen: invoke('window:fullscreen'), focusMain: invoke('window:focusMain'),
     onClosing: listen('app:closing'), saved: () => ipcRenderer.send('app:saved') },
   remote: { start: invoke('remote:start'), stop: invoke('remote:stop') },
   // now-playing state broadcast and remote commands

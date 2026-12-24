@@ -1,7 +1,7 @@
 // Page navigation, the pieces pages share, and the collection (album / playlist / podcast) and artist pages.
 import { state, save, emit, on, isLiked, toggleLike, newPlaylist, addToPlaylist, slim } from './state.js';
 import { player, playList, playNext, addToQueue, startRadio, toggle, shuffled } from './player.js';
-import { el, $, icon, iconBtn, fmt, menu, sheet, toast, cover, playIcon, setPlayIcon, bigger } from './ui.js';
+import { el, $, icon, iconBtn, fmt, menu, sheet, toast, cover, playIcon, setPlayIcon, large } from './ui.js';
 import { jumpToReff, hasReff } from './lyrics.js';
 import { leavePage, enterPage, moves } from './motion.js';
 import { say } from './i18n.js';
@@ -158,12 +158,22 @@ export function trackRow(t, i, list, ctx = {}) {
     cover(t.thumb),
     main,
     el('span.td', { textContent: t.duration ? fmt(t.duration) : '' }),
-    iconBtn('heart', liked ? say('Hapus dari Disukai') : say('Suka'), e => { const now = toggleLike(t); e.currentTarget.classList.toggle('liked', now); e.currentTarget.querySelector('path').setAttribute('fill', now ? 'currentColor' : 'none'); }, { cls: liked ? 'liked' : '', fill: liked }),
+    iconBtn('heart', liked ? say('Hapus dari Disukai') : say('Suka'), () => toggleLike(t), { cls: 'row-like' + (liked ? ' liked' : ''), fill: liked }),
     iconBtn('more', say('Pilihan lain'), e => trackMenu(e.currentTarget, t, ctx)));
   if (player.current()?.id === t.id) row.classList.add('playing');
   return row;
 }
 on('track', t => document.querySelectorAll('.trow').forEach(r => r.classList.toggle('playing', r.dataset.id === t.id)));
+// A song can be liked from anywhere (its row, the player, ambient mode, a menu, the keyboard): every row of it follows.
+on('liked', (id, liked) => {
+  for (const r of document.querySelectorAll('.trow')) {
+    if (r.dataset.id !== id) continue;
+    const b = r.querySelector('.row-like'), label = liked ? say('Hapus dari Disukai') : say('Suka');
+    b.classList.toggle('liked', liked);
+    b.title = label; b.setAttribute('aria-label', label);
+    b.querySelector('path').setAttribute('fill', liked ? 'currentColor' : 'none');
+  }
+});
 
 export function trackList(list, ctx = {}) {
   return el('div.tracks', {}, ...list.map((t, i) => trackRow(t, i, list, ctx)));
@@ -224,7 +234,7 @@ function playButtons(list, source, extra = []) {
 
 /** The top of an album, playlist or artist: its picture edge to edge, melting into the page. */
 function hero({ kind, title, sub, thumb, actions }) {
-  return el('section.hero', {}, el('div.hero-art', {}, cover(bigger(thumb))), backBtn(),
+  return el('section.hero', {}, el('div.hero-art', {}, cover(large(thumb))), backBtn(),
     el('div.hero-text', {}, el('div.eyebrow', { textContent: kind }), el('h1', { textContent: title }), sub ? el('p.hero-sub', { textContent: sub }) : null, actions));
 }
 

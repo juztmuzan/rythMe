@@ -6,7 +6,7 @@ import { lyricsHome, nextBtn, seekBar, setVideoFull } from './nowplaying.js';
 import { backdrop } from './backdrop.js';
 import { fitLens } from './liquid.js';
 import { moves, GLIDE } from './motion.js';
-import { el, $, iconBtn, artColors, bigger, cover, popover, restClass, segmented, slider, toast, toggle, playIcon, setPlayIcon } from './ui.js';
+import { el, $, iconBtn, artColors, large, cover, popover, restClass, segmented, slider, toast, toggle, playIcon, setPlayIcon } from './ui.js';
 import { fontOf, loadFont } from './studio.js';
 import { say, locale } from './i18n.js';
 
@@ -53,6 +53,7 @@ export function ambientOptions() {
     const split = s.ambientCover === 'split';
     return [
       row(say('Posisi'), radios('amb-picks', say('Posisi'), 'ambientCover', COVERS.map(([key, label]) => [key, label, el('span.amb-mini', { dataset: { cover: key } }, el('i', {}, el('b')), el('i', {}, ...lines())), name(label)]), draw)),
+      toggle(say('Tampilkan kontrol lagu'), s.ambientControls, v => set('ambientControls', v), say('Mati: hanya sampul, judul, dan lirik. Spasi dan tombol panah tetap mengendalikan lagu.')),
       ...split ? [
         part(say('Gradasi'), 'ambientFade'),
       ] : [
@@ -63,7 +64,7 @@ export function ambientOptions() {
       ],
     ];
   };
-  const words = () => [toggle(say('Tampilkan lirik'), s.ambientLyrics, v => { set('ambientLyrics', v); draw(); }), ...s.ambientLyrics ? lyricLook() : []];
+  const words = () => [toggle(say('Tampilkan lirik'), s.ambientLyrics, v => { set('ambientLyrics', v); draw(); }), ...s.ambientLyrics ? lyricLook({ ambient: true, below: s.ambientCover === 'center' }) : []];
   const back = () => [
     toggle(say('Warna dari sampul'), s.ambientColor, v => { set('ambientColor', v); draw(); }, say('Mati: latar gelap polos.')),
     s.ambientColor ? pick(say('Gerak latar'), 'ambientMotion', [['flow', say('Mengalir')], ['calm', say('Tenang')], ['still', say('Diam')]]) : null,
@@ -83,7 +84,7 @@ export function ambientOptions() {
   return [
     el('div.amb-tabs', {}, segmented([['cover', say('Sampul')], ['words', say('Lirik')], ['back', say('Latar')], ['clock', say('Jam##layar')]], tab, v => { tab = v; draw(); })),
     box,
-    el('button.link.reset-look', { textContent: say('Kembalikan semua tampilan ini ke awal'), on: { click: () => undoable([...LOOK, ...LYRIC_LOOK], draw) } }),
+    el('button.link.reset-look', { textContent: say('Kembalikan semua tampilan ini ke awal'), on: { click: () => undoable([...LOOK, ...LYRIC_LOOK.filter(k => k !== 'lyricSize')], draw) } }),
   ];
 }
 
@@ -124,17 +125,18 @@ export function ambient(onOff) {
     const g = s.ambientRim / 100, w = cov.offsetWidth;
     return { radius: w * (.07 + .05 * g), bezel: Math.max(2, w * (.012 + .088 * g)), bend: Math.round(w * .085 * g), split: .02, shine: .25 + .75 * g, res: .4 };
   });
-  /** How far the top of a cover beside the lyrics lies under theirs, where nothing is in between; gliding and the smaller paused cover aside. */
-  const coverTop = () => {
+  /** How far a point of the cover (0 its top, .5 its middle) lies under the top of the lyrics; gliding and the smaller paused cover aside. */
+  const coverAt = part => {
     const y = n => { let sum = 0; for (; n && n !== box; n = n.offsetParent) sum += n.offsetTop; return sum; };
-    return s.ambientCover === 'left' || s.ambientCover === 'right' ? y(cov) - y($('#lyrics')) : null;
+    return y(cov) + cov.offsetHeight * part - y($('#lyrics'));
   };
-  /** Sung lines that disappear would leave a hole beside the cover: then everything beside it begins level with its top, the clock included. */
+  /** When sung lines disappear, the clock begins level with the top of a cover beside it, and the sung line stands at the cover's middle. */
   const level = () => {
-    const top = coverTop(), on = top !== null && s.lyricPast === 'fade' && ['lines', 'type'].includes(s.lyricStyle) && s.ambientLyrics && clockBox.parentNode === right;
+    const next = s.ambientCover === 'left' || s.ambientCover === 'right', on = next && s.lyricPast === 'fade' && ['lines', 'type'].includes(s.lyricStyle) && s.ambientLyrics && clockBox.parentNode === right;
     clockBox.style.marginTop = '';
-    if (on) clockBox.style.marginTop = `${Math.max(0, coverTop() + $('#lyrics').offsetTop - clockBox.offsetTop)}px`;
-    alignLyrics(coverTop);
+    if (on) clockBox.style.marginTop = `${Math.max(0, coverAt(0) + $('#lyrics').offsetTop - clockBox.offsetTop)}px`;
+    const below = s.ambientCover === 'center';
+    alignLyrics(() => (below ? 0 : coverAt(.5)), below); // under a cover the sung line hangs from the top of the lyrics
   };
   const sized = new ResizeObserver(() => level());
   sized.observe(pic);
@@ -143,20 +145,22 @@ export function ambient(onOff) {
     const split = s.ambientCover === 'split', auto = s.ambientClockPlace === 'auto', center = s.ambientCover === 'center';
     Object.assign(box.dataset, {
       cover: s.ambientCover, size: s.ambientCoverSize, shape: split ? 'none' : s.ambientShape, layout: split ? 'plain' : s.ambientLayout,
-      clock: s.ambientClock ? s.ambientClockSize : 'off', place: auto && center ? 'quiet' : s.ambientClockPlace,
+      words: s.lyricStyle === 'type' ? 'type' : 'lines', clock: s.ambientClock ? s.ambientClockSize : 'off', place: auto && center ? 'quiet' : s.ambientClockPlace,
     });
     box.style.setProperty('--rim-force', s.ambientRim / 100);
+    box.style.setProperty('--words', s.ambientTextSize / 100);
     // The clock belongs to the lyrics; beside a cover that fills its third, always.
     if (split && s.ambientClockPlace.startsWith('bottom')) right.append(clockBox); else if (split || auto && !center) right.prepend(clockBox); else area.before(clockBox);
     clockFace(clock, s.ambientClockFont);
     box.style.setProperty('--fade', s.ambientFade / 100);
     box.classList.toggle('no-color', !s.ambientColor);
     box.classList.toggle('no-lyrics', !s.ambientLyrics);
+    box.classList.toggle('bare', !s.ambientControls);
     box.classList.toggle('solo', !s.ambientLyrics && !(s.ambientClock && (split || auto && !center))); // nothing beside the player
     scene.motion(s.ambientMotion); scene.visible(s.ambientColor);
     lens.fit(); level();
   };
-  const MOVES = /^ambient(Cover|CoverSize|Layout|Lyrics|Clock|ClockPlace|ClockSize)$/;
+  const MOVES = /^ambient(Cover|CoverSize|Layout|Lyrics|Clock|ClockPlace|ClockSize|Controls)$|^lyricStyle$/;
   /** After a change of layout everything glides from where it was. */
   const dress = key => {
     const parts = box.isConnected && moves() && (!key || MOVES.test(key)) ? [cov, ...cov.parentNode.children, right].filter((n, i, all) => n.offsetWidth && all.indexOf(n) === i) : [], from = parts.map(n => n.getBoundingClientRect());
@@ -173,7 +177,7 @@ export function ambient(onOff) {
   const fillTrack = async tr => {
     cur = tr;
     title.textContent = tr.title; artist.textContent = tr.artist;
-    pic.replaceChildren(cover(bigger(tr.thumb)));
+    pic.replaceChildren(cover(large(tr.thumb)));
     fillLike();
     const c = await artColors(tr.thumb);
     if (cur !== tr || !box.isConnected) return;
@@ -192,7 +196,7 @@ export function ambient(onOff) {
   const unrest = restClass(box, 'idle', () => document.querySelector('body > .popover, .overlay') || box.querySelector('.amb-top :focus-visible'));
   // Whatever lies on top (the options, a sheet) closes first.
   const esc = e => { if (e.key === 'Escape' && !document.querySelector('body > .popover:not([inert]), body > .menu, .overlay')) ambient(false); };
-  const offs = [on('track', tr => fillTrack(tr)), on('liked', fillLike), on('playing', setPlay), on('settings', key => { if (key.startsWith('ambient')) dress(key); else if (key === 'lyricPast' || key === 'lyricStyle') level(); })];
+  const offs = [on('track', tr => fillTrack(tr)), on('liked', fillLike), on('playing', setPlay), on('perf', () => scene.playing(player.playing)), on('settings', key => { if (key.startsWith('ambient') || key === 'lyricStyle') dress(key); else if (key === 'lyricPast') level(); })];
   const timer = setInterval(tick, 250);
   document.addEventListener('keydown', esc);
 

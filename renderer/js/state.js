@@ -8,6 +8,9 @@ export const DEFAULT_SETTINGS = {
   theme: 'dark',            // dark | light | auto
   glass: true,              // Liquid Glass (true) or flat
   appIcon: 'default',
+  perfLevel: 'auto',        // auto | saver | balanced | max | custom (perf.mjs)
+  perfCustom: null,         // { effect: on } of Custom, once it has been used
+  perfTest: null,           // last smoothness test: { fps, slow, pick }
   playerBackdrop: 'smoke',  // player background: smoke (blurred cover) | plain (one colour from cover) ("Latar pemutar")
   ambientLayout: 'plain',   // plain (no frames) | joined (one frame around player and lyrics) | cards (a frame each)
   ambientMotion: 'flow',    // flow | calm | still
@@ -22,6 +25,8 @@ export const DEFAULT_SETTINGS = {
   ambientClockPlace: 'auto', // auto (over the lyrics, or large in their place) | top | bottom, with -left or -right for a side
   ambientClockFont: 'thin', // see CLOCKS in ambient.js
   ambientLyrics: true,
+  ambientTextSize: 100,     // lyrics in ambient mode, in percent; the song panel has lyricSize
+  ambientControls: true,    // seek bar, buttons and the heart
   npTab: 'song',            // what the player shows: song (cover) | lyrics | queue
   lyricMode: 'word',        // word | line
   lyricSize: 26,
@@ -122,6 +127,12 @@ export async function loadState() {
   state.settings.pitch = Math.max(-6, Math.min(6, state.settings.pitch)); // Nada once reached a whole octave
   // The clock's switch and size were once a single choice.
   if (typeof state.settings.ambientClock === 'string') Object.assign(state.settings, { ambientClock: state.settings.ambientClock !== 'off', ambientClockSize: state.settings.ambientClock === 'small' ? 'small' : 'big' });
+  // Ambient mode once took its text size from the song panel; the first time, it keeps the size it had.
+  if (settings && settings.ambientTextSize == null) {
+    const by = screen.width * .0125; // its share that grows with the screen
+    state.settings.ambientTextSize = Math.round((state.settings.lyricSize * .6 + by) / (26 * .6 + by) * 20) * 5;
+    save('settings');
+  }
   // Songs without an artist were saved in the language of that moment.
   const mine = say('Tidak diketahui'), other = lang === 'en' ? 'Tidak diketahui' : 'Unknown';
   for (const list of [state.localTracks, state.liked, state.history, state.plays, state.session?.queue ?? [], ...state.playlists.map(p => p.tracks)]) {

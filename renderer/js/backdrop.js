@@ -2,6 +2,7 @@
 // and swirling. One small WebGL shader; without WebGL the plain gradient behind the canvas stays visible.
 import { loadImage } from './ui.js';
 import { moves } from './motion.js';
+import { fx } from './perf.mjs';
 
 const SIZE = 128, FADE = 1400, FRAME = 1000 / 31;
 const SPEED = { flow: 1, calm: 0.35, still: 0 };
@@ -72,7 +73,7 @@ export function backdrop(canvas) {
   let looks = [0, 1].map(() => { const tex = gl.createTexture(); upload(tex, black); return { tex, tint: [0, 0, 0] }; });
   let raf = 0, last = 0, began = 0, fading = false, t = Math.random() * 60, rate = 0, kind = 'flow', on = true, shown = true, wanted = 0, over = false;
 
-  const goal = () => (moves() && shown ? SPEED[kind] * (on ? 1 : 0.3) : 0);
+  const goal = () => (moves() && fx.moving && shown ? SPEED[kind] * (on ? 1 : 0.3) : 0);
   const frame = now => {
     raf = 0;
     if (over) return;

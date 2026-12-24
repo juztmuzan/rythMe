@@ -9,6 +9,7 @@ How to do things in rythMe. For a complete list of what it can do, see [Features
 - [Lyrics](#lyrics)
 - [Sound](#sound)
 - [Video and ambient mode](#video-and-ambient-mode)
+- [On a slow laptop](#on-a-slow-laptop)
 - [Music by itself](#music-by-itself)
 - [Sharing](#sharing)
 - [Your phone as a remote](#your-phone-as-a-remote)
@@ -89,7 +90,11 @@ A shift in time, a chosen version and lyrics you wrote are kept for that song. I
 
 **Video mode** is in the Control panel while a song from YouTube Music plays. Click the video to pause it and double-click it for full screen. *Esc* goes back one step.
 
-**Ambient mode** opens from the player bar. Its look (layout, cover, background, clock) can also be changed in **Settings → Appearance → Ambient mode**.
+**Ambient mode** opens from the player bar. Its look (layout, cover, background, clock) can also be changed in **Settings → Appearance → Ambient mode**. Under **Cover** the song controls can be hidden; the space bar and the arrow keys still work then.
+
+## On a slow laptop
+
+**Settings → Performance** decides how many effects rythMe draws. **Automatic** picks a mode from the memory and processor of the PC, and turns to **Light** when the battery is low. **Start test** measures for three seconds how smoothly rythMe runs; Automatic follows the result from then on. With **Custom** you switch each effect yourself.
 
 ## Music by itself
 

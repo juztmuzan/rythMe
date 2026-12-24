@@ -208,8 +208,11 @@ body.has-track.glass-on #bar { box-shadow: var(--glass-depth); }
   mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
   filter: blur(10px) saturate(1.05);
-  animation: barGlowSpin 7.5s linear infinite;
+  /* Drawn 15 times a second: each step turns the colours by 3 degrees, too little to see, and at every frame of the screen it cost more
+     than the rest of the app together. */
+  animation: barGlowSpin 7.5s steps(112) infinite;
 }
+body:is(.still-light, :has(> #ambient)) #barGlow { animation: none; } /* ambient mode covers the bar */
 body.has-track.glass-on #barGlow { opacity: .5; }
 @keyframes barGlowSpin { to { --glow-ang: 360deg; } }
 body:not(.glass-on) #barGlow { display: none; }
@@ -670,8 +673,8 @@ body:not(.np-song) :is(.np-line, .np-next), body.np-song .np-panel { display: no
 .lyrics .line.gap .txt { letter-spacing: .3em; }
 /* Sung lines that disappear leave no room behind: the line being sung stands at --lead (see reframe in lyrics.js) */
 .past-fade:not(.chat, .stage) > .lyr-pad:first-child { height: var(--lead); }
-.past-fade:not(.chat, .stage) > .lyr-pad:not(:first-child) { height: calc(100% - var(--lead) - var(--lyric-size) * 2); }
-:is(#ambient, #np) :is(.lyrics.past-fade:not(.chat, .stage, .browsing), .lyrics.past-fade:has(> .t-sheet)) { mask-image: linear-gradient(transparent max(0px, var(--lead) - 40px), #000 var(--lead), #000 85%, transparent); }
+.past-fade:not(.chat, .stage) > .lyr-pad:not(:first-child) { height: calc(100% - var(--lead)); }
+:is(#ambient, #np) :is(.lyrics.past-fade:not(.chat, .stage, .browsing, .level), .lyrics.past-fade:not(.level):has(> .t-sheet)) { mask-image: linear-gradient(transparent max(0px, var(--lead) - 40px), #000 var(--lead), #000 85%, transparent); }
 /* Light around what is being sung; --glow-by is its strength */
 .lyrics { --glow-of: var(--accent-text); --glow: color-mix(in srgb, var(--glow-of) calc(30% + var(--glow-by, .6) * 70%), transparent); --near: calc(.03em + var(--glow-by, .6) * .19em); --mid: calc(.06em + var(--glow-by, .6) * .3em); --far: calc(.16em + var(--glow-by, .6) * .5em); --bleed: 14px; }
 .theme-light .lyrics { --glow-of: var(--accent); }
@@ -684,7 +687,7 @@ body:not(.np-song) :is(.np-line, .np-next), body.np-song .np-panel { display: no
 
 /* Dynamic and Typewriter (lyric-stage.js) show one moment of the song, so there is nothing to scroll */
 .lyrics.stage { overflow: visible; mask-image: none; }
-.lyrics.stage .lyric-break { position: absolute; left: 12px; right: 12px; top: 50%; padding: 0; translate: 0 -50%; }
+.lyrics.stage .lyric-break { position: absolute; left: 12px; right: 12px; top: var(--middle, 50%); padding: 0; translate: 0 -50%; } /* --middle: of a cover beside the lyrics */
 .verse { position: absolute; inset: 0 12px; display: flex; flex-direction: column; justify-content: center; cursor: pointer; transition: opacity .5s, filter .5s; }
 .verse.gone { opacity: 0; filter: blur(8px); }
 .v-set { font-family: var(--lyric-font); font-weight: var(--lyric-weight); text-transform: uppercase; letter-spacing: -.02em; word-spacing: .03em; }
@@ -700,6 +703,8 @@ body:not(.np-song) :is(.np-line, .np-next), body.np-song .np-panel { display: no
 .t-line.active { opacity: 1; filter: none; }
 .t-line:not(.active) > :is(.tr, .rom) { display: none; }
 .t-line .txt { line-height: 1.42; letter-spacing: 0; }
+.t-probe { position: absolute; visibility: hidden; width: max-content; font-size: var(--lyric-size); }
+.t-probe .txt { width: max-content; white-space: pre; }
 .t-rest { visibility: hidden; }
 .t-caret { position: relative; }
 .t-caret::after { content: ""; position: absolute; left: .06em; bottom: -.02em; width: max(2px, .075em); height: 1em; background: currentColor; animation: caret 1.06s steps(1) infinite; }
@@ -710,19 +715,19 @@ body:not(.np-song) :is(.np-line, .np-next), body.np-song .np-panel { display: no
 :is(#ambient, #np) .lyrics.past-fade.stage .t-sheet { top: var(--lead); bottom: auto; }
 .lyrics.past-fade.t-resting .t-sheet { opacity: 0; }
 .lyrics.past-fade.t-resting .lyric-break { top: var(--lead); bottom: auto; translate: none; }
+.lyrics.past-fade.level > .t-sheet, .lyrics.past-fade.level.t-resting .lyric-break { translate: 0 -50%; } /* around the middle of the cover */
 .lyrics.al-center .t-sheet { text-align: center; }
 .lyrics.al-right .t-sheet { text-align: right; }
 @keyframes caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .t-caret::after { animation: none; } .v-w { transition: opacity .2s; transform: none; } }
 /* Instrumental-break dots ("Titik saat jeda") */
 .lyric-break { display: flex; gap: 11px; align-items: center; padding: 12px 8px 16px; opacity: 0; animation: lbFade .5s var(--ease) forwards; }
+.lyrics.level:not(.stage) .lyric-break { padding-block: 14px; }
 .lyrics.al-center .lyric-break { justify-content: center; }
 .lyrics.al-right .lyric-break { justify-content: flex-end; }
-.lyric-break i { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--text, #fff) 60%, transparent); animation: lbPulse 1.4s ease-in-out infinite; }
-.lyric-break i:nth-child(2) { animation-delay: .22s; }
-.lyric-break i:nth-child(3) { animation-delay: .44s; }
+.lyric-break i { width: 9px; height: 9px; border-radius: 50%; background: var(--text, #fff); opacity: .28; transition: opacity .45s var(--ease), scale .45s var(--ease); } /* they light up one by one: see light() */
+.lyric-break i.on { opacity: 1; scale: 1.3; }
 @keyframes lbFade { to { opacity: 1; } }
-@keyframes lbPulse { 0%, 100% { opacity: .3; transform: scale(.78); } 50% { opacity: 1; transform: scale(1.18); } }
 /* Chat style: each line is a message. Text at 3/4 of the lyric size, one-line
    bubbles are capsules, the lead singer's are filled and the other side's only outlined, and three small
    bars beside a bubble fill while it is sung, like the ticks of a sent message. */
@@ -765,14 +770,11 @@ body:not(.np-song) :is(.np-line, .np-next), body.np-song .np-panel { display: no
 .lyrics.chat .line.active .ticks i.on { background: var(--accent-text); }
 /* The next line is being typed */
 .lyrics.chat .lyric-break { display: flex; align-items: center; gap: calc(var(--chat) / 3); height: calc(var(--curve) * 2); padding: 0 15px; }
-.lyrics.chat .lyric-break i { --on: 0; position: relative; width: calc(var(--chat) / 3); height: calc(var(--chat) / 3); background: color-mix(in srgb, var(--ink) calc(22% + var(--on) * 78%), transparent); animation: none; transition: background .2s; }
-.lyrics.chat .lyric-break.waiting i { animation: chatWait 1.5s ease-in-out infinite; }
-.lyrics.chat .lyric-break.waiting i:nth-child(2) { animation-delay: .18s; }
-.lyrics.chat .lyric-break.waiting i:nth-child(3) { animation-delay: .36s; }
+.lyrics.chat .lyric-break i { position: relative; width: calc(var(--chat) / 3); height: calc(var(--chat) / 3); background: var(--ink); transition-duration: .2s; }
+.lyrics.chat .lyric-break i.on { scale: none; }
 .lyrics.chat .lyric-break { animation: chatType .3s cubic-bezier(.2, 0, 0, 1); transform-origin: left bottom; }
 .lyrics.chat .lyric-break.right { transform-origin: right bottom; }
 @keyframes chatType { from { opacity: 0; transform: scale(.7); } }
-@keyframes chatWait { 0%, 60%, 100% { transform: none; opacity: .7; } 30% { transform: translateY(-3px); opacity: 1; } }
 /* What is still to come shows only while looking around; the source closes the thread. */
 .lyrics.chat:not(.browsing) .line.unsung, .lyrics.chat:not(.browsing, .ended) > .line ~ .lyr-note { display: none; }
 /* "Baris lain dibuat samar" */
@@ -1214,7 +1216,7 @@ body.lens-on .sheet.glass::before, body.lens-on .menu.glass::before {
 #ambient[data-size="m"] { --fit: .72; --k: .92; }
 #ambient[data-size="xl"] { --fit: 1; }
 .amb-right { height: 100%; min-height: 0; display: flex; flex-direction: column; }
-#ambient .lyrics { --lyric-size: calc(var(--lyric-pick, 26px) * .6 + 1.25vw); } /* the user's size, grown with the screen */
+#ambient .lyrics { --lyric-size: calc((15.6px + 1.25vw) * var(--words, 1)); } /* grows with the screen; --words is the size picked for ambient mode */
 #ambient .lyrics:not(.chat) .line { max-width: 96%; } /* room for the sung line, which grows */
 #ambient .lyrics.al-center:not(.chat) .line { margin-inline: auto; }
 #ambient .lyrics.al-right:not(.chat) .line { margin-left: auto; }
@@ -1241,17 +1243,27 @@ body.lens-on .sheet.glass::before, body.lens-on .menu.glass::before {
 #ambient[data-cover="right"]:not(.solo) .amb-stage { grid-template-columns: minmax(0, 1fr) auto; }
 #ambient[data-cover="right"] .amb-player { order: 1; }
 
-/* Cover in the middle, the lyrics centred under it */
-#ambient[data-cover="center"] { --cover: max(84px, min(60cqw, 100cqh - var(--rest) - var(--below, 32cqh)) * var(--fit)); }
-#ambient[data-cover="center"].no-lyrics { --below: 0px; }
-#ambient[data-cover="center"]:not([data-layout="plain"]) { --below: calc(32cqh + 60px); }
-#ambient[data-cover="center"]:not([data-layout="plain"]).no-lyrics { --below: 56px; }
-#ambient[data-cover="center"]:not(.solo) .amb-stage { width: min(100%, 1080px); margin-inline: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 2.4vh; }
-#ambient[data-cover="center"][data-layout="joined"] .amb-stage { padding-block: 24px 0; }
+/* Cover in the middle, the lyrics centred under it: a few lines, or one typed row. The cover leaves them --below, and stands --drop
+   under the top plus half of the room that a smaller cover leaves free. */
+#ambient[data-cover="center"] { --below: 29cqh; --drop: 5cqh; --frame: 0px; --tall: calc(100cqh - var(--rest) - var(--below) - var(--drop) - var(--frame)); --cover: max(84px, min(60cqw, var(--tall)) * var(--fit)); padding-bottom: 3vh; }
+#ambient[data-cover="center"][data-words="type"] { --below: 23cqh; }
+#ambient[data-cover="center"]:not([data-clock="off"]) { --drop: 2cqh; }
+#ambient[data-cover="center"]:not([data-layout="plain"]) { --frame: 60px; }
+#ambient[data-cover="center"].no-lyrics { --below: 0px; --drop: 0px; }
+#ambient[data-cover="center"]:not(.solo) .amb-stage { width: min(100%, max(1080px, 72vw)); margin-inline: auto; padding-top: calc(var(--drop) + max(0px, var(--tall)) * (1 - var(--fit)) * .5); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 2.8vh; }
+#ambient[data-cover="center"][data-words="type"][data-layout="plain"]:not(.solo) .amb-stage { width: 100%; }
+#ambient[data-cover="center"][data-layout="joined"]:not(.solo) .amb-stage { padding-top: calc(24px + var(--drop) * .5 + max(0px, var(--tall)) * (1 - var(--fit)) * .5); }
+#ambient[data-cover="center"] .lyrics { --lyric-size: calc(min(18.2px + 1.4vw, 6.2vh) * var(--words, 1)); }
+#ambient[data-cover="center"] .lyrics:not(.chat, .stage).past-fade { mask-image: linear-gradient(transparent, #000 12px, #000 82%, transparent); }
+#ambient[data-cover="center"] .lyric-break { justify-content: center; }
+#ambient[data-cover="center"] .lyrics:not(.stage) .lyric-break { height: calc(var(--lyric-size) * 1.3 + 14px); padding-block: 0; }
+#ambient[data-cover="center"] .lyrics.stage { --lyric-size: calc(min(19.5px + 1.6vw, 8vh) * var(--words, 1)); mask-image: none; }
+#ambient[data-cover="center"] .lyrics.stage :is(.t-sheet, .lyric-break) { top: 50%; bottom: auto; translate: 0 -50%; }
+#ambient[data-cover="center"] .lyrics.t-resting .t-sheet { opacity: 0; }
+#ambient[data-cover="center"] .t-line .txt { white-space: pre; }
 #ambient[data-cover="center"][data-layout="cards"] .amb-player { padding-inline: 34px; }
 #ambient[data-cover="center"] .lyrics:not(.chat) .line { text-align: center; transform-origin: center; margin-inline: auto; }
-#ambient[data-cover="center"] .t-sheet { text-align: center; bottom: 26%; }
-#ambient[data-cover="center"] .verse { width: fit-content; margin-inline: auto; }
+#ambient[data-cover="center"] .t-sheet { text-align: center; }
 #ambient:is([data-place="quiet"], [data-cover="center"][data-clock="big"]) .amb-clock { --size: clamp(34px, 5vh, 66px); gap: 4px; } /* leaves the height to the cover and the lyrics */
 #ambient[data-place="quiet"][data-clock="small"] .amb-clock { --size: 19px; }
 #ambient[data-place="quiet"] .amb-date { order: 1; font-size: 16px; font-weight: 550; color: rgba(255, 255, 255, .74); }
@@ -1290,6 +1302,12 @@ body.lens-on .sheet.glass::before, body.lens-on .menu.glass::before {
 #ambient[data-cover="split"].solo .amb-seek { grid-area: 3 / 2 / 4 / -1; }
 #ambient[data-cover="split"].solo .amb-controls { grid-area: 4 / 2 / 5 / -1; justify-self: center; margin: 20px var(--side) 0 0; }
 #ambient[data-cover="split"] .amb-top > :first-child { background: rgba(12, 14, 22, .46); }
+
+/* Without the song's controls: the cover, the title and the lyrics */
+#ambient.bare { --rest: calc(80px * var(--k)); }
+#ambient.bare :is(.amb-seek, .amb-controls, .amb-like) { display: none; }
+#ambient.bare[data-cover="center"] .amb-info { text-align: center; }
+#ambient.bare[data-cover="split"]:not(.solo) .amb-info { grid-area: 3 / 2 / 4 / -1; margin-right: var(--side); }
 
 /* Without the cover's colours */
 .amb-bg { transition: opacity .8s; }
@@ -1955,3 +1973,31 @@ button.surface:hover, .streak-card:hover { background: var(--surface-hover); }
 .pill.hold { touch-action: none; user-select: none; }
 .sheet-fix .searchbox { flex: none; }
 .sheet-fix .list { max-height: 300px; overflow-y: auto; }
+
+/* ---- Performance (perf.mjs): what each switch takes away ---- */
+/* No frosted glass: panels keep their rim and tint, only solid enough to read on. */
+body.no-frost *, body.no-frost *::before, body.no-frost *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.no-frost .glass, body.no-frost #bar { --glass-tint: color-mix(in srgb, color-mix(in srgb, var(--art-tint, var(--solid-2)) 20%, var(--solid-2)) 96%, transparent); }
+body.no-frost :is(.sheet, .menu, .popover).glass { background: color-mix(in oklab, var(--art-base, var(--solid-2)) 12%, var(--solid-2)); }
+body.no-lyric-blur :is(.lyrics .line, .verse, .t-line) { filter: none !important; }
+/* No motion: things are simply there. Kept: the title that rolls because it is too long, and the clock of the recap. */
+body.no-motion :not(.mq, .recap-bars b), body.no-motion ::before, body.no-motion ::after {
+  transition-duration: .01ms !important; transition-delay: 0s !important; animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+}
+body.no-motion :is(.page-title, .hero-art .cover) { animation: none !important; }
+
+.pf-hero { padding: 22px 24px 18px; margin-bottom: 14px; }
+.pf-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.pf-top p { margin: 4px 0 0; }
+.pf-name { display: block; margin-top: 2px; font-size: 32px; line-height: 1.15; font-weight: 750; letter-spacing: -.02em; }
+.pf-count { flex: none; display: flex; align-items: baseline; gap: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pf-count b { color: var(--text); font-size: 40px; line-height: 1; font-weight: 750; letter-spacing: -.03em; }
+.pf-bars, .pf-marks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+.pf-bars { height: 78px; margin: 18px 0 8px; align-items: end; }
+.pf-bars i { height: 100%; border-radius: 9px; background: var(--accent-text); transform-origin: bottom; transform: scaleY(.1); opacity: .28; transition: transform .5s var(--spring), opacity .3s; }
+.pf-bars i.on { transform: none; opacity: 1; }
+.pf-marks span { display: grid; place-items: center; color: var(--faint); transition: color .3s; }
+.pf-marks span.on { color: var(--text); }
+.pf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; margin-top: 12px; }
+.pf-foot .faint { color: var(--muted); }
+.pf-modes .choice { padding: 11px 14px; }

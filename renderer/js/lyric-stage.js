@@ -3,17 +3,19 @@
 // seeking and resuming always land on the right letters.
 import { el } from './ui.js';
 import { moves, GLIDE } from './motion.js';
-import { timed, typed, verses } from './verse.mjs';
+import { timed, typed, verses, lamp, rowSizes } from './verse.mjs';
 
 const LEAD = 0.08;                                   // a word is there just before it is heard
 const CLEAR = 0.2;                                   // Dynamic: the old arrangement leaves this long before the next word
 export const PACES = { slow: 1, normal: .7, fast: .35 };
-const dots = () => el('div.lyric-break', { attrs: { 'aria-hidden': 'true' } }, el('i'), el('i'), el('i'));
+export const dots = () => el('div.lyric-break', { attrs: { 'aria-hidden': 'true' } }, el('i'), el('i'), el('i'));
+/** One dot more is lit with every third of the break; all three mean that the next line is near. */
+export const light = (node, t, from, to) => { const k = lamp(t, from, to); [...node.children].forEach((dot, i) => dot.classList.toggle('on', i <= k)); };
 /** The last item that has begun at `t`. */
 const reached = (list, t, lead = LEAD) => { let n = -1; while (n + 1 < list.length && list[n + 1].start - lead <= t) n++; return n; };
 
 /** `lines`: synced lines with an `end`; `under(i)`: reading and translation of a line; `go(i)`: play from there;
- *  `look()`: the settings. Returns { sync(t), fit() }. */
+ *  `look()`: the settings; `middle()`: the height the words gather around, or null for that of the area. Returns { sync(t), fit() }. */
 export function stage(root, kind, opts) { return (kind === 'type' ? typewriter : dynamic)(root, opts); }
 
 /** The dots of an instrumental break, between two items. */
@@ -21,13 +23,15 @@ function breaks(root, look) {
   const node = dots();
   return (now, next, t) => {
     const from = now ? now.end : 0, on = look().dots && !!next && next.start - from >= 5 && t > from + .6 && t < next.start - LEAD;
+    if (on) light(node, t, from, next.start);
     if (on !== node.isConnected) { if (on) root.append(node); else node.remove(); }
     return on;
   };
 }
 
-function dynamic(root, { lines, under, go, look }) {
-  let all = [], n = -2, node = null, words = [], lit = -1, size = '';
+function dynamic(root, { lines, under, go, look, middle }) {
+  let all = [], n = -2, node = null, words = [], lit = -1, size = '', half = 0, mid = 0;
+  const now = () => `${root.clientWidth}x${root.clientHeight}@${middle()}*${look().scale}`;
   const pause = breaks(root, look);
 
   const build = v => {
@@ -37,14 +41,14 @@ function dynamic(root, { lines, under, go, look }) {
       words.push({ s, time: w.time });
       return w.space && i < r.words.length - 1 ? [s, ' '] : [s];
     })));
-    const set = el('div.v-set', {}, ...rows), box = el('div.verse', { on: { click: () => go(v.line) } }, set, ...under(v.line));
+    const set = el('div.v-set', {}, ...rows), box = el('div.verse', { style: `top:${mid - half}px;height:${2 * half}px`, on: { click: () => go(v.line) } }, set, ...under(v.line));
     return { box, set, rows };
   };
   /** As large as the area allows, without a word ever becoming a wall. */
   const measure = ({ box, set, rows }) => {
-    const W = root.clientWidth - 24, more = [...box.children].reduce((sum, c) => sum + (c === set ? 0 : c.offsetHeight + 14), 0), H = root.clientHeight * .92 - more;
+    const W = root.clientWidth - 24, more = [...box.children].reduce((sum, c) => sum + (c === set ? 0 : c.offsetHeight + 14), 0), H = 2 * half * .92 - more;
     set.style.fontSize = '100px';
-    const wide = Math.max(...rows.map(r => r.offsetWidth)), px = Math.min(100 * W / wide, 100 * H / set.offsetHeight, H * .46, W * .34);
+    const wide = Math.max(...rows.map(r => r.offsetWidth)), px = Math.min(100 * W / wide, 100 * H / set.offsetHeight, H * .46, W * .34) * Math.min(1, look().scale); // it fills the area already, so it can only be made smaller
     set.style.fontSize = px.toFixed(1) + 'px';
   };
   const show = (to, step) => {
@@ -68,12 +72,13 @@ function dynamic(root, { lines, under, go, look }) {
     fit() {
       const W = root.clientWidth, H = root.clientHeight;
       if (!W || !H) return;
-      all = verses(lines, (W - 24) / H); size = `${W}x${H}`;
+      mid = middle() ?? H / 2; half = Math.min(mid, H - mid); // the area reaches as far up as down
+      all = verses(lines, (W - 24) / (2 * half)); size = now();
       root.querySelectorAll('.verse').forEach(v => v.remove());
       node = null; n = -2;
     },
     sync(t) {
-      if (size !== `${root.clientWidth}x${root.clientHeight}`) this.fit();
+      if (size !== now()) this.fit();
       if (!size) return;
       const to = reached(all, t, CLEAR);
       if (to !== n) show(to, to === n + 1 && n > -2);
@@ -95,23 +100,37 @@ function typewriter(root, { lines, under, go, look }) {
     return [{ line, words, text, start: words[0].time, end: words.at(-1).end }];
   });
   const nodes = new Map(), pause = breaks(root, look), sheet = el('div.t-sheet');
-  let n = -2, count = -1, past = '';
+  let n = -2, count = -1, past = '', sizes = [], fitted = '';
   root.append(sheet);
+  const shape = () => (look().oneRow ? `${sheet.clientWidth}@${look().scale}` : '');
+  /** One row under a cover in the middle: a letter size for every line, so that none needs a second row. */
+  const fitRows = () => {
+    fitted = shape(); sizes = [];
+    if (!fitted || !sheet.clientWidth) return;
+    const probe = el('div.t-probe', {}, ...all.map(l => el('p.txt', { textContent: l.text })));
+    sheet.append(probe);
+    const most = parseFloat(getComputedStyle(probe).fontSize);
+    sizes = rowSizes([...probe.children].map(p => p.offsetWidth), sheet.clientWidth * .985, most, look().scale); // a little room for the caret
+    probe.remove();
+  };
 
   const make = i => {
     const ink = el('span'), rest = el('span.t-rest'), caret = el('i.t-caret', { attrs: { 'aria-hidden': 'true' } });
     // The letters still to come already take their room, so a word never jumps to the next row while it is typed.
     const node = el('div.t-line', { on: { click: () => go(all[i].line) } }, el('p.txt', {}, ink, caret, rest), ...under(all[i].line));
+    if (sizes[i]) node.style.setProperty('--lyric-size', `${sizes[i].toFixed(2)}px`);
     return Object.assign(node, { ink, rest });
   };
   const write = (node, text, k) => { node.ink.textContent = text.slice(0, k); node.rest.textContent = text.slice(k); };
   const place = (to, step) => {
-    const from = new Map([...nodes].map(([i, x]) => [i, x.getBoundingClientRect().top])), keep = look().past === 'trail' ? KEEP : 0;
+    const from = new Map([...nodes].map(([i, x]) => [i, x.getBoundingClientRect().top])), keep = look().past === 'trail' && !look().oneRow ? KEEP : 0;
+    let left = null;
     n = to; count = -1;
     for (const [i, node] of nodes) if (i > n || i < n - keep) {
       nodes.delete(i);
       if (step && i === n - 1 && moves()) { // leaves upwards while the next line begins
         Object.assign(node.style, { position: 'absolute', top: `${node.offsetTop}px`, left: 0, right: 0 });
+        left = node;
         node.animate([{ opacity: 1, filter: 'none', transform: 'none' }, { opacity: 0, filter: 'blur(8px)', transform: 'translateY(-1.4em)' }], { duration: 420, easing: GLIDE, fill: 'forwards' }).finished.then(() => node.remove(), () => node.remove());
       } else node.remove();
     }
@@ -123,6 +142,8 @@ function typewriter(root, { lines, under, go, look }) {
       node.style.setProperty('--d', n - i);
       if (sheet.children[i - Math.max(0, n - keep)] !== node) sheet.append(node);
     }
+    // A sheet around the middle of the cover moves when the new line is taller; the one leaving stays where it was.
+    if (left) left.style.top = `${left.offsetTop + from.get(n - 1) - left.getBoundingClientRect().top}px`;
     if (step && moves()) for (const [i, y] of from) {
       const node = nodes.get(i), by = node ? y - node.getBoundingClientRect().top : 0;
       if (Math.abs(by) > .5) node.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 420, easing: GLIDE });
@@ -130,10 +151,11 @@ function typewriter(root, { lines, under, go, look }) {
   };
 
   return {
-    fit() { n = -2; },
+    fit() { n = -2; fitted = null; },
     sync(t) {
       const s = look(), to = reached(all, t);
       if (s.past !== past) { past = s.past; n = -2; }
+      if (fitted !== shape()) { fitRows(); n = -2; nodes.forEach(x => x.remove()); nodes.clear(); }
       if (to !== n) place(to, to === n + 1 && n > -2);
       const now = all[n];
       root.classList.toggle('t-resting', pause(now, all[n + 1], t));
