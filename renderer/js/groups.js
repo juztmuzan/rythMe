@@ -94,18 +94,19 @@ function followCovers() {
   if (follow(player.queue)) emit('queue'); // it also writes the saved queue
 }
 
-let scanning = null;
-export function rescanLocal(onStatus = () => {}) {
-  if (scanning) return scanning;
+let scanning = null, again = false;
+/** Asked for during a scan, it looks once more: a file may have come in behind it. */
+export function rescanLocal(onStatus = () => {}, { quiet = false } = {}) {
+  if (scanning) { again = true; return scanning; }
   onStatus(say('Memindai…'));
   const off = api.local.onProgress(n => onStatus(say`Memindai… ${n} lagu`));
   const run = async () => {
     let asked, tracks;
-    do { asked = [...state.localFolders]; tracks = await api.local.scan(asked); } while (state.localFolders.some(f => !asked.includes(f))); // added meanwhile
+    do { again = false; asked = [...state.localFolders]; tracks = await api.local.scan(asked); } while (again || state.localFolders.some(f => !asked.includes(f))); // added meanwhile
     state.localTracks = songsIn(tracks, state.localFolders); // and removed meanwhile
     save('localTracks');
     followCovers();
-    if (state.localFolders.length) toast(say`${state.localTracks.length} lagu ditemukan.`);
+    if (state.localFolders.length && !quiet) toast(say`${state.localTracks.length} lagu ditemukan.`);
   };
   scanning = run()
     .catch(e => toast(say('Gagal memindai: ') + e.message))

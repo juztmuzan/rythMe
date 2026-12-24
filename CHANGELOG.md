@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Downloaded songs carry their title, artist, album, track number, date, genre, label and cover inside the file. A song that is only on YouTube gets what YouTube knows about it, with its thumbnail as the cover. Opus songs are now saved as .opus instead of .webm.
+- The download folder is part of Music on this PC by itself, and songs show up there as soon as they are downloaded.
 - Every YouTube song downloads, popular ones too. yt-dlp keeps up with YouTube's player, and rythMe checks GitHub for a newer yt-dlp once a day so a song that stops downloading one week keeps working the next.
 - "This song's quality" now reads the whole file of a song on this PC: whether it is intact, how many bits are really in use, how far up the sound reaches, traces of MP3, AAC or Vorbis in a lossless file, signs of raised quality, loudness, true peak, dynamic range and clipping, with a spectrogram and the average spectrum. The result can be copied and the spectrogram saved.
 - "This song's quality" for songs from YouTube also looks at 30 seconds of the sound while the song plays: spectrogram, how far up it reaches, dynamic range, and how much YouTube turns it down. Nothing of the sound is kept.

@@ -1,9 +1,11 @@
 // Offline downloads in the page: the "Unduh" card on Home, the Downloads page and the folder setting. The queue
 // itself runs in the main process (lib/downloads.mjs); the buttons in menus and on albums are in download-ui.js.
-import { state, emit, on } from './state.js';
+import { state, emit, on, save } from './state.js';
 import { el, icon, iconBtn, cover, toast } from './ui.js';
 import { registerPage, head, section, go, trackList, rerender, route } from './views.js';
 import { confirmRemove, howFar } from './download-ui.js';
+import { rescanLocal } from './groups.js';
+import { songsIn } from './folders.js';
 import { group, rowEl } from './rows.js';
 import { say } from './i18n.js';
 
@@ -70,9 +72,19 @@ function apply(snap) {
     if (i) { Object.assign(i, snap.tick); emit('downloading', i); }
     return;
   }
+  const prev = state.downloadsLive;
   state.downloadsLive = snap;
   state.downloads = new Map(snap.done.map(d => [d.id, d]));
   emit('downloads');
+  keepInLibrary(snap, prev);
+}
+/** The download folder is a music folder too. `prev` is missing for the first snapshot after opening. */
+function keepInLibrary(snap, prev) {
+  const listed = () => songsIn([{ path: `${snap.dir}\\x` }], state.localFolders).length > 0; // itself, or a folder around it
+  const added = snap.dir && snap.dir !== prev?.dir && !listed();
+  if (added) { state.localFolders = [...state.localFolders, snap.dir]; save('localFolders'); }
+  const paths = s => s.done.map(d => d.path).join('\n');
+  if (added || (prev && listed() && paths(prev) !== paths(snap))) rescanLocal(undefined, { quiet: true });
 }
 /** Boot: load the current snapshot, keep it current with live events. */
 export async function startDownloads() {

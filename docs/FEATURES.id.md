@@ -76,6 +76,7 @@ YouTube dihubungi setiap kali rythMe berjalan, karena pemutarnya dimuat di awal 
 | Spotify | pustaka akun, tautan playlist, sampul | sesi masukmu kalau dihubungkan, pencarian di halaman Spotify, tautannya |
 | Apple Music, pencarian iTunes | tautan playlist, mengenali lagu untuk lirik | tautannya, atau judul dan artis |
 | Sumber lirik di atas | lirik | judul, artis, album, dan durasi |
+| Deezer | album, tanggal, genre, dan sampul lagu yang kamu unduh | judul dan artis |
 | MyMemory | terjemahan | baris liriknya |
 | GitHub (AutoEq) | koreksi headphone | model yang kamu pilih |
 

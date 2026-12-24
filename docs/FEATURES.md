@@ -76,6 +76,7 @@ YouTube is contacted whenever rythMe runs, because its player loads at start and
 | Spotify | account library, playlist links, covers | your sign-in if you connect, searches on the Spotify page, the link |
 | Apple Music, iTunes search | playlist links, finding a song for lyrics | the link, or title and artist |
 | The lyric sources above | lyrics | title, artist, album and length |
+| Deezer | album, date, genre and cover of a song you download | title and artist |
 | MyMemory | translation | the lyric lines |
 | GitHub (AutoEq) | headphone corrections | the model you choose |
 

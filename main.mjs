@@ -15,6 +15,7 @@ import * as Local from './lib/local.mjs';
 import * as Remote from './lib/remote.mjs';
 import { createDownloads } from './lib/downloads.mjs';
 import * as Ytdlp from './lib/ytdlp.mjs';
+import { tagFile } from './lib/song-tags.mjs';
 import { createStore } from './lib/store.mjs';
 import { createImageCache } from './lib/image-cache.mjs';
 import { smallCover, tidyCovers, SMALL } from './lib/covers.mjs';
@@ -587,19 +588,14 @@ app.whenReady().then(async () => {
   spotifyAuth = createSpotifyAuth(app.getPath('userData'), { get: () => store.secret('spotifyCookies'), set: list => store.setSecret('spotifyCookies', list) });
   spotifyAuth.start().catch(e => console.error('Spotify session not restored', e.message));
   rememberLocalFiles();
-  // yt-dlp: tell the module where to keep auto-updates, then promote any staged `.new` left by the
-  // previous session (ytdlpPath does the rename on its first call, before any download spawns).
   Ytdlp.setUserData(app.getPath('userData'));
-  Ytdlp.ytdlpPath();
   downloads = createDownloads({
-    work: path.join(app.getPath('userData'), 'downloads'), home: path.join(app.getPath('music'), APP_NAME), yt: Ytdlp, store,
+    work: path.join(app.getPath('userData'), 'downloads'), home: path.join(app.getPath('music'), APP_NAME), yt: Ytdlp, tag: tagFile, store,
     register: Local.register, forget: Local.forget,
     onChange: snap => mainWin?.webContents.send('downloads:snapshot', snap),
   });
   await downloads.init();
-  // In the background, check GitHub for a newer yt-dlp once a day. Staged copy takes effect next
-  // launch; today's downloads keep using the current binary.
-  Ytdlp.checkForUpdate(store).catch(e => console.error('yt-dlp update check', e));
+  Ytdlp.keepUpdated(store);
   facts = createFacts(app.getPath('userData'), { fileOf: Local.fileOf, online: YT.loudness });
   watch = createWatch({ ownPids: () => app.getAppMetrics().map(m => m.pid), onChange: s => mainWin?.webContents.send('watch', s) });
 

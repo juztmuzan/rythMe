@@ -31,3 +31,5 @@
 ## Data
 
 Headphone corrections are read from [AutoEq](https://github.com/jaakkopasanen/AutoEq) (MIT) when you look for a model.
+
+The data and cover of a song you download come from Deezer's public API when its catalogue has the song, else from YouTube. Deezer's [terms](https://developers.deezer.com/termsofuse) allow personal, non-commercial use only.

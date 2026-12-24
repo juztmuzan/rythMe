@@ -77,6 +77,7 @@ flowchart LR
 | `romaji.mjs`, `romaji-worker.mjs` | Japanese lyrics in the Latin alphabet, in a process of its own that closes after use because its dictionary is large |
 | `image-cache.mjs` | covers kept in memory, up to a fixed size |
 | `local.mjs`, `decode.mjs`, `facts.mjs` | scanning files, decoding with ffmpeg, loudness and silence of a song |
+| `song-tags.mjs` | data and cover of a downloaded song, from Deezer or else YouTube, written into the file |
 | `importers.mjs`, `autoeq.mjs` | playlist import, headphone corrections |
 | `watch.mjs`, `watch.ps1` | whether another app makes sound or fills the screen |
 | `remote.mjs` | phone remote; every request needs the token from the QR code |
