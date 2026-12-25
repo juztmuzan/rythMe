@@ -17,6 +17,9 @@ pribadi/
 *.mp4
 .env*
 
+# The promo films and the code that makes them: not part of the app
+promo/
+
 # Machine clutter
 .claude/
 *.log

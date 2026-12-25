@@ -20,7 +20,6 @@ renderer/css/       glass.css, all styles
 renderer/vendor/    third-party code, see THIRD-PARTY.md
 test/               node --test
 build/              icon, installer script, ffmpeg, yt-dlp
-promo/              the promo films and the code that makes them (not part of the app)
 ```
 
 ## Processes
