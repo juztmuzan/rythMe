@@ -102,7 +102,7 @@ A shift in time, a chosen version and lyrics you wrote are kept for that song. I
 
 ## Video and ambient mode
 
-**Video mode** is in the Control panel while a song from YouTube Music plays. Click the video to pause it and double-click it for full screen. *Esc* goes back one step.
+**Video mode** is in the Control panel while a song from YouTube Music plays. Click the video to pause it and double-click it for full screen. *Esc* goes back one step. The button with the quality, **1080p** for example, is at the top right of the video: choose a lower one if your internet is slow. In full screen one line of the lyrics stands above the player bar; the lyrics button in the bar sets it **By word**, **By line** or **Off**.
 
 **Ambient mode** opens from the player bar. Its look (layout, cover, background, clock) can also be changed in **Settings → Appearance → Ambient mode**. Under **Cover** the song controls can be hidden; the space bar and the arrow keys still work then.
 

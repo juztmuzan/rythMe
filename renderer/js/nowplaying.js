@@ -9,6 +9,8 @@ import { fitLens } from './liquid.js';
 import { GLIDE, moves } from './motion.js';
 import { fx } from './perf.mjs';
 import { onBeat, wake as wakeBeat } from './beat.js';
+import { qualityButton, pictureOn, pictureOff } from './video-picture.js';
+import { videoLineOn, syncVideoLine, videoLineMenu } from './video-line.js';
 import { say } from './i18n.js';
 
 const api = window.api;
@@ -27,6 +29,7 @@ export function mountNowPlaying() {
   $('#videoHead').append(
     iconBtn('chevron-down', say('Kecilkan video'), () => setVideoMode(false), { cls: 'amb-round' }),
     el('div.vh-text', {}, el('small.eyebrow'), el('strong')),
+    qualityButton(change => { const before = $('#media').getBoundingClientRect(); change(); if (videoOn() && moves()) glideMedia(before); }),
     iconBtn('full', say('Layar penuh'), () => setVideoFull(!videoFull()), { cls: 'amb-round vh-full' }));
   // Clicking the video toggles play/pause (and the guard blocks YouTube's own chrome underneath).
   $('#videoGuardPlay').append(icon('play', { size: 34 }));
@@ -298,7 +301,7 @@ function buildBar() {
   on('volume', v => { volIcon.replaceChildren(icon(v ? 'volume' : 'mute')); drawVol(v); }); // also from the phone and the control panel
   $('#barRight').replaceChildren(
     // Only while the song panel is away: its own tabs and heart do this otherwise.
-    iconBtn('lyrics', say('Lirik'), () => { toggleNp(true); setTab('lyrics'); }, { cls: 'np-twin' }),
+    iconBtn('lyrics', say('Lirik'), e => { const panel = () => { toggleNp(true); setTab('lyrics'); }; if (videoFull()) videoLineMenu(e.currentTarget, panel); else panel(); }, { cls: 'np-twin' }),
     iconBtn('queue', say('Antrean'), () => { toggleNp(true); setTab('queue'); }, { cls: 'np-twin' }),
     iconBtn('sliders', say('Panel kontrol'), e => { const b = e.currentTarget; import('./controls.js').then(m => m.controlPanel(b)); }, { cls: 'cp-open' }),
     iconBtn('ambient', say('Mode ambient'), () => import('./ambient.js').then(m => m.ambient(true))),
@@ -345,7 +348,7 @@ function setTab(k) {
 /** The cover, or the video, glides to its new place from where it was. */
 function glideMedia(before) {
   const media = $('#media'), now = media.getBoundingClientRect();
-  if (!now.width || !before.width || now.width === before.width) return;
+  if (!now.width || !before.width || (now.width === before.width && now.height === before.height)) return;
   media.animate([{ transformOrigin: '0 0', transform: `translate(${before.left - now.left}px, ${before.top - now.top}px) scale(${before.width / now.width}, ${before.height / now.height})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 460, easing: GLIDE });
 }
 
@@ -421,7 +424,7 @@ function renderQueue() {
 // Every frame of the screen only while a word is being coloured. Between the words, with the lyrics out of sight, while paused or with the
 // window away it looks less often: a request for a frame makes the whole page work, also when nothing changes.
 let drawn = 0, away = false, resting = 0;
-const lyricsSeen = () => !$('#lyrics').hidden && (!document.body.classList.contains('np-hidden') || !!$('#ambient'));
+const lyricsSeen = () => !$('#lyrics').hidden && !videoFull() && (!document.body.classList.contains('np-hidden') || !!$('#ambient'));
 const wake = () => { if (resting) { clearTimeout(resting); resting = 0; requestAnimationFrame(frame); } };
 const lookIn = ms => { resting = setTimeout(() => { resting = 0; frame(performance.now()); }, ms); };
 on('playing', wake);
@@ -431,13 +434,14 @@ function frame(now) {
   lyr.seen = lyricsSeen();
   if (away) lookIn(250);
   else if (!player.playing) lookIn(80);
-  else if (!lyr.seen) lookIn(33);
+  else if (!lyr.seen && !videoLineOn()) lookIn(33);
   else if (now - lyr.sweptAt > 250) lookIn(16);
   else if (fx.highRefresh || now - drawn < 1000 / 60 - 3) requestAnimationFrame(frame);
   else resting = setTimeout(() => { resting = 0; requestAnimationFrame(frame); }, 9); // on a fast screen, every other frame will do
   if (!fx.highRefresh && now - drawn < 1000 / 60 - 3) return;
   drawn = now;
   syncLyrics();
+  syncVideoLine();
   drawLine();
   strip?.update();
 }
@@ -505,7 +509,9 @@ export function setVideoMode(on) {
     body.toggle('paused-video', !player.playing);
     fromCover = tab === 'song';
     if (fromCover) setTab('lyrics');
+    pictureOn();
   } else {
+    pictureOff();
     unsettle();
     if (fromCover) setTab('song');
     body.remove('video-mode');
@@ -546,6 +552,7 @@ on('track', () => {
   if (!videoOn()) return;
   unsettle();
   document.body.classList.add('video-settling');
+  pictureOn();
   const from = player.time(), t0 = performance.now();
   settling = setInterval(() => { if (player.time() > from + 2.8 || performance.now() - t0 > 12000) unsettle(); }, 200);
 });

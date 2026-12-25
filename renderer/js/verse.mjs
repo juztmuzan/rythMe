@@ -32,6 +32,15 @@ export function rowSizes(widths, room, most, scale = 1) {
   return widths.map(w => Math.min(song, most * room / (w || 1)));
 }
 
+/** The one line (with its `end`) to show at `t`, or -1. It stays until the next one, but not into a break of a few seconds. */
+export function rowAt(lines, t, stay = 1.2, gap = 3) {
+  let i = -1;
+  while (i + 1 < lines.length && lines[i + 1].time <= t) i++;
+  const l = lines[i];
+  if (!l || !/[\p{L}\p{N}]/u.test(l.text || '')) return -1; // "…" and "♪" only mark a pause
+  return t > l.end + stay && (lines[i + 1]?.time ?? Infinity) - l.end > gap ? -1 : i;
+}
+
 // ---- Dynamic -----------------------------------------------------------------------------------
 const MOST = 7, LONG = 36; // words and letters in one arrangement
 const SCALES = { 1: [[1]], 2: [[1, .5], [.5, 1], [1, .36], [.36, 1], [1, .7], [.7, 1]], 3: [[.36, 1, .5], [.5, 1, .36], [.5, .36, 1], [.36, .6, 1], [1, .5, .36], [1, .36, .6], [.6, 1, .6], [.6, .6, 1], [1, .6, .6]] };

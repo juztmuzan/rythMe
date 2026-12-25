@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { timed, verses, fillRows, typed, lamp, rowSizes } from '../renderer/js/verse.mjs';
+import { rowAt, timed, verses, fillRows, typed, lamp, rowSizes } from '../renderer/js/verse.mjs';
 
 const line = (text, time, end) => { const w = text.split(' '), step = (end - time) / w.length; return { text, time, end, words: w.map((t, i) => ({ text: t, time: time + i * step })) }; };
 const song = ['How can you stand and watch', 'And I\'ve been waiting for the sunset', 'But you\'re never sorry', 'Oh', '', 'I could have told you every single thing that you wanted to hear, but you walked away', 'How can you stand and watch', 'Stay with me tonight'].map((t, i) => (t ? line(t, i * 5, i * 5 + 4) : { text: '', time: i * 5, end: i * 5, words: [] }));
@@ -84,4 +84,10 @@ test('typewriter on one row: no line is wider than the room, and most share one 
   const larger = rowSizes(widths.map(w => w * 1.5), 900, 75, 1.5);
   assert.ok(larger[0] > sizes[0] * 1.49);
   widths.forEach((w, i) => assert.ok(w * larger[i] / 50 <= 900 + 1e-6));
+});
+
+test('the row over the video: one line at a time, gone in a break and for pause marks', () => {
+  const lines = [{ time: 5, end: 7, text: 'one' }, { time: 8, end: 10, text: 'two' }, { time: 20, end: 21, text: '♪' }, { time: 25, end: 27, text: 'three' }];
+  const at = t => rowAt(lines, t);
+  assert.deepEqual([0, 5, 7.9, 8, 11, 12, 20.5, 25, 28, 40].map(at), [-1, 0, 0, 1, 1, -1, -1, 3, 3, -1]);
 });

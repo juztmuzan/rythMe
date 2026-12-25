@@ -1,6 +1,6 @@
 // Settings > Pemutaran, and its pages: Musik pagi, Rutinitas and Jam tidur.
 import { state, setSetting, on, whileShown } from './state.js';
-import { player, outputNow, outputName } from './player.js';
+import { player, outputNow, outputName, outputSink, usbDac } from './player.js';
 import { el, icon, blank, fill, sheet, toggle, slider, segmented, toast } from './ui.js';
 import { registerPage, head, go, rerender, route } from './views.js';
 import { group, item, rowEl, linkRow, choices, pickRow } from './rows.js';
@@ -27,6 +27,9 @@ export function playbackRows() {
 
   const out = linkRow('volume', say('Sekarang lewat'), null, openOutput, player.current() ? outputName() || say('Perangkat sistem') : say('Putar lagu untuk melihatnya'));
   whileShown(out, ['output'], () => out.setValue(outputName() || say('Perangkat sistem')));
+  const dac = item('link', toggle(say('Utamakan DAC USB'), s.usbDac, v => { setSetting('passedDac', ''); setSetting('usbDac', v); }, say('Dipakai begitu tersambung')));
+  const drawDac = () => { const d = usbDac(); dac.querySelector('small').textContent = d && outputSink() === d.deviceId ? say`${outputName(d)} sedang dipakai` : say('Dipakai begitu tersambung'); };
+  whileShown(dac, ['output'], drawDac); drawDac();
   const speaker = item('volume', toggle(say('Samakan juga di speaker PC'), s.loudnessOnSpeaker, set('loudnessOnSpeaker'), say('Matikan supaya speaker bawaan memakai kenyaringan asli lagu.')));
   speaker.hidden = s.loudness === 'off';
   const next = nextWake(), routines = state.routines.filter(r => r.on).length;
@@ -39,6 +42,7 @@ export function playbackRows() {
       rowEl('queue', say('Lagu yang sudah menunggu'), say('Saat ditambahkan lagi ke antrean'), segmented([['move', say('Pindahkan')], ['again', say('Tambah lagi')]], s.waiting, set('waiting'))),
       rowEl('shuffle', say('Urutan acak'), say('Acak pintar menjauhkan lagu dari artis yang sama dan yang baru diputar'), segmented([['smart', say('Acak pintar')], ['plain', say('Acak biasa')]], s.shuffleKind, set('shuffleKind'))),
       pickRow('video', say('Video musik'), null, [['off', say('Mati'), say('Hanya sampul lagu')], ['ask', say('Pilih di pemutar'), say('Buka lewat Mode video')], ['auto', say('Langsung dari hasil Video'), say('Video terbuka begitu diputar')]], s.videoFrom, set('videoFrom')),
+      rowEl('lyrics', say('Lirik di layar penuh'), say('Satu baris di bawah video, saat videonya memenuhi layar'), segmented([['word', say('Per kata')], ['line', say('Per baris')], ['off', say('Mati')]], s.videoLyric, set('videoLyric'))),
       item('wave', toggle(say('Tanda Reff di bilah putar'), s.reffMarks, set('reffMarks'), say('Bagian reff tampak lebih terang. Tahan tombol Berikutnya untuk loncat ke sana.')))),
     ...group(say('Suara keluar'),
       out,
@@ -48,7 +52,7 @@ export function playbackRows() {
       ], s.loudness, v => { setSetting('loudness', v); speaker.hidden = v === 'off'; }),
       speaker,
       rowEl('disc', say('Presisi'), say('Suara selalu diolah dalam 32-bit float, cocok untuk headset dan DAC'), el('span.set-value', { textContent: '32-bit float' })),
-      item('link', toggle(say('Utamakan DAC USB'), s.preferDac, set('preferDac'), say('Dipakai begitu tersambung'))),
+      dac,
       linkRow('sparkles', say('Gaya suara'), null, styleSheet, styleLabel()),
       linkRow('gauge', say('Kecepatan dan nada'), null, tempoSheet)),
     ...group(say('Musik mulai'),

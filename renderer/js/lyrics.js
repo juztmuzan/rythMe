@@ -136,7 +136,7 @@ export async function setRomaji(onOff) {
 
 // ---- Rendering ------------------------------------------------------------------
 /** When a line's singing is over: its last word's time plus a moment, or an estimate from its length. */
-function sungEnd(lines, i) {
+export function sungEnd(lines, i) {
   const l = lines[i];
   const next = lines[i + 1]?.time ?? Infinity;
   if (!l.text) return l.time; // instrumental gap line
@@ -218,6 +218,8 @@ function wear(node, [, font, normal, bold], weight) {
   ready?.then(() => { if (node === root) { view?.fit(); reframe(); } });
   return node;
 }
+/** The chosen typeface for lyrics that stand somewhere else. */
+export const wearLyricFont = node => wear(node, FACES[state.settings.lyricFont] ?? FACES.modern, state.settings.lyricWeight);
 /** Font, weight, glow and the rest that needs no new lines. */
 function dress() {
   if (!root) return;
@@ -359,8 +361,8 @@ function stepsOf(word) {
   if (!widths.has(word)) { const w = word.offsetWidth; if (!w) return 1000; widths.set(word, Math.max(20, Math.ceil(w * devicePixelRatio * 2))); }
   return widths.get(word);
 }
-function fill(word, p) {
-  if (!lyr.seen) return;
+const fill = (word, p) => { if (lyr.seen) sweep(word, p); };
+export function sweep(word, p) {
   const all = p > 0 && p < 1 ? stepsOf(word) : 1, v = (Math.round(Math.min(1, Math.max(0, p)) * all) / all).toFixed(4);
   if (sung.get(word) !== v) { sung.set(word, v); word.style.setProperty('--p', v); lyr.sweptAt = performance.now(); }
 }

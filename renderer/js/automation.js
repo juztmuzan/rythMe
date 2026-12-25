@@ -194,7 +194,7 @@ export function startAutomation() {
   on('settings', key => {
     if (key === 'otherSound' || key === 'fullscreenVolume') { yielded = false; watch(); }
     if (key === 'loudness' || key === 'loudnessOnSpeaker') applyLoudness();
-    if (key === 'preferDac') applyOutput();
+    if (key === 'usbDac') applyOutput();
   });
   on('playing', v => { if (v) { yielded = false; checkNight(); } });
   on('outputAdded', list => {

@@ -2,7 +2,7 @@
 // (inspect.js). Plus an output-device picker.
 import { state, setSetting } from './state.js';
 import { el, icon, sheet, toast } from './ui.js';
-import { player, applyOutput, findSpotifySong, heardId, onDisk, unmatched } from './player.js';
+import { player, chooseOutput, outputSink, findSpotifySong, heardId, onDisk, unmatched } from './player.js';
 import { inspectView, listenView } from './inspect.js';
 import { say, point } from './i18n.js';
 
@@ -58,14 +58,12 @@ export async function openOutput() {
   sheet(say('Keluaran'), list, { cls: 'sheet-output' });
   const render = async () => {
     const devs = await audioOutputs();
-    const cur = state.settings.outputSinkId || '';
+    const cur = outputSink();
     if (!devs.length) { list.replaceChildren(el('p.muted', { textContent: say('Tidak ada perangkat keluaran yang terbaca.') })); return; }
     list.replaceChildren(...devs.map(d => {
       const chosen = d.deviceId === (cur || 'default');
       return el('button.choice', { on: { click: () => {
-        setSetting('outputSinkId', d.deviceId === 'default' ? '' : d.deviceId);
-        applyOutput();
-        render();
+        chooseOutput(d.deviceId === 'default' ? '' : d.deviceId).then(render);
         toast(say('Keluaran dialihkan.'));
       } } }, el('div.choice-main', {}, el('strong', { textContent: deviceName(d, cur) })), chosen ? icon('check', { size: 18 }) : null);
     }));

@@ -502,4 +502,7 @@ export const EN = {
   'Ke belakang': 'To back', 'Geser acak': 'Shake positions', 'Judul siap pakai': 'Ready-made titles', 'Sedang kuputar': 'Now playing', 'Favoritku': 'My favourites', 'Soundtrack minggu ini': "This week's soundtrack", 'Dengar ini deh': 'Give this a listen',
   'Ke tengah': 'To the middle', 'Gandakan': 'Duplicate', 'Pagi': 'Morning', 'Neon': 'Neon', 'Salju': 'Snow', 'Laguna': 'Lagoon', 'Arsip': 'Archive', 'Hati': 'Heart', 'Api': 'Flame', 'Bulan': 'Moon',
   'Kembali ke tengah': 'Back to the middle', 'Nada awal': 'Ready-made tones', 'Geser titiknya, atau mulai dari salah satu nada di atas.': 'Move the point, or start from one of the tones above.',
+  '{0} sedang dipakai': '{0} is in use',
+  'Lirik di layar penuh': 'Lyrics in full screen', 'Satu baris di bawah video': 'One line at the bottom of the video', 'Satu baris di bawah video, saat videonya memenuhi layar': 'One line at the bottom while the video fills the screen', 'Lagu ini belum punya lirik yang tersinkron': 'This song has no synced lyrics yet', 'Buka panel lirik': 'Open the lyrics panel',
+  'Kualitas video': 'Video quality', 'Kualitas video: {0}': 'Video quality: {0}', 'Otomatis ({0})': 'Automatic ({0})', 'Berlaku juga untuk video berikutnya': 'Also used for the next videos',
 };

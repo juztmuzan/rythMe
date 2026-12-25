@@ -2,7 +2,7 @@
 // Owns the queue, shuffle/repeat, radio, history and listening stats. There are two "decks", so one
 // song can run into the next; normally only one of them is at work.
 import { rateOf, turnOf } from './styles.mjs';
-import { state, save, emit, on, slim } from './state.js';
+import { state, save, setSetting, emit, on, slim } from './state.js';
 import { toast } from './ui.js';
 import { offline, checkNet } from './net.js';
 import { smartOrder, withoutWaiting, levelGain, MAX_BOOST } from './timing.js';
@@ -697,6 +697,8 @@ let sink = '';    // the one in use; '' follows Windows
 export const isUsb = d => /\([0-9a-f]{4}:[0-9a-f]{4}\)/i.test(d.label);
 export const isBluetooth = d => /bluetooth/i.test(d.label);
 export const isHeadset = d => isBluetooth(d) || /head|ear|buds|airpods|hands-?free/i.test(d.label);
+/** The id of the device rythMe sends its sound to; '' is the one Windows uses. */
+export const outputSink = () => sink;
 /** The device in use. Windows lists its default one twice: once by name, once as "Default - <name>". */
 export function outputNow() {
   const chosen = outputs.find(d => d.deviceId === sink);
@@ -706,12 +708,22 @@ export function outputNow() {
 }
 export const outputName = (d = outputNow()) => (d?.label ?? '').replace(/^(Default|Communications) - /, '').replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)| \(Bluetooth\)/gi, '');
 
+const realOutputs = () => outputs.filter(d => !['default', 'communications'].includes(d.deviceId));
+export const usbDac = () => realOutputs().find(isUsb);
+/** The user picks a device by hand ('' follows Windows). That also counts while a USB DAC is preferred, until the DAC is connected anew. */
+export function chooseOutput(id) {
+  const dac = usbDac()?.deviceId ?? '';
+  setSetting('outputSinkId', id);
+  setSetting('passedDac', id === dac ? '' : dac);
+  return applyOutput();
+}
 /** Sends the sound to the chosen device, or to a connected USB DAC when that is preferred. The engine (when
  *  on) replays the whole mix, so its sink moves all audio; otherwise only files can be moved. */
 export async function applyOutput() {
   try { outputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'); } catch { /* none readable */ }
-  const real = outputs.filter(d => !['default', 'communications'].includes(d.deviceId));
-  const dac = state.settings.preferDac && real.find(isUsb), chosen = state.settings.outputSinkId;
+  const real = realOutputs(), { usbDac: prefer, passedDac, outputSinkId: chosen } = state.settings;
+  if (passedDac && outputs.length && !real.some(d => d.deviceId === passedDac)) setSetting('passedDac', '');
+  const dac = prefer && real.find(d => isUsb(d) && d.deviceId !== passedDac);
   sink = dac ? dac.deviceId : real.some(d => d.deviceId === chosen) ? chosen : '';
   if (state.engineOk) api.engine.set({ sinkId: sink });
   else for (const d of [cur, other]) d?.audio.setSinkId?.(sink).catch(() => {});

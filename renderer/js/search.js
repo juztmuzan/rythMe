@@ -78,7 +78,7 @@ registerPage('search', () => {
     searching(false);
     fill(results,
       state.searches.length ? section(say('Pencarian kamu'), null, el('button.link', { textContent: say('Hapus semua'), on: { click: () => { state.searches = []; save('searches'); showBrowse(); } } })) : null,
-      state.searches.length ? el('div.past', {}, ...state.searches.map(s => {
+      state.searches.length ? el('div.past-row', {}, ...state.searches.map(s => {
         const pill = el('span.past-pill', {}, el('button.past-q', { title: s, on: { click: () => { input.value = s; run(); } } }, icon('clock', { size: 16 }), el('span', { textContent: s })),
           iconBtn('x', say`Hapus pencarian ${s}`, () => forget(pill, s), { size: 14 }));
         return pill;

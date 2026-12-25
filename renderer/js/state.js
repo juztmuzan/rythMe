@@ -60,9 +60,12 @@ export const DEFAULT_SETTINGS = {
   waiting: 'move',          // Lagu yang sudah menunggu: move | again
   shuffleKind: 'smart',     // Urutan acak: smart | plain
   videoFrom: 'ask',         // Video musik: off | ask | auto
+  videoLyric: 'word',       // one row of lyrics while the video fills the screen: word | line | off
+  videoQuality: 0,          // video mode: lines of the picture (1080, 720 ...), 0 = YouTube decides
   loudness: 'std',          // Kenyaringan lagu: off | std (-16 LUFS) | calm (-20) | night (-23)
   loudnessOnSpeaker: true,  // also even out songs on the PC's own speakers
-  preferDac: false,         // use a USB DAC as soon as it is connected
+  usbDac: true,             // use a USB DAC as soon as it is connected (until 1.3.1 `preferDac`, off for everyone)
+  passedDac: '',            // the connected DAC for which another device was chosen by hand; forgotten once it is unplugged
   onOpen: 'resume',         // Saat aplikasi dibuka: resume | empty
   onBluetooth: 'wait',      // Saat Bluetooth tersambung: play | wait
   autoRadio: true,          // Saat antrean habis: similar songs, or stop

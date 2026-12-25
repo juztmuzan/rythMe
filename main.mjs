@@ -14,6 +14,7 @@ import { romanize } from './lib/latin.mjs';
 import * as Import from './lib/importers.mjs';
 import * as Local from './lib/local.mjs';
 import * as Remote from './lib/remote.mjs';
+import { look, QUALITY } from './lib/yt-frame.mjs';
 import { createDownloads } from './lib/downloads.mjs';
 import * as Ytdlp from './lib/ytdlp.mjs';
 import { findTags, tagFile } from './lib/song-tags.mjs';
@@ -290,12 +291,18 @@ const handle = (name, fn) => ipcMain.handle(name, (e, ...args) => {
 });
 const listen = (name, fn) => ipcMain.on(name, (e, ...args) => { if (fromUs(e)) fn(...args); });
 
+const youtubeFrames = () => mainWin?.webContents.mainFrame.framesInSubtree.filter(f => { try { return /(^|\.)youtube(-nocookie)?\.com$/.test(new URL(f.url).hostname); } catch { return false; } }) ?? [];
 // The exact speed of YouTube's video, and whether its pitch stays (its own player rounds, and always keeps the pitch).
 handle('yt:speed', async (rate, keep) => {
   rate = Math.min(4, Math.max(0.25, Number(rate) || 1));
-  const frames = mainWin?.webContents.mainFrame.framesInSubtree.filter(f => { try { return /(^|\.)youtube(-nocookie)?\.com$/.test(new URL(f.url).hostname); } catch { return false; } }) ?? [];
-  const done = await Promise.all(frames.map(f => f.executeJavaScript(`(() => { const v = document.querySelector('video'); if (!v) return false; v.preservesPitch = ${!!keep}; if (v.playbackRate !== ${rate}) v.playbackRate = ${rate}; return true; })()`).catch(() => false)));
+  const done = await Promise.all(youtubeFrames().map(f => f.executeJavaScript(`(() => { const v = document.querySelector('video'); if (!v) return false; v.preservesPitch = ${!!keep}; if (v.playbackRate !== ${rate}) v.playbackRate = ${rate}; return true; })()`).catch(() => false)));
   return done.some(Boolean);
+});
+// Video mode: the qualities YouTube offers for a video, the one in use, and where its picture ends. Asks for `want` when given.
+handle('yt:look', async (id, want, light) => {
+  const args = [str(id, 100), QUALITY.test(want) ? want : null, !!light].map(v => JSON.stringify(v)).join();
+  const seen = await Promise.all(youtubeFrames().map(f => f.executeJavaScript(`(${look})(${args})`).catch(() => null)));
+  return seen.find(Boolean) ?? null;
 });
 handle('yt:search', (q, type) => YT.search(str(q, 200), ['song', 'video', 'album', 'artist', 'playlist', 'podcast'].includes(type) ? type : 'song'));
 handle('yt:suggest', q => YT.suggestions(str(q, 100)));

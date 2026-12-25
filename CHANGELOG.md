@@ -46,6 +46,10 @@
 - The song poster is new: six more styles and new stickers, songs from a playlist, the queue or the ones you play most, *Fill in*, reordering by dragging or with the arrow keys, ready-made titles, guide lines in the middle, a random design, and undo.
 - *Tune by hand* in Sound shape is new: a field that goes from warm to bright in colour, the tone curve behind the point, and six ready-made tones with their names below it.
 - Many small repairs in the look of pages, menus and windows: empty pages say what to do next, long names and texts end neatly, icons and buttons stand level, and full-screen video has one button to leave it.
+- Video mode: choose the quality from those YouTube has for the video. The card takes the shape of the picture instead of showing black bars, old 4:3 clips are no longer cut, and the video's colours glow around it. The video and the song panel are two cards of the same height, level with each other in a window and in full screen. Suggested videos and YouTube's play button no longer appear, and in full screen the seek bar is longer.
+- Video mode in full screen shows the lyrics too: one line above the player bar, words only, filled word by word or shown line by line. The lyrics button in the bar chooses, or turns it off.
+- Fixed: centred lyrics in ambient mode jumped to the left once a line was sung.
+- Fixed: *Prefer a USB DAC* was off for everyone, so a DAC was only used when Windows chose it. It is on now and says which DAC is in use. A device you choose by hand counts until the DAC is connected again; before, that choice did nothing while the switch was on.
 - Fixed: rythMe started playing by itself when it opened and the file of the last song was gone.
 - Fixed: a click on the artist's name in the song panel did nothing for songs on this PC, from Spotify and downloads.
 - Fixed: pages with a list of songs stayed in memory after you left them.

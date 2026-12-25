@@ -17,7 +17,7 @@ contextBridge.exposeInMainWorld('api', {
     artist: invoke('yt:artist'), home: invoke('yt:home'), match: invoke('yt:match'), quality: invoke('yt:quality'),
   },
   sound: { facts: invoke('sound:facts'), inspect: invoke('sound:inspect'), stopInspect: invoke('sound:stopInspect'), onInspect: listen('sound:inspecting') },
-  ytSpeed: invoke('yt:speed'),
+  ytSpeed: invoke('yt:speed'), ytLook: invoke('yt:look'),
   autoEq: { index: invoke('eq:index'), fetch: invoke('eq:fetch') },
   watch: { set: want => ipcRenderer.send('watch:set', want), onChange: listen('watch') },
   lyrics: { candidates: invoke('lyrics:candidates'), get: invoke('lyrics:get'), search: invoke('lyrics:search'), custom: invoke('lyrics:custom'), translate: invoke('lyrics:translate'), romanize: invoke('lyrics:romanize') },

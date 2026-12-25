@@ -102,7 +102,7 @@ Geseran waktu, versi yang dipilih, dan lirik tulisanmu disimpan untuk lagu itu. 
 
 ## Mode video dan mode ambient
 
-**Mode video** ada di Panel kontrol selama lagu dari YouTube Music diputar. Klik videonya untuk menjeda, klik dua kali untuk layar penuh. *Esc* kembali satu langkah.
+**Mode video** ada di Panel kontrol selama lagu dari YouTube Music diputar. Klik videonya untuk menjeda, klik dua kali untuk layar penuh. *Esc* kembali satu langkah. Tombol bertulisan kualitas, misalnya **1080p**, ada di kanan atas video: pilih yang lebih rendah kalau internetmu lambat. Di layar penuh, satu baris lirik muncul di atas bar pemutar; tombol lirik di bar mengaturnya **Per kata**, **Per baris**, atau **Mati**.
 
 **Mode ambient** dibuka dari bilah pemutar. Tampilannya (tata letak, sampul, latar, jam) juga bisa diubah di **Pengaturan → Tampilan → Mode ambient**. Di bagian **Sampul**, kontrol lagunya bisa disembunyikan; spasi dan tombol panah tetap berfungsi.
 
