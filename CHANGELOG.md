@@ -2,11 +2,15 @@
 
 ## Unreleased
 
-- Downloaded songs carry their title, artist, album, track number, date, genre, label and cover inside the file. A song that is only on YouTube gets what YouTube knows about it, with its thumbnail as the cover. Opus songs are now saved as .opus instead of .webm.
+- Downloaded songs carry their title, artist, album, track number, date, genre, label and cover inside the file, and for official songs also the composer, lyricist, producer and copyright. A song that is only on YouTube gets what YouTube knows about it, with its thumbnail as the cover. Opus songs are now saved as .opus instead of .webm.
 - The download folder is part of Music on this PC by itself, and songs show up there as soon as they are downloaded.
-- Every YouTube song downloads, popular ones too. yt-dlp keeps up with YouTube's player, and rythMe checks GitHub for a newer yt-dlp once a day so a song that stops downloading one week keeps working the next.
+- Every YouTube song downloads, popular ones too. yt-dlp keeps up with YouTube's player, and rythMe checks GitHub for a newer yt-dlp once a day so a song that stops downloading one week keeps working the next. It borrows rythMe's own JavaScript engine, without which YouTube refused about every other download.
 - "This song's quality" now reads the whole file of a song on this PC: whether it is intact, how many bits are really in use, how far up the sound reaches, traces of MP3, AAC or Vorbis in a lossless file, signs of raised quality, loudness, true peak, dynamic range and clipping, with a spectrogram and the average spectrum. The result can be copied and the spectrogram saved.
 - "This song's quality" for songs from YouTube also looks at 30 seconds of the sound while the song plays: spectrogram, how far up it reaches, dynamic range, and how much YouTube turns it down. Nothing of the sound is kept.
+- New in a song's menu: Song details (from title, composer, ISRC, label and copyright to format, bit depth and where the file lies; what a YouTube song doesn't carry is looked up), View cover (the original picture alone on black, with a button that saves it where you choose), Go to album and Go to artist, also for songs on this PC.
+- Chat lyrics: the newest bubble has a tail, like in a messenger, and hands it on when the next one arrives. In ambient mode the newest message stands level with the lower edge of the cover instead of at the bottom of the screen.
+- Fixed: a downloaded song was in the library twice, once from YouTube and once as a file. It is one song now, also in libraries that already had both: likes, playlists, history, plays and lyric choices are joined. Removing a download deletes only the file, the song stays liked and in its playlists.
+- Fixed: pressing the button of an open menu again closes the menu instead of opening it anew.
 - Fixed: for some YouTube songs the quality sheet named AAC although the player plays Opus.
 - Long song lists open at once and scroll smoothly: only the rows near the screen are drawn, with small covers.
 - rythMe takes much less of the processor while paused, minimised, or showing a list of songs, and its window opens sooner.

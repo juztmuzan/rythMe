@@ -437,7 +437,7 @@ function announce(t, how = {}) {
   if (unmatched(upcoming)) findSpotifySong(upcoming).catch(() => {}); // ready before it's needed
   if (onDisk(upcoming)) prepareLocal(upcoming);
   if (upcoming && !unmatched(upcoming) && loudnessTarget() != null) factsFor(upcoming);
-  if (state.settings.between === 'tight' && t.kind === 'local') factsFor(t);
+  if (state.settings.between === 'tight' && onDisk(t)) factsFor(t);
 }
 
 // ---- Between songs (Di antara lagu) -----------------------------------------------
@@ -463,7 +463,7 @@ setInterval(() => {
   if (!(other?.primed && other.track.id === up.id)) prime(up);
   if (!other.primed) return;
   if (mode === 'blend') { if (blend >= 1 && left <= blend) meet(n, blend); return; }
-  const f = t.kind === 'local' ? known(t) : null;
+  const f = onDisk(t) ? known(t) : null;
   listenForQuiet(!f && left < 10);
   if ((f?.tail && now >= f.tail - 0.05) || (!f && quietNow) || left < 0.12) meet(n, 0);
 }, 100);

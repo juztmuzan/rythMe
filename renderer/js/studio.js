@@ -1,6 +1,6 @@
 // What the two share studios (lyric card, song poster) have in common: the window with
 // its preview and tools, the fonts, colours taken from a cover, recording and saving.
-import { el, icon, sheet, toast, fmt, clamp, loadImage, bigger } from './ui.js';
+import { el, icon, sheet, toast, fmt, clamp, loadImage, bigger, savedToast } from './ui.js';
 import { fx } from './perf.mjs';
 import { slideLens } from './glasstabs.js';
 import { captureAudio } from './capture.js';
@@ -211,11 +211,10 @@ export function fontPicker(value, onPick) {
 
 // ---- Saving ------------------------------------------------------------------------------
 export const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'lagu';
-const shown = (path, msg) => path && toast(msg, { action: { label: say('Tampilkan'), run: () => api.file.show(path) } });
 const pngOf = canvas => new Promise((res, rej) => canvas.toBlob(b => (b ? res(b) : rej(new Error('canvas'))), 'image/png'));
 export async function savePng(canvas, name) {
   const blob = await pngOf(canvas);
-  shown(await api.file.save(`${name}.png`, await blob.arrayBuffer(), [{ name: say('Gambar PNG'), extensions: ['png'] }]), say('Gambar disimpan.'));
+  savedToast(await api.file.save(`${name}.png`, await blob.arrayBuffer(), [{ name: say('Gambar PNG'), extensions: ['png'] }]), say('Gambar disimpan.'));
 }
 export async function copyPng(canvas) {
   try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await pngOf(canvas) })]); toast(say('Gambar disalin. Tempel di chat mana pun.')); } catch (e) { toast(say('Gambar tidak bisa disalin: ') + e.message); }
@@ -273,7 +272,7 @@ export async function recordVideo({ canvas, seconds, draw, volume = 1, sound = t
   const { bytes, ext } = await finishVideo(chunks, mime);
   const path = await api.file.save(`${name}.${ext}`, bytes, [{ name: 'Video', extensions: [ext] }]);
   onProgress(null);
-  shown(path, message);
+  savedToast(path, message);
   return !!path;
 }
 export const clock = s => fmt(Math.max(0, s));

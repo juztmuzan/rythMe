@@ -50,7 +50,7 @@ function follow(node, draw) {
 export function downloadItem(t) {
   const label = el('span'), desc = el('small'), slot = el('span.dl-slot'), bar = el('i');
   let st;
-  const run = () => ({ none: api.downloads.add, failed: api.downloads.add, working: () => api.downloads.cancel([t.id]), done: () => api.downloads.remove([t.id]) })[st](t);
+  const run = () => ({ none: api.downloads.add, failed: api.downloads.add, working: () => api.downloads.cancel([t.id]), done: () => api.downloads.remove([t.id]).then(() => toast(say('Unduhan dihapus. Lagunya tetap ada di Disukai dan playlist.'))) })[st](t);
   const btn = el('button.menu-item.dl-item', { attrs: { role: 'menuitem' }, on: { click: () => Promise.resolve(run()).catch(e => toast(e.message)) } },
     el('span.dl-words', {}, label, desc), slot, el('span.dl-line', { attrs: { 'aria-hidden': 'true' } }, bar));
   return follow(btn, () => {

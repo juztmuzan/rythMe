@@ -587,6 +587,30 @@ body:not(.np-song) :is(.np-line, .np-next), body.np-song .np-panel { display: no
 .q-val { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 1px; }
 .q-val span { font-size: 15px; font-weight: 600; }
 .q-val small { font-size: 11px; color: var(--muted); font-weight: 400; }
+/* A song's own sheets: its details and its cover */
+.song-card { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.song-card .cover { width: 72px; height: 72px; border-radius: 16px; flex: none; }
+.song-card strong { font-size: 17px; }
+.sheet.sheet-info { width: min(600px, 100%); }
+.sheet-info .sheet-body { display: flex; overflow: hidden; padding-bottom: 20px; }
+.song-info { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; } /* only the facts scroll; the buttons stay in sight */
+.song-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.song-facts { display: grid; grid-template-columns: minmax(104px, max-content) minmax(0, 1fr); gap: 5px 14px; margin: 8px 0 0; font-size: 14px; line-height: 1.4; }
+.song-facts dt { color: var(--muted); text-align: right; }
+.song-facts dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; user-select: text; }
+.song-facts hr { grid-column: 1 / -1; width: 100%; height: 1px; margin: 4px 0; border: 0; background: var(--rim-soft); }
+.song-note { min-height: 18px; margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.song-end { display: flex; gap: 10px; margin-top: 8px; }
+.song-end .primary { margin-left: auto; }
+/* Lihat sampul: nothing but the picture. The buttons keep clear of the window's own. */
+.overlay:has(> .cover-view) { padding: 0; background: #000; }
+.cover-view { position: relative; width: 100%; height: 100%; display: grid; place-items: center; padding-top: 20px; }
+.cover-view img { width: min(100vw - 48px, (100vh - 132px) * var(--ratio, 1)); height: auto; user-select: none; }
+.cover-view .ibtn { position: absolute; top: 8px; width: 44px; height: 44px; color: #fff; background: rgba(0, 0, 0, .4); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); -webkit-app-region: no-drag; }
+.cover-view .ibtn:hover { background: rgba(255, 255, 255, .16); }
+.cover-view .ibtn svg { width: 23px; height: 23px; }
+.cover-view .ibtn:first-of-type { left: 14px; }
+.cover-view .ibtn:last-of-type { right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 12px); }
 .q-hint { margin: 10px 2px 2px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
 
 /* What was found in the file (inspect.js) */
@@ -759,8 +783,8 @@ body:not(.np-song) :is(.np-line, .np-next), body.np-song .np-panel { display: no
 /* Chat style: each line is a message. Text at 3/4 of the lyric size, one-line
    bubbles are capsules, the lead singer's are filled and the other side's only outlined, and three small
    bars beside a bubble fill while it is sung, like the ticks of a sent message. */
-.lyrics.chat { --chat: calc(var(--lyric-size) * .75); --curve: calc(var(--chat) * .65 + 9px); --ink: var(--text);
-  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 4px 16px; mask-image: linear-gradient(transparent, #000 16%); }
+.lyrics.chat { --chat: calc(var(--lyric-size) * .75); --curve: calc(var(--chat) * .65 + 9px); --tail: calc(var(--chat) * .4); --room: calc(var(--tail) + 3px); --ink: var(--text);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-inline: calc(4px - var(--room)); padding: 0 var(--room) 16px; mask-image: linear-gradient(transparent, #000 16%); }
 .lyrics.chat > * { flex: none; }
 .lyrics.chat.browsing { mask-image: linear-gradient(transparent, #000 16%, #000 86%, transparent); }
 .lyrics.chat .chat-top { flex: 1 0 24px; }
@@ -771,9 +795,19 @@ body:not(.np-song) :is(.np-line, .np-next), body.np-song .np-panel { display: no
 }
 .lyrics.chat :is(.line, .lyric-break).right { align-self: flex-end; }
 .lyrics.chat :is(.line, .lyric-break)::before, .lyrics.chat .line::after { content: ""; position: absolute; inset: 0; border-radius: var(--curve); pointer-events: none; }
-.lyrics.chat :is(.line, .lyric-break)::before { --fill-by: 10%; background: color-mix(in srgb, var(--ink) var(--fill-by), transparent); transition: background .35s var(--ease), box-shadow .35s var(--ease); }
+/* Bubble and tail are one outline, so its see-through fill is even. Both shapes have the same steps: a tail grows out of the
+   lower corner of the newest message and draws back in when the next one comes. The other side is the mirror image. */
+.lyrics.chat :is(.line, .lyric-break)::before { border: 0 solid transparent;
+  border-shape: shape(from var(--curve) 0, hline to calc(100% - var(--curve)), arc to 100% var(--curve) of var(--curve) cw, vline to calc(100% - var(--curve)), arc to calc(100% - var(--curve)) 100% of var(--curve) cw,
+    hline to var(--curve), curve to 0 calc(100% - var(--curve)) with calc(var(--curve) * .45) 100% / 0 calc(100% - var(--curve) * .45), vline to var(--curve), arc to var(--curve) 0 of var(--curve) cw, close); }
+.lyrics.chat .tail::before { left: calc(var(--tail) * -1);
+  border-shape: shape(from calc(var(--tail) + var(--curve)) 0, hline to calc(100% - var(--curve)), arc to 100% var(--curve) of var(--curve) cw, vline to calc(100% - var(--curve)), arc to calc(100% - var(--curve)) 100% of var(--curve) cw,
+    hline to calc(var(--tail) * .22), curve to var(--tail) calc(100% - var(--tail) * 1.6) with calc(var(--tail) * -.3) 100% / var(--tail) calc(100% - var(--tail) * .5), vline to var(--curve), arc to calc(var(--tail) + var(--curve)) 0 of var(--curve) cw, close); }
+.lyrics.chat .right::before { scale: -1 1; }
+.lyrics.chat .right.tail::before { left: 0; right: calc(var(--tail) * -1); }
+.lyrics.chat :is(.line, .lyric-break)::before { --fill-by: 10%; background: color-mix(in srgb, var(--ink) var(--fill-by), transparent); transition: background .35s var(--ease), border-shape .3s var(--ease), left .3s var(--ease), right .3s var(--ease); }
 .lyrics.chat :is(.line.active, .lyric-break)::before { --fill-by: 20%; }
-.lyrics.chat :is(.line, .lyric-break).other::before { --fill-by: 0%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent); }
+.lyrics.chat :is(.line, .lyric-break).other::before { --fill-by: 0%; border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent); }
 .lyrics.chat :is(.line.active, .lyric-break).other::before { --fill-by: 10%; }
 .lyrics.chat .line:hover::before { --fill-by: 16%; }
 .lyrics.chat .line.active:hover::before { --fill-by: 24%; }
@@ -942,15 +976,13 @@ select.input { appearance: auto; }
 .choice-main .preview { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .list { display: flex; flex-direction: column; gap: 2px; }
 
-.menu { position: fixed; z-index: 200; min-width: 250px; max-width: 320px; padding: 8px; border-radius: 26px; background: color-mix(in srgb, var(--solid-2) 70%, transparent); }
+.menu { position: fixed; z-index: 200; min-width: 250px; max-width: 320px; max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 8px; border-radius: 26px; background: color-mix(in srgb, var(--solid-2) 70%, transparent); }
 .menu-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 10px 14px; border-radius: 18px; text-align: left; font-weight: 600; }
 .menu-head { display: flex; gap: 12px; align-items: center; padding: 8px 12px 10px 10px; }
 .menu-head .cover { width: 50px; height: 50px; border-radius: 12px; }
 .menu-song { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; }
-.menu-song strong, .menu-link span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.menu-link { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; color: var(--muted); font-size: 12.5px; line-height: 1.5; border-radius: 6px; }
-button.menu-link:hover { color: var(--text); }
-.menu-link .ico { flex: none; }
+.menu-song > * { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-song span { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .menu-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px 0 4px; }
 .menu-quick .menu-item { flex-direction: column-reverse; justify-content: flex-end; gap: 6px; padding: 10px 8px 9px; font-size: 11.5px; line-height: 1.25; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 .menu-item:hover, .menu-item:focus-visible { background: var(--fill-hover); }
@@ -1249,6 +1281,8 @@ body.lens-on .sheet.glass::before, body.lens-on .menu.glass::before {
 #ambient .lyrics.al-center:not(.chat) .line { margin-inline: auto; }
 #ambient .lyrics.al-right:not(.chat) .line { margin-left: auto; }
 #ambient .lyrics.chat { --chat: calc(var(--lyric-size) * .8); gap: 11px; }
+/* Beside the cover the newest message stands level with the cover's lower edge, not at the bottom of the screen. */
+#ambient:is([data-cover="left"], [data-cover="right"]):not([data-layout="cards"]) .lyrics.chat { padding-bottom: clamp(16px, (100cqh - var(--cover) + var(--rest)) / 2, 26cqh); }
 #ambient .lyrics :is(.lyr-note, .lyr-empty, .lyr-none) { font-size: 17px; color: rgba(255, 255, 255, .78); }
 #ambient.no-lyrics .lyrics, #ambient.solo .amb-right { display: none; }
 #ambient.solo .amb-stage { grid-template-columns: minmax(0, 1fr); }
@@ -1742,9 +1776,7 @@ button.surface:hover, .streak-card:hover { background: var(--surface-hover); }
 .dl-ring .on { stroke: var(--accent-text); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dasharray .25s linear; }
 .dl-ring rect { fill: currentColor; }
 .dl-all .dl-ring { width: 22px; height: 22px; }
-.trow.offline .no:after { content: ""; position: absolute; right: -4px; bottom: -2px; width: 7px; height: 7px; border-radius: 50%;
-  background: var(--text); opacity: .75; }
-.trow.offline .no { position: relative; }
+.trow:not(.offline) .on-pc { display: none; }
 
 .taste-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; height: 108px; margin-bottom: 12px; }
 .taste { position: relative; height: 74px; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; padding: 14px 16px; border-radius: 20px; corner-shape: var(--corner); text-align: left; background: var(--surface);

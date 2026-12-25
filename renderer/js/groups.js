@@ -14,16 +14,23 @@ const api = window.api;
 // ---- Sources ---------------------------------------------------------------------------------
 const uniqueById = list => { const seen = new Set(); return list.filter(t => t?.id && !seen.has(t.id) && seen.add(t.id)); };
 const SOURCES = {
-  all: { title: say('Semua lagu'), list: () => uniqueById([...state.localTracks, ...state.liked, ...state.playlists.flatMap(p => p.tracks)]) },
+  all: { title: say('Semua lagu'), list: () => {
+    const saved = [...state.liked, ...state.playlists.flatMap(p => p.tracks)], byId = new Map(saved.map(t => [t.id, t]));
+    return uniqueById([...state.localTracks.map(t => byId.get(t.id) ?? t), ...saved]);
+  } },
   local: { title: say('Musik di PC'), list: () => state.localTracks },
   liked: { title: say('Lagu yang disukai'), list: () => state.liked },
   history: { title: say('Riwayat'), list: () => state.history },
 };
 
-/** The source's songs; a PC song saved elsewhere (liked, playlist) gets its full tags from the scan. */
+/** The source's songs; one saved elsewhere (liked, playlist) gets the tags of its file from the scan. */
 export function songsOf(source) {
   const byId = new Map(state.localTracks.map(t => [t.id, t]));
-  return SOURCES[source].list().map(t => (t.kind === 'local' && byId.get(t.id)) || t);
+  return SOURCES[source].list().map(t => {
+    const full = byId.get(t.id);
+    // A downloaded song is still the one from YouTube, with its pages there.
+    return !full || full === t ? t : t.kind === 'local' ? full : { ...full, ...t, album: t.album || full.album, albumId: t.albumId || full.albumId, artistId: t.artistId || full.artistId };
+  });
 }
 
 // ---- Grouping --------------------------------------------------------------------------------
@@ -51,7 +58,7 @@ const KINDS = {
   year: { label: say('Tahun##many'), none: say('Tanpa tahun'), count: n => say`${n} tahun`, localOnly: true,
     keys: t => (t.year ? [[String(t.year), String(t.year)]] : []) },
   folder: { label: say('Folder##many'), none: say('Tanpa folder'), count: n => say`${n} folder`, localOnly: true,
-    keys: t => (t.kind === 'local' && t.path ? [[norm(dirOf(t.path)), baseOf(dirOf(t.path))]] : []) },
+    keys: t => (t.path ? [[norm(dirOf(t.path)), baseOf(dirOf(t.path))]] : []) },
 };
 
 // Order inside a group: album songs by disc and track number; other groups by artist, then album.
@@ -83,6 +90,12 @@ function groupSongs(songs, kind) {
 }
 
 const matches = (t, q) => [t.title, t.artist, t.album, ...(t.genre ?? [])].some(s => (s || '').toLowerCase().includes(q));
+
+/** The library's page for a song's (first) artist or its album, if it has one. */
+export function libraryGroup(t, kind) {
+  const { keys } = KINDS[kind], [first] = keys(t);
+  return first && songsOf('all').some(s => keys(s).some(([k]) => k === first[0])) ? { source: 'all', kind, key: first[0], name: first[1] } : null;
+}
 
 // ---- PC music scan -----------------------------------------------------------------------------
 /** Liked songs, playlists and the rest keep a copy of a song: a scan can give its cover another file. */
@@ -144,7 +157,7 @@ const view = {}; // per source: { kind, sort, q }
 function groupedSongs(source) {
   const v = view[source] ??= { kind: 'song', sort: '', q: '' };
   const songs = songsOf(source);
-  const hasLocal = songs.some(t => t.kind === 'local');
+  const hasLocal = songs.some(t => t.path);
   const kinds = [['song', say('Lagu')], ...Object.entries(KINDS).filter(([, k]) => !k.localOnly || hasLocal).map(([key, k]) => [key, k.label])];
   if (!kinds.some(([k]) => k === v.kind)) v.kind = 'song';
 

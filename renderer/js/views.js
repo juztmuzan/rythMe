@@ -1,6 +1,6 @@
 // Page navigation, the pieces pages share, and the collection (album / playlist / podcast) and artist pages.
 import { state, save, emit, on, isLiked, toggleLike, newPlaylist, addToPlaylist, slim } from './state.js';
-import { player, playList, playNext, addToQueue, startRadio, toggle, shuffled, unmatched } from './player.js';
+import { player, playList, playNext, addToQueue, startRadio, toggle, shuffled, unmatched, onDisk } from './player.js';
 import { el, $, icon, iconBtn, fmt, menu, sheet, toast, cover, playIcon, setPlayIcon, large } from './ui.js';
 import { jumpToReff, hasReff } from './lyrics.js';
 import { leavePage, enterPage, moves } from './motion.js';
@@ -95,8 +95,9 @@ export function openItem(item) {
 
 export function trackMenu(anchor, t, ctx = {}) {
   const pl = ctx.playlistId ? state.playlists.find(p => p.id === ctx.playlistId) : null;
+  const now = player.current()?.id === t.id, song = run => () => import('./song.js').then(run);
   menu(anchor, [
-    player.current()?.id === t.id && hasReff() ? { icon: 'wave', label: say('Ke Reff'), run: () => jumpToReff() } : null,
+    now && hasReff() ? { icon: 'wave', label: say('Ke Reff'), run: () => jumpToReff() } : null,
     [
       { icon: 'next', label: say('Putar berikutnya'), run: () => playNext(t) },
       { icon: 'queue', label: say('Tambah ke antrean'), run: () => addToQueue(t) },
@@ -104,28 +105,28 @@ export function trackMenu(anchor, t, ctx = {}) {
     ],
     { icon: 'heart', label: isLiked(t.id) ? say('Hapus dari Disukai') : say('Suka'), run: () => toggleLike(t) },
     canDownload(t) ? downloadItem(t) : null,
+    '-',
+    { icon: 'info', label: say('Lihat info'), run: song(m => m.openInfo(t)) },
+    t.thumb ? { icon: 'image', label: say('Lihat sampul'), run: song(m => m.openCover(t)) } : null,
     { icon: 'gauge', label: say('Lihat kualitas audio'), run: () => import('./quality.js').then(m => m.openQuality(t)) },
     { icon: 'volume', label: say('Keluaran'), run: () => import('./quality.js').then(m => m.openOutput()) },
-    player.current()?.id === t.id ? { icon: 'image', label: say('Buat poster'), run: () => import('./poster.js').then(m => m.openPoster()) } : null,
+    now ? { icon: 'palette', label: say('Buat poster'), run: () => import('./poster.js').then(m => m.openPoster()) } : null,
     t.kind !== 'local' && !unmatched(t) ? { icon: 'radio', label: say('Mulai radio'), run: () => startRadio(t) } : null,
+    '-',
+    t.album || t.albumId ? { icon: 'disc', label: say('Ke album'), run: song(m => m.openPageOf(t, 'album')) } : null,
+    t.artist && t.artist !== say('Tidak diketahui') ? { icon: 'artist', label: say('Ke artis'), run: song(m => m.openPageOf(t, 'artist')) } : null,
+    '-',
     t.kind !== 'local' ? { icon: 'link', label: say('Salin tautan'), run: () => {
       navigator.clipboard.writeText(t.kind === 'spotify' ? `https://open.spotify.com/track/${t.id.slice(3)}` : `https://music.youtube.com/watch?v=${t.id}`);
       toast(say('Tautan disalin.'));
     } } : null,
-    pl ? '-' : null,
-    pl ? { icon: 'trash', label: say('Hapus dari playlist ini'), run: () => { pl.tracks = pl.tracks.filter(x => x.id !== t.id); save('playlists'); emit('playlists'); rerender(); } } : null,
-  ], close => songHead(t, close));
+    pl ? { icon: 'minus-circle', label: say('Hapus dari playlist ini'), run: () => { pl.tracks = pl.tracks.filter(x => x.id !== t.id); save('playlists'); emit('playlists'); rerender(); } } : null,
+  ], songHead(t));
 }
 
-/** The song at the top of its menu; its artist and album lead to their pages. */
-function songHead(t, close) {
-  const line = (text, label, run) => (run
-    ? el('button.menu-link', { attrs: { role: 'menuitem', 'aria-label': `${label}: ${text}` }, on: { click: () => { close(); run(); } } }, el('span', { textContent: text }), icon('chevron-right', { size: 13 }))
-    : text ? el('span.menu-link', {}, el('span', { textContent: text })) : null);
-  return el('div.menu-head', {}, cover(t.thumb), el('div.menu-song', {}, el('strong', { textContent: t.title }),
-    line(t.artist, say('Buka artis'), t.artistId && (() => go('artist', { item: { type: 'artist', id: t.artistId, title: t.artist } }))),
-    line(t.album, say('Buka album'), t.albumId && (() => go('collection', { item: { type: 'album', id: t.albumId, title: t.album } })))));
-}
+/** The song at the top of its menu. */
+const songHead = t => el('div.menu-head', {}, cover(t.thumb), el('div.menu-song', {}, el('strong', { textContent: t.title }),
+  ...[t.artist, t.album].filter(Boolean).map(text => el('span', { textContent: text }))));
 
 export function addToPlaylistSheet(tracks) {
   const list = el('div.list');
@@ -153,7 +154,7 @@ export function prompt2(title, value = '') {
 export function trackRow(t, i, list, ctx = {}) {
   const liked = isLiked(t.id);
   const main = el('div.main', { on: { click: () => playList(list, i, ctx.source ?? '') } },
-    el('div.tt', {}, t.title, t.kind === 'video' ? el('span.badge', { textContent: 'VIDEO' }) : null, t.kind === 'local' ? el('span.badge', { textContent: 'PC' }) : null, t.kind === 'episode' ? el('span.badge', { textContent: 'EPISODE' }) : null),
+    el('div.tt', {}, t.title, t.kind === 'video' ? el('span.badge', { textContent: 'VIDEO' }) : null, el('span.badge.on-pc', { textContent: 'PC' }), t.kind === 'episode' ? el('span.badge', { textContent: 'EPISODE' }) : null),
     el('div.ta', { textContent: [t.artist, t.album].filter(Boolean).join(' · ') }));
   const row = el('div.trow', { dataset: { id: t.id }, on: { dblclick: () => playList(list, i, ctx.source ?? ''), contextmenu: e => { e.preventDefault(); trackMenu(e.currentTarget, t, ctx); } } },
     el('span.no', {}, el('span', { textContent: String(i + 1) }), el('i.eqb', {}, el('b'), el('b'), el('b'))),
@@ -163,7 +164,7 @@ export function trackRow(t, i, list, ctx = {}) {
     iconBtn('heart', liked ? say('Hapus dari Disukai') : say('Suka'), () => toggleLike(t), { cls: 'row-like' + (liked ? ' liked' : ''), fill: liked }),
     iconBtn('more', say('Pilihan lain'), e => trackMenu(e.currentTarget, t, ctx)));
   if (player.current()?.id === t.id) row.classList.add('playing');
-  if (state.downloads?.has(t.id)) row.classList.add('offline');
+  row.classList.toggle('offline', onDisk(t)); // shows PC
   return row;
 }
 on('track', t => document.querySelectorAll('.trow').forEach(r => r.classList.toggle('playing', r.dataset.id === t.id)));

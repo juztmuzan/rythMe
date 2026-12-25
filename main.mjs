@@ -15,7 +15,8 @@ import * as Local from './lib/local.mjs';
 import * as Remote from './lib/remote.mjs';
 import { createDownloads } from './lib/downloads.mjs';
 import * as Ytdlp from './lib/ytdlp.mjs';
-import { tagFile } from './lib/song-tags.mjs';
+import { findTags, tagFile } from './lib/song-tags.mjs';
+import * as SongFile from './lib/song-file.mjs';
 import { createStore } from './lib/store.mjs';
 import { createImageCache } from './lib/image-cache.mjs';
 import { smallCover, tidyCovers, SMALL } from './lib/covers.mjs';
@@ -399,10 +400,23 @@ handle('local:pickFolder', async () => {
 });
 handle('local:scan', async folders => {
   const asked = (Array.isArray(folders) ? folders : []).map(f => str(f, 1000)), known = store.get('localTracks') ?? [];
-  const tracks = await Local.scan(asked, coverDir(), n => mainWin?.webContents.send('local:progress', n), known);
+  const tracks = await Local.scan(asked, coverDir(), n => mainWin?.webContents.send('local:progress', n), known,
+    new Map((store.get('downloads') ?? []).map(d => [Local.idFor(d.path), d])));
   await store.set('localTracks', tracks);
   return tracks;
 });
+
+// ---- IPC: a song's file (on this PC, or downloaded) -------------------------
+// The page only names the song; which file that is, is known here.
+const songFile = id => Local.fileOf(str(id, 100));
+handle('song:info', id => SongFile.info(songFile(id), Local));
+/** What the catalogue and the label tell about a song that isn't on this PC, or whose file doesn't say. */
+handle('song:lookup', async t => {
+  const song = dlTrack(t);
+  const description = /^[\w-]{11}$/.test(song.id) ? await YT.description(song.id).catch(() => '') : '';
+  return (await findTags(song, { description })).tags;
+});
+handle('song:show', async id => { const file = songFile(id); await SongFile.check(file); shell.showItemInFolder(file); });
 
 // ---- Language ----------------------------------------------------------------
 /** What the installer's language chooser wrote next to the app. The time tells one install from the next. */
@@ -475,7 +489,7 @@ let downloads;
 // Cleaned-up track the download service may be told to store. Only song/video/episode
 // are accepted (lib/downloads.mjs rejects everything else).
 const dlTrack = t => ({
-  ...trackArg(t),
+  ...trackArg(t), artistId: str(t?.artistId, 100), albumId: str(t?.albumId, 100),
   kind: ['song', 'video', 'episode'].includes(t?.kind) ? t.kind : 'song',
   thumb: /^https?:\/\//.test(t?.thumb ?? '') || String(t?.thumb ?? '').startsWith('/') ? str(t.thumb, 500) : '',
 });

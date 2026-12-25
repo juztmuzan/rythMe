@@ -2,13 +2,13 @@
 // (inspect.js). Plus an output-device picker.
 import { state, setSetting } from './state.js';
 import { el, icon, sheet, toast } from './ui.js';
-import { player, applyOutput, findSpotifySong, heardId, unmatched } from './player.js';
+import { player, applyOutput, findSpotifySong, heardId, onDisk, unmatched } from './player.js';
 import { inspectView, listenView } from './inspect.js';
 import { say, point } from './i18n.js';
 
 const api = window.api;
 
-const kHz = hz => { const v = hz / 1000; return (Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', point)) + ' kHz'; };
+export const kHz = hz => { const v = hz / 1000; return (Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', point)) + ' kHz'; };
 const kbps = bps => Math.round(bps / 1000) + ' kbps';
 const channelsLabel = n => ({ 1: 'Mono', 2: 'Stereo', 6: '5.1', 8: '7.1' })[n] ?? say`${n} kanal`;
 
@@ -17,7 +17,7 @@ const CODECS = [[/e-?ac-?3/, 'Dolby Digital Plus (E-AC-3)'], [/\bac-?3/, 'Dolby 
   [/alac/, 'ALAC'], [/dsd|dsf|dsdiff/, 'DSD'], [/monkey|\bape/, "Monkey's Audio"], [/wavpack/, 'WavPack'], [/musepack|mpc/, 'Musepack'],
   [/windows media|wma/, 'WMA'], [/\btta/, 'True Audio'], [/\btak/, 'TAK'], [/speex/, 'Speex'], [/amr/, 'AMR'], [/atrac/, 'ATRAC'], [/layer 2|mp2/, 'MP2']];
 
-function codecName(a) {
+export function codecName(a) {
   const c = (a.codec || '').toLowerCase(), ct = (a.container || '').toLowerCase();
   const known = CODECS.find(([re]) => re.test(c) || (!c && re.test(ct)));
   if (known) return known[1];
@@ -31,7 +31,7 @@ function codecName(a) {
 }
 
 // YouTube reports a MIME like 'audio/webm; codecs="opus"' — name the codec from it.
-function ytCodec(mime) {
+export function ytCodec(mime) {
   const m = (mime || '').toLowerCase();
   if (m.includes('opus')) return 'Opus';
   if (m.includes('mp4a') || m.includes('aac')) return 'AAC';
@@ -77,15 +77,15 @@ export async function openOutput() {
 export function openQuality(t = player.current()) {
   if (!t) { toast(say('Belum ada lagu yang diputar.')); return; }
   const body = el('div.quality-sheet'), closing = new AbortController();
-  sheet(say('Kualitas lagu ini'), body, { cls: 'sheet-quality', onClose: () => { closing.abort(); if (t.kind === 'local') api.sound.stopInspect(); } });
+  sheet(say('Kualitas lagu ini'), body, { cls: 'sheet-quality', onClose: () => { closing.abort(); if (onDisk(t)) api.sound.stopInspect(); } });
   fill(body, t, closing.signal);
 }
 
 async function fill(body, t, closed) {
-  const a = t.audio;
+  const a = t.audio ?? state.localTracks.find(x => x.id === t.id)?.audio;
   const srcName = t.kind === 'spotify' ? 'Spotify → YouTube Music' : 'YouTube Music';
   let kids;
-  if (t.kind === 'local') {
+  if (onDisk(t)) {
     kids = [inspectView(t, a ? [
       row(say('Format berkas'), codecName(a)),
       a.sampleRate && row(say('Sampel per detik'), kHz(a.sampleRate)),

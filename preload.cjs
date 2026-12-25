@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('api', {
     onProgress: listen('import:progress'),
   },
   local: { pickFolder: invoke('local:pickFolder'), scan: invoke('local:scan'), onProgress: listen('local:progress') },
+  song: { info: invoke('song:info'), lookup: invoke('song:lookup'), show: invoke('song:show') },
   store: { get: invoke('store:get'), set: invoke('store:set') },
   backup: { export: invoke('backup:export'), import: invoke('backup:import') },
   file: { save: invoke('file:save'), show: invoke('file:show') },

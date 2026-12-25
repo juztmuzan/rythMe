@@ -6,6 +6,7 @@ import { registerPage, head, section, go, trackList, rerender, route } from './v
 import { confirmRemove, howFar } from './download-ui.js';
 import { rescanLocal } from './groups.js';
 import { songsIn } from './folders.js';
+import { joinTwins } from './twins.js';
 import { group, rowEl } from './rows.js';
 import { say } from './i18n.js';
 
@@ -27,7 +28,7 @@ function progressRow(i) {
 
 registerPage('downloads', () => {
   const { items, done, dir } = state.downloadsLive;
-  const songs = done.map(d => ({ type: 'track', kind: 'song', id: d.id, title: d.title, artist: d.artist, album: d.album, thumb: d.thumb, duration: d.duration }));
+  const songs = done.map(d => ({ type: 'track', kind: 'song', id: d.id, title: d.title, artist: d.artist, artistId: d.artistId, album: d.album, albumId: d.albumId, thumb: d.thumb, duration: d.duration }));
   return [
     head(say('Unduhan'),
       songs.length ? iconBtn('trash', say('Hapus semua unduhan'), () => confirmRemove(say('Hapus semua unduhan?'), say('Semua lagu offline akan dihapus dari PC ini. Kamu bisa mengunduhnya lagi nanti.'), songs.map(t => t.id)), { cls: 'round' }) : null,
@@ -75,6 +76,7 @@ function apply(snap) {
   const prev = state.downloadsLive;
   state.downloadsLive = snap;
   state.downloads = new Map(snap.done.map(d => [d.id, d]));
+  if (joinTwins(state, snap.done).map(key => save(key)).length) emit('playlists');
   emit('downloads');
   keepInLibrary(snap, prev);
 }
@@ -98,8 +100,8 @@ on('downloading', i => {
   row.querySelector('.dl-bar i').style.width = wide(i);
 });
 on('downloads', () => {
-  // A downloaded row looks like any other, but keeps a small dot.
-  for (const r of document.querySelectorAll('.trow')) r.classList.toggle('offline', state.downloads.has(r.dataset.id));
+  // A song says PC as long as its file is here.
+  for (const r of document.querySelectorAll('.trow')) r.classList.toggle('offline', r.dataset.id.startsWith('local:') || state.downloads.has(r.dataset.id));
   document.querySelector('.offline-card')?.replaceWith(offlineCard());
   if (route()?.name === 'downloads') rerender();
 });

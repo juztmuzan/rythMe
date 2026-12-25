@@ -23,7 +23,7 @@ How to do things in rythMe. For a complete list of what it can do, see [Features
 - **On the left:** Home, Search, Library and You. **Settings** opens from the gear on the You page. The search box at the top of Settings finds a setting by name.
 - **On the right:** the song panel, with the tabs **Cover**, **Lyrics** and **Queue**.
 - **Below:** the player bar. The coloured round button opens the **Control panel** (sound, sleep timer, video mode); the one with the arrows opens **Ambient mode**.
-- **On any song:** the ⋯ button or a right-click opens its menu, to queue it, add it to a playlist or start a radio.
+- **On any song:** the ⋯ button or a right-click opens its menu, to queue it, add it to a playlist, start a radio, see its details and cover, or go to its album or artist.
 
 The keyboard shortcuts are in [Features](FEATURES.md#keys).
 

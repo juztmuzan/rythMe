@@ -23,7 +23,7 @@ Cara melakukan sesuatu di rythMe. Daftar lengkap kemampuannya ada di [Fitur](FEA
 - **Di kiri:** Beranda, Cari, Pustaka, dan Kamu. **Pengaturan** dibuka dari ikon gerigi di halaman Kamu. Kotak cari di atas Pengaturan menemukan setelan dari namanya.
 - **Di kanan:** panel lagu, dengan tab **Sampul**, **Lirik**, dan **Antrean**.
 - **Di bawah:** bilah pemutar. Tombol bulat berwarna membuka **Panel kontrol** (suara, timer tidur, mode video); tombol bergambar panah membuka **Mode ambient**.
-- **Di lagu mana pun:** tombol ⋯ atau klik kanan membuka menunya, untuk memasukkannya ke antrean, ke playlist, atau memulai radio.
+- **Di lagu mana pun:** tombol ⋯ atau klik kanan membuka menunya, untuk memasukkannya ke antrean, ke playlist, memulai radio, melihat info dan sampulnya, atau membuka album atau artisnya.
 
 Pintasan keyboard ada di [Fitur](FEATURES.id.md#tombol).
 

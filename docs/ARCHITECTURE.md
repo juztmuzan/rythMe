@@ -78,6 +78,7 @@ flowchart LR
 | `image-cache.mjs` | covers kept in memory, up to a fixed size |
 | `local.mjs`, `decode.mjs`, `facts.mjs` | scanning files, decoding with ffmpeg, loudness and silence of a song |
 | `song-tags.mjs` | data and cover of a downloaded song, from Deezer or else YouTube, written into the file |
+| `song-file.mjs` | a song's file: where it is, and its details |
 | `importers.mjs`, `autoeq.mjs` | playlist import, headphone corrections |
 | `watch.mjs`, `watch.ps1` | whether another app makes sound or fills the screen |
 | `remote.mjs` | phone remote; every request needs the token from the QR code |
@@ -97,6 +98,8 @@ flowchart LR
 | `ambient.js`, `backdrop.js` | ambient mode and its layouts, and the WebGL background made of the cover |
 | `home.js`, `search.js`, `library.js`, `groups.js`, `profile.js`, `settings.js`, `playback.js`, `spotify.js`, `ytmusic.js` | pages |
 | `folders.js`, `imports.js`, `routine-text.js`, `quality.js` | music folders, playlist import, routines from a sentence, facts about a song's sound |
+| `twins.js` | makes a downloaded song and its file one song in the library |
+| `song.js` | what a song's menu opens: details, cover, its album and artist |
 | `statistik.js`, `recap.js`, `streak.js` | statistics, look back, streak |
 | `studio.js` | shared by both share editors: window, fonts, colours, saving images and video |
 | `share.js`, `lyriccard.js` | lyric card editor, and the card's drawing |

@@ -12,13 +12,14 @@ Semua yang bisa dilakukan rythMe. Nama yang *miring* adalah sebutannya di menu b
 - **YouTube Music.** Cari lagu, video, album, artis, playlist, dan podcast. Pemutarannya memakai pemutar sematan milik YouTube sendiri.
 - **Akun YouTube Music.** Menampilkan playlist dan lagu yang kamu sukai. Masuknya lewat Chrome atau Edge milikmu.
 - **Akun Spotify.** Menampilkan playlist, album tersimpan, dan lagu yang disukai. Lagunya diputar dari YouTube Music.
+- **Menu lagu** (⋯ atau klik kanan) juga berisi *Lihat info*, *Lihat sampul*, *Ke album*, dan *Ke artis*. *Hapus unduhan* hanya menghapus file di PC: lagunya tetap ada di Disukai dan playlist.
 - ***Impor playlist*** dari tautan Spotify dan Apple Music, serta berkas CSV dan M3U.
 
 ## Lirik
 
 - Sumber: LRCLIB, BetterLyrics, Zarz-LRC, LyricsPlus, BiniLyrics, lrc.red, KuGou, Unison, Paxsenix, dan YouTube Music. Masing-masing bisa dimatikan. Lirik yang tersimpan di dalam file juga dipakai.
 - Empat gaya: daftar (*Baris*), *Dinamis* (beberapa kata sekaligus dalam ukuran berbeda), *Mesin tik* (huruf demi huruf mengikuti penyanyi), dan *Chat*. Lima jenis huruf, dua ketebalan, cahaya lembut yang bisa dinyalakan, dan baris yang sudah lewat meninggalkan jejak atau menghilang.
-- Penyorotan per kata atau per baris. Di *Chat*, gelembung muncul saat dinyanyikan, titik mengetik menandai yang berikutnya, dan penyanyi kedua serta suara latar ada di sisi seberang.
+- Penyorotan per kata atau per baris. Di *Chat*, gelembung muncul saat dinyanyikan, yang terbaru punya buntut, titik mengetik menandai yang berikutnya, dan penyanyi kedua serta suara latar ada di sisi seberang.
 - Terjemahan, dan huruf Latin untuk aksara Jepang, Mandarin, dan lainnya.
 - *Tulis lirik*, *Sinkronkan lirik* dengan mengetuk mengikuti lagu, dan geseran waktu untuk tiap lagu.
 - *Bagikan lirik*: baris pilihan sebagai gambar atau video yang kata-katanya menyala bersama lagu; tampilan, latar, huruf, warna, dan bentuknya bisa dipilih.

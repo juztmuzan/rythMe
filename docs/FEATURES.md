@@ -12,13 +12,14 @@ Everything rythMe can do. Names in *italics* are what the English interface call
 - **YouTube Music.** Search songs, videos, albums, artists, playlists and podcasts. Playback uses YouTube's own embedded player.
 - **YouTube Music account.** Shows your playlists and liked songs. Sign-in opens your own Chrome or Edge.
 - **Spotify account.** Shows playlists, saved albums and liked songs. The songs themselves play from YouTube Music.
+- **The menu of a song** (⋯ or a right-click) also has *Song details*, *View cover*, *Go to album* and *Go to artist*. *Remove download* only deletes the file on the PC: the song stays in likes and playlists.
 - ***Import playlists*** from Spotify and Apple Music links, CSV and M3U files.
 
 ## Lyrics
 
 - Sources: LRCLIB, BetterLyrics, Zarz-LRC, LyricsPlus, BiniLyrics, lrc.red, KuGou, Unison, Paxsenix and YouTube Music. Any of them can be muted. Lyrics stored inside the file work too.
 - Four styles: a list (*Lines*), *Dynamic* (a few words at a time in different sizes), *Typewriter* (letter by letter with the singer) and *Chat*. Five typefaces, two weights, an optional soft glow, and sung lines leave a trail or disappear.
-- Highlighting per word or per line. In *Chat*, bubbles arrive as they are sung, typing dots announce the next one, and the second singer and backing vocals sit on the other side.
+- Highlighting per word or per line. In *Chat*, bubbles arrive as they are sung, the newest one has a tail, typing dots announce the next one, and the second singer and backing vocals sit on the other side.
 - Translation, and Latin letters for Japanese, Chinese and other scripts.
 - *Write lyrics*, *Sync lyrics* by tapping along, and a timing offset for each song.
 - *Share lyrics*: chosen lines as an image or a video whose words light up with the song; looks, backgrounds, fonts, colours and shapes to choose.

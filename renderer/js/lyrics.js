@@ -462,10 +462,11 @@ function syncChat(t) {
   if (n !== chat.n || typing !== chat.typing || back) {
     const arrives = n === chat.n + 1 && chat.n >= 0 && !browsing && !back, old = breakEl?.isConnected && chat.typing === n - 1 ? { w: breakEl.offsetWidth, h: breakEl.offsetHeight } : null;
     const apply = () => {
-      items.forEach((it, k) => it.el.classList.toggle('unsung', k >= n));
+      // The newest bubble alone has a tail: the one being typed, or else the last message.
+      items.forEach((it, k) => { it.el.classList.toggle('unsung', k >= n); it.el.classList.toggle('tail', k === n - 1 && typing == null); });
       if (typing == null) breakEl?.remove();
       else {
-        breakEl = el('div.lyric-break' + (next.el.classList.contains('right') ? '.right' : '') + (next.el.classList.contains('other') ? '.other' : ''), { attrs: { 'aria-hidden': 'true' } }, el('i'), el('i'), el('i'));
+        breakEl = el('div.lyric-break.tail' + (next.el.classList.contains('right') ? '.right' : '') + (next.el.classList.contains('other') ? '.other' : ''), { attrs: { 'aria-hidden': 'true' } }, el('i'), el('i'), el('i'));
         root.querySelectorAll('.lyric-break').forEach(b => b.remove());
         next.el.before(breakEl);
       }
@@ -475,8 +476,8 @@ function syncChat(t) {
     else if (chat.n < 0 || Math.abs(n - chat.n) > 1) { apply(); root.scrollTop = root.scrollHeight; }
     else glide(apply);
     if (arrives && moves()) {
-      const m = items[n - 1].el, from = old ? { top: `${Math.max(0, m.offsetHeight - old.h)}px`, [m.classList.contains('right') ? 'left' : 'right']: `${Math.max(0, m.offsetWidth - old.w)}px` } : { opacity: 0, transform: 'scale(.92)' };
-      for (const pseudoElement of ['::before', '::after']) m.animate([from, old ? { top: 0, left: 0, right: 0 } : { opacity: 1, transform: 'none' }], { ...GLIDE, pseudoElement }); // the typing bubble grows into the message
+      const m = items[n - 1].el, side = m.classList.contains('right') ? 'left' : 'right', from = old ? { top: `${Math.max(0, m.offsetHeight - old.h)}px`, [side]: `${Math.max(0, m.offsetWidth - old.w)}px` } : { opacity: 0, transform: 'scale(.92)' };
+      for (const pseudoElement of ['::before', '::after']) m.animate([from, old ? { top: 0, [side]: 0 } : { opacity: 1, transform: 'none' }], { ...GLIDE, pseudoElement }); // the typing bubble grows into the message
       for (const c of m.children) c.animate([{ opacity: 0 }, { opacity: 0, offset: old ? 0.25 : 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
     }
     chat.n = n; chat.typing = typing;

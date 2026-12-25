@@ -46,6 +46,7 @@ const P = {
   text: 'M2.5 18 7.5 6l5 12M4.2 14h6.6M21 11.2V18M21 14.6a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0z',
   lyrics: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
   queue: 'M4 6h12M4 12h12M4 18h8M18 15v6l4-3z',
+  save: 'M12 3v12M7 10l5 5 5-5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6',
   share: 'M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',
   sliders: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4',
@@ -186,9 +187,13 @@ export function toast(msg, { ms = 3200, action } = {}) {
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
 }
 
+/** After a file was saved: says so and offers to show it. Nothing when the user closed the window that asks where. */
+export const savedToast = (path, msg) => path && toast(msg, { action: { label: say('Tampilkan'), run: () => window.api.file.show(path) } });
+
 // ---- Sheets (modal panels) --------------------------------------------------
 let sheetStack = [];
-export function sheet(title, body, { wide = false, onClose, cls = '', mayClose } = {}) {
+/** `bare`: the body alone, without the glass panel and its title. */
+export function sheet(title, body, { wide = false, onClose, cls = '', mayClose, bare = false } = {}) {
   const close = force => {
     if (force !== true && mayClose && !mayClose(() => close(true))) return; // asks first
     overlay.classList.add('out');
@@ -197,7 +202,8 @@ export function sheet(title, body, { wide = false, onClose, cls = '', mayClose }
     sheetStack = sheetStack.filter(s => s !== close);
     onClose?.();
   };
-  const panel = el('div.sheet.glass' + (wide ? '.wide' : '') + (cls ? '.' + cls : ''), { attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': title } },
+  const attrs = { role: 'dialog', 'aria-modal': 'true', 'aria-label': title };
+  const panel = bare ? el('div.' + cls, { attrs }, body) : el('div.sheet.glass' + (wide ? '.wide' : '') + (cls ? '.' + cls : ''), { attrs },
     el('header.sheet-head', {}, el('h2', { textContent: title }), iconBtn('x', say('Tutup'), close)),
     el('div.sheet-body', {}, body));
   const overlay = el('div.overlay', { on: { mousedown: e => { if (e.target === overlay) close(); } } }, panel);
@@ -211,9 +217,16 @@ export function sheet(title, body, { wide = false, onClose, cls = '', mayClose }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetStack.length) { e.stopPropagation(); sheetStack.at(-1)(); } }, true);
 
 // ---- Popup menu -----------------------------------------------------------------
-/** An item that is a node is shown as it is, and does not close the menu. */
+// The button whose press has just closed its menu: the click that ends the same press must not open it again.
+let pressed = null;
+for (const e of ['mousedown', 'keydown']) document.addEventListener(e, () => { pressed = null; }, true);
+
+/** Opens from a button and closes with a click outside, Escape, or the button again.
+ *  An item that is a node is shown as it is, and does not close the menu; '-' is a line, `head` a node above it all. */
 export function menu(anchor, items, head) {
-  document.querySelector('body > .menu')?.remove();
+  if (pressed === anchor) return;
+  const open = document.querySelector('body > .menu:not([inert])');
+  if (open) { open.shut(); if (open.anchor === anchor) return; }
   const close = () => {
     document.removeEventListener('mousedown', off, true);
     document.removeEventListener('keydown', esc, true);
@@ -221,11 +234,13 @@ export function menu(anchor, items, head) {
     m.inert = true;
     m.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.9' }], { duration: 130, easing: 'ease-in', fill: 'forwards' }).finished.then(() => m.remove());
   };
-  const off = e => { if (!m.contains(e.target)) close(); };
+  const off = e => { if (m.contains(e.target)) return; close(); if (anchor.contains(e.target)) pressed = anchor; };
   const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   // The label leads and its icon closes the row; a nested list is a row of small tiles.
   const entry = it => el('button.menu-item', { attrs: { role: 'menuitem' }, on: { click: () => { close(); it.run(); } } }, el('span', { textContent: it.label }), it.icon ? icon(it.icon, { size: 18 }) : null);
-  const m = el('div.menu.glass', { attrs: { role: 'menu' } }, head?.(close), items.filter(Boolean).map(it => it === '-' ? el('hr') : it instanceof Node ? it : Array.isArray(it) ? el('div.menu-quick', {}, it.map(entry)) : entry(it)));
+  const m = el('div.menu.glass', { attrs: { role: 'menu' } }, head, items.filter(Boolean).filter((it, i, all) => it !== '-' || (i && all[i + 1] && all[i + 1] !== '-')).map(it => it === '-' ? el('hr') : it instanceof Node ? it : Array.isArray(it) ? el('div.menu-quick', {}, it.map(entry)) : entry(it)));
+  m.anchor = anchor;
+  m.shut = close;
   document.body.append(m);
   growFrom(m, anchor);
   setTimeout(() => document.addEventListener('mousedown', off, true));
@@ -237,11 +252,16 @@ export function menu(anchor, items, head) {
 function growFrom(m, anchor, edge = anchor) {
   const r = anchor.getBoundingClientRect(), e = edge.getBoundingClientRect();
   const mw = m.offsetWidth, mh = m.offsetHeight;
-  m.style.left = clamp(r.right - mw, 8, innerWidth - mw - 8) + 'px';
+  let left = clamp(r.right - mw, 8, innerWidth - mw - 8);
   const up = e.bottom + mh + 8 > innerHeight;
   if (up && edge !== anchor) m.style.bottom = innerHeight - e.top + 6 + 'px'; // stays clear of the edge when it grows
-  else m.style.top = Math.max(8, up ? e.top - mh - 6 : e.bottom + 6) + 'px';
-  m.style.transformOrigin = `${clamp(r.left + r.width / 2 - m.offsetLeft, 0, mw)}px ${up ? '100%' : '0'}`;
+  else if (up && e.top - mh - 6 < 8) { // too tall for above and below: next to the button, which has to stay free
+    if (r.left - mw - 6 >= 8) left = r.left - mw - 6;
+    else if (r.right + mw + 6 <= innerWidth - 8) left = r.right + 6;
+    m.style.top = clamp(r.top + r.height / 2 - mh / 2, 8, Math.max(8, innerHeight - mh - 8)) + 'px';
+  } else m.style.top = (up ? e.top - mh - 6 : e.bottom + 6) + 'px';
+  m.style.left = left + 'px';
+  m.style.transformOrigin = `${clamp(r.left + r.width / 2 - left, 0, mw)}px ${clamp(r.top + r.height / 2 - m.offsetTop, 0, mh)}px`;
   if (moves()) {
     m.animate([{ opacity: 0, scale: '.72' }, { opacity: 1, offset: .3 }, { opacity: 1, scale: '1' }], { duration: 420, easing: SPRING });
     [...m.children].forEach((it, i) => it.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 30 + i * 18, easing: GLIDE, fill: 'backwards' }));
@@ -401,6 +421,9 @@ export function artColors(url) {
 
 /** A larger picture of an album cover, where the source has one. */
 export const bigger = url => (url ?? '').replace(/=w\d+-h\d+/, '=w1200-h1200');
+/** The picture as its owner uploaded it, where that can be asked for. */
+export const original = url => (url ?? '').replace(/=w\d+-h\d+[^/]*$/, '=s0').replace(/(scdn\.co\/image\/ab67616d)[0-9a-f]{8}/, '$1000082c1')
+  .replace(/(ytimg\.com\/vi\/[\w-]{11}\/).*/, '$1maxresdefault.jpg');
 /** The same for a picture on screen, smaller when pictures are kept light. */
 export const large = url => (fx.pictures ? bigger(url) : (url ?? '').replace(/=w\d+-h\d+/, '=w720-h720'));
 export function loadImage(url) {
