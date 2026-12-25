@@ -41,6 +41,11 @@
 - Small grey texts, such as the numbers in a list, are easier to read in both themes.
 - In a narrow window the settings and the Performance page no longer run out of their cards.
 - The keyboard reaches the artist's name and the small cover in the player, and the space bar presses a button that was reached with the keyboard.
+- The lyrics menu is new: a small window beside the song panel with a picture of each style, text size, Latin letters, translation and timing, while the lyrics stay in view. Where the lyrics come from stands at the top, and everything else is one press further.
+- Sharing lyrics is new: two more looks (a turning record and big words), your own photo as the background, a translation or Latin letters under the lines, quick picks for the chorus or the line being sung, a random design, and undo.
+- The song poster is new: six more styles and new stickers, songs from a playlist, the queue or the ones you play most, *Fill in*, reordering by dragging or with the arrow keys, ready-made titles, guide lines in the middle, a random design, and undo.
+- *Tune by hand* in Sound shape is new: a field that goes from warm to bright in colour, the tone curve behind the point, and six ready-made tones with their names below it.
+- Many small repairs in the look of pages, menus and windows: empty pages say what to do next, long names and texts end neatly, icons and buttons stand level, and full-screen video has one button to leave it.
 - Fixed: rythMe started playing by itself when it opened and the file of the last song was gone.
 - Fixed: a click on the artist's name in the song panel did nothing for songs on this PC, from Spotify and downloads.
 - Fixed: pages with a list of songs stayed in memory after you left them.

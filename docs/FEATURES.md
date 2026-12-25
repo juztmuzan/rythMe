@@ -27,11 +27,11 @@ Everything rythMe can do. Names in *italics* are what the English interface call
 - Highlighting per word or per line. In *Chat*, bubbles arrive as they are sung, the newest one has a tail, typing dots announce the next one, and the second singer and backing vocals sit on the other side.
 - Translation, and Latin letters for Japanese, Chinese and other scripts.
 - *Write lyrics*, *Sync lyrics* by tapping along, and a timing offset for each song.
-- *Share lyrics*: chosen lines as an image or a video whose words light up with the song; looks, backgrounds, fonts, colours and shapes to choose.
+- *Share lyrics*: chosen lines as an image or a video whose words light up with the song, with a translation or Latin letters under them if you like. Six looks, six backgrounds (your own photo too), fonts, colours and shapes to choose, or a random design; every step can be undone.
 
 ## Sound
 
-- *Sound shape*: ten sound styles (*Original*, *Bass boost*, *Clear*, *Hushed*, *Concert*, *Orbit* (8D), *Lo-fi*, *Slowed + reverb*, *Speed up*, *Nightcore*), sounds you save, a *Feel* pad, bass and treble, a ten-band *Tone curve*, headphone corrections from AutoEq, room and speed.
+- *Sound shape*: ten sound styles (*Original*, *Bass boost*, *Clear*, *Hushed*, *Concert*, *Orbit* (8D), *Lo-fi*, *Slowed + reverb*, *Speed up*, *Nightcore*), sounds you save, a *Feel* pad from warm to bright and near to open, with six ready-made tones, bass and treble, a ten-band *Tone curve*, headphone corrections from AutoEq, room and speed.
 - *Control panel*, in the player bar: style, speed, pitch and room of the song that plays, with the sleep timer, *Video mode* and morning music.
 - Even loudness between songs, a short or no gap, or blending for 1 to 10 seconds.
 - *This song's quality* shows what the file or stream really is. For songs on this PC it reads the whole file: damage, bits in use, frequency range, traces of lossy compression, raised quality, loudness and clipping, with a spectrogram. For songs from YouTube it looks at 30 seconds of the sound while the song plays.
@@ -57,7 +57,7 @@ Everything rythMe can do. Names in *italics* are what the English interface call
 - *Video mode*, in the *Control panel*, for songs from YouTube Music: the whole video on a card in the cover's colours, with the lyrics or the queue beside it. Click the video to pause; the small cover in the player bar hides the panel and gives the video its room. *Full screen* (its button, or a double-click) shows only the video, and the controls leave after a few seconds without movement. *Settings → Playback → Music videos* can open it by itself for songs from the video search, or leave it out.
 - *Ambient mode*: clock, cover and lyrics on the whole screen, over a swirling background made of the cover, or a plain dark one. The cover stands left, in the middle or right in five sizes and three shapes, or fills its side from top to bottom and melts into the background. Frames, motion, lyrics with their own font size and the clock can be changed, the song controls hidden, and everything reset.
 - *Performance*: Automatic, Light, Balanced, Maximum or Custom, for slow and fast PCs. Eight effects can be switched one by one, and a 3-second test finds the mode for this PC.
-- *Song poster*: glass song cards on the cover's colours or around you in your own photo or video, with light, film effects, texts and stickers; saves an image, a video with sound or a moving photo.
+- *Song poster*: glass song cards on the cover's colours or around you in your own photo or video, in twelve styles, with light, film effects, texts, ready-made titles and stickers. The songs come from your library, a playlist, the queue or the ones you play most, or are filled in for you; saves an image, a video with sound or a moving photo.
 - *Control from your phone*: scan a QR code on the same Wi-Fi, then play, search, like, see the queue and read along. Off until you turn it on.
 - English and Indonesian.
 - Back up and restore the library as one file.

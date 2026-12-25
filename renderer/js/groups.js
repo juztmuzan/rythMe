@@ -3,7 +3,7 @@
 import { state, save, emit } from './state.js';
 import { player, playable } from './player.js';
 import { offline } from './net.js';
-import { el, icon, cover, fmt, fill, debounce, toast } from './ui.js';
+import { el, icon, blank, cover, fmt, fill, debounce, toast } from './ui.js';
 import { registerPage, head, hero, go, rerender, playButtons, trackList } from './views.js';
 import { slideLens } from './glasstabs.js';
 import { group, rowEl } from './rows.js';
@@ -219,7 +219,7 @@ function groupedSongs(source) {
   }
   tabLens = slideLens(tabs, 'x');
   draw();
-  return [el('div.lib-tools', {}, tabs, el('div', { style: 'flex:1' }), search, sortSel), body];
+  return [el('div.lib-tools', {}, tabs, search, sortSel), body];
 }
 
 // ---- Pages -------------------------------------------------------------------------------------------
@@ -227,14 +227,14 @@ registerPage('songs', () => {
   const songs = songsOf('all');
   return [head(say('Semua lagu'), songs.length ? playButtons(songs, say('Semua lagu')) : null),
     el('p.muted', { style: 'margin:-6px 0 14px', textContent: offline() ? say('Lagu di PC dan lagu yang sudah diunduh.') : say('Lagu di PC, lagu yang disukai, dan lagu di playlist kamu.') }),
-    ...(songs.length ? groupedSongs('all') : [el('p.empty', { textContent: say('Belum ada lagu. Sukai lagu, buat playlist, atau tambahkan folder musik di PC.') })])];
+    ...(songs.length ? groupedSongs('all') : [blank('music', say('Belum ada lagu. Sukai lagu, buat playlist, atau tambahkan folder musik di PC.'))])];
 });
 
 registerPage('liked', () => [head(say('Lagu yang disukai'), songsOf('liked').length ? playButtons(songsOf('liked'), say('Lagu yang disukai')) : null),
-  ...(state.liked.length ? groupedSongs('liked') : [el('p.empty', { textContent: say('Ketuk ♡ di lagu mana pun untuk menyimpannya di sini.') })])]);
+  ...(state.liked.length ? groupedSongs('liked') : [blank('heart', say('Ketuk ♡ di lagu mana pun untuk menyimpannya di sini.'))])]);
 
 registerPage('history', () => [head(say('Riwayat'), state.history.length ? el('button.pill', { textContent: say('Hapus riwayat'), on: { click: () => { state.history = []; save('history'); rerender(); } } }) : null),
-  ...(state.history.length ? groupedSongs('history') : [el('p.empty', { textContent: say('Lagu yang kamu putar akan muncul di sini.') })])]);
+  ...(state.history.length ? groupedSongs('history') : [blank('clock', say('Lagu yang kamu putar akan muncul di sini.'))])]);
 
 registerPage('local', () => {
   const status = el('span.muted');
@@ -254,7 +254,7 @@ registerPage('local', () => {
       status),
     state.localFolders.length ? folderList() : null,
     ...(state.localTracks.length ? groupedSongs('local')
-      : [el('p.empty', { textContent: say('Tambahkan folder musikmu. Hampir semua format audio didukung, dari MP3 dan FLAC sampai ALAC, Dolby, WMA, APE, dan DSD. Lagu di PC bisa diputar tanpa internet.') })]),
+      : [blank('folder', say('Tambahkan folder musikmu. Hampir semua format audio didukung, dari MP3 dan FLAC sampai ALAC, Dolby, WMA, APE, dan DSD. Lagu di PC bisa diputar tanpa internet.'))]),
   ];
 });
 

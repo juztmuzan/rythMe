@@ -1,7 +1,7 @@
 // Offline downloads in the page: the "Unduh" card on Home, the Downloads page and the folder setting. The queue
 // itself runs in the main process (lib/downloads.mjs); the buttons in menus and on albums are in download-ui.js.
 import { state, emit, on, save } from './state.js';
-import { el, icon, iconBtn, cover, toast } from './ui.js';
+import { el, icon, iconBtn, blank, cover, toast } from './ui.js';
 import { registerPage, head, section, go, trackList, rerender, route } from './views.js';
 import { confirmRemove, howFar } from './download-ui.js';
 import { rescanLocal, hasFolder } from './groups.js';
@@ -36,7 +36,7 @@ registerPage('downloads', () => {
     ...group(null, rowEl('folder', say('Tersimpan di'), dir, folderButtons())),
     items.length ? [section(say('Sedang diunduh'), say`${items.length} lagu`), el('div.dl-list', {}, ...items.map(progressRow))] : null,
     songs.length ? [section(say('Tersimpan untuk offline'), say`${songs.length} lagu`), trackList(songs, { source: say('Unduhan') })] : null,
-    !items.length && !songs.length ? el('p.empty', { textContent: say('Belum ada unduhan. Buka menu "⋯" di lagu mana pun, lalu pilih Unduh.') }) : null,
+    !items.length && !songs.length ? blank('download', say('Belum ada unduhan. Buka menu "⋯" di lagu mana pun, lalu pilih Unduh.')) : null,
   ].flat();
 });
 

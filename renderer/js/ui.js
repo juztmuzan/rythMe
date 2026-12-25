@@ -43,6 +43,7 @@ const P = {
   'repeat-one': 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4M10.4 10l2.2-1.6v7.2',
   heart: 'M12 20s-7.5-4.6-9.3-9.3C1.4 7.3 3.6 4 7 4c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.7C19.5 15.4 12 20 12 20z',
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   text: 'M2.5 18 7.5 6l5 12M4.2 14h6.6M21 11.2V18M21 14.6a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0z',
   lyrics: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
@@ -129,6 +130,8 @@ const STROKE = { play: 1.8, pause: 1.8, more: 3.4 }; // round corners on play an
 /** An icon for drawing on a canvas (24 x 24). */
 export const iconPath = name => new Path2D(P[name]);
 
+/** A page with nothing on it yet: what would be here, and how to get it. */
+export const blank = (name, text) => el('div.blank', {}, icon(name, { size: 24 }), el('p', { textContent: text }));
 export function icon(name, { size = 20, fill = false, cls = '' } = {}) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -262,8 +265,8 @@ export function menu(anchor, items, head) {
   m.querySelector('.menu-item')?.focus();
 }
 
-/** Places a floating panel beside its button (clear of `edge`) and lets it grow out of it. */
-function growFrom(m, anchor, edge = anchor) {
+/** Places a floating panel beside its button (clear of `edge`; left of `beside` when it fits there) and lets it grow out of it. */
+function growFrom(m, anchor, edge = anchor, beside) {
   const r = anchor.getBoundingClientRect(), e = edge.getBoundingClientRect();
   const mw = m.offsetWidth, mh = m.offsetHeight;
   let left = clamp(r.right - mw, 8, innerWidth - mw - 8);
@@ -274,6 +277,12 @@ function growFrom(m, anchor, edge = anchor) {
     else if (r.right + mw + 6 <= innerWidth - 8) left = r.right + 6;
     m.style.top = clamp(r.top + r.height / 2 - mh / 2, 8, Math.max(8, innerHeight - mh - 8)) + 'px';
   } else m.style.top = (up ? e.top - mh - 6 : e.bottom + 6) + 'px';
+  const gap = beside ? beside.getBoundingClientRect().left - mw - 10 : 0;
+  if (gap >= 8) {
+    left = gap;
+    m.style.bottom = '';
+    m.style.top = clamp(r.top - 18, 8, Math.max(8, innerHeight - mh - 8)) + 'px';
+  }
   m.style.left = left + 'px';
   m.style.transformOrigin = `${clamp(r.left + r.width / 2 - left, 0, mw)}px ${clamp(r.top + r.height / 2 - m.offsetTop, 0, mh)}px`;
   if (moves()) {
@@ -283,7 +292,7 @@ function growFrom(m, anchor, edge = anchor) {
 }
 
 /** A glass panel that opens from a button and closes with a click outside, Escape, or the button again. */
-export function popover(anchor, label, body, { edge } = {}) {
+export function popover(anchor, label, body, { edge, beside } = {}) {
   const open = document.querySelector('body > .popover');
   if (open) { open.shut(); if (open.anchor === anchor) return; }
   const p = el('div.popover.glass', { tabIndex: -1, attrs: { role: 'dialog', 'aria-label': label } });
@@ -302,7 +311,7 @@ export function popover(anchor, label, body, { edge } = {}) {
   p.anchor = anchor;
   p.append(el('div.pop-body', {}, ...body(close))); // scrolls inside, so the glass behind it stays put
   document.body.append(p);
-  growFrom(p, anchor, edge);
+  growFrom(p, anchor, edge, beside);
   anchor.setAttribute('aria-expanded', 'true');
   document.addEventListener('mousedown', off, true);
   document.addEventListener('keydown', esc);
@@ -330,13 +339,15 @@ export function segmented(options, value, onChange, { cls = '' } = {}) {
   // Build once and flip .on in place (don't rebuild), so the glass lens can slide to the pick.
   const btns = options.map(([val, label], i) => el('button' + (val === value ? '.on' : ''), {
     textContent: label, attrs: { role: 'radio', 'aria-checked': String(val === value) },
-    on: { click: () => {
-      if (btns[i].classList.contains('on')) return;
-      btns.forEach((b, j) => { const on = j === i; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
-      lens?.to(btns[i], true);
-      onChange(val);
-    } },
+    on: { click: () => { if (mark(i)) onChange(val); } },
   }));
+  const mark = i => {
+    if (btns[i].classList.contains('on')) return false;
+    btns.forEach((b, j) => { const on = j === i; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+    lens?.to(btns[i], true);
+    return true;
+  };
+  wrap.show = val => mark(options.findIndex(o => o[0] === val)); // from outside, without a change to report
   wrap.append(...btns);
   lens = slideLens(wrap, 'x');
   return wrap;

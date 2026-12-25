@@ -78,23 +78,25 @@ rythMe tells you how many songs it could not find.
 
 ## Lyrics
 
-Open the **Lyrics** tab of the song panel. The **Aa** button above it holds everything about lyrics.
+Open the **Lyrics** tab of the song panel. The **Aa** button above it opens a small menu with what you change while reading: style, text size, Latin letters, translation and timing. **All lyrics settings** at its end holds the rest.
 
 | You want to | Go to |
 |---|---|
-| change style, typeface, size or glow | **Aa → Lyrics look** |
-| choose another version, or turn a source off | **Aa → Lyrics settings → Versions** |
-| shift lyrics that run ahead or behind | **Aa → Lyrics settings → Timing** |
-| translate them, or read them in Latin letters | **Aa → Lyrics settings → Language** |
-| write or paste your own | **Aa → Lyrics settings → Versions → Write lyrics** |
-| time your own by tapping along | **Aa → Lyrics settings → Timing → Sync lyrics** |
+| change the style or the text size | **Aa** |
+| change the typeface, glow and more | **Aa → All lyrics settings → Appearance** |
+| choose another version, or turn a source off | **Aa**, then the name of the source at the top |
+| shift lyrics that run ahead or behind | **Aa → Lyrics timing** |
+| translate them, or read them in Latin letters | **Aa → Translation** or **Latin letters** |
+| choose the language of the translation | **Aa → All lyrics settings → Language** |
+| write or paste your own | **Aa → All lyrics settings → Versions → Write lyrics** |
+| time your own by tapping along | **Aa → All lyrics settings → Timing → Sync lyrics** |
 
 A shift in time, a chosen version and lyrics you wrote are kept for that song. If lyrics are late on every song, for example over Bluetooth, change **Settings → Lyrics → Audio delay** instead.
 
 ## Sound
 
 - **For now:** the **Control panel** changes the style, speed, pitch and room while a song plays. **Reset** puts it back.
-- **To your taste:** **Sound shape**, at the bottom of the Control panel, has the styles, a *Feel* pad, bass and treble, and a ten-band *Tone curve*. Hold **Hold: hear original** to compare. **Save** keeps the sound under a name.
+- **To your taste:** **Sound shape**, at the bottom of the Control panel, has the styles, a *Feel* pad where you drag a point or pick a ready-made tone, bass and treble, and a ten-band *Tone curve*. Hold **Hold: hear original** to compare. **Save** keeps the sound under a name.
 - **For your headphones:** in Sound shape, open the row under **Listening on**, then search for your model. rythMe remembers the correction for that output device.
 - **Between songs:** **Settings → Playback → Between songs** keeps gaps, removes silence, or blends songs into each other. **Song loudness** in the same place evens out loud and quiet songs.
 
@@ -124,8 +126,8 @@ A routine can be written as a sentence, such as *every day at 10 pm play calm so
 
 ## Sharing
 
-- **Lyrics:** in the Lyrics tab, choose the share button. Pick up to eight lines, change the look, then **Save picture** or **Make video**. A video needs synced lyrics.
-- **Poster:** open the ⋯ menu of the song that is playing and choose **Make a poster**. It holds up to eight songs and can use your own photo or video as the background.
+- **Lyrics:** in the Lyrics tab, choose the share button. Pick up to eight lines, or let rythMe take the chorus, change the look, then save a picture or a video. A video needs synced lyrics.
+- **Poster:** open the ⋯ menu of the song that is playing and choose **Make a poster**. It holds up to eight songs; drag the small covers to change their order. The background can be your own photo or video.
 
 Videos are recorded while the song plays, so leave it playing until the video is done.
 
@@ -182,7 +184,7 @@ Everything is in `%APPDATA%\rythMe`. Paste that into the address bar of File Exp
 
 | What happens | What to do |
 |---|---|
-| No lyrics, or the wrong ones | **Aa → Lyrics settings → Versions**: pick another version, or search with other words. |
+| No lyrics, or the wrong ones | **Aa → All lyrics settings → Versions**: pick another version, or search with other words. |
 | They don't move with the song | That version has no timing. Pick one marked *synced*, or use **Sync lyrics**. |
 | No translation | The free translation service has a limit. Try again later. |
 

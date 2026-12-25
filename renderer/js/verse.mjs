@@ -90,12 +90,13 @@ function arrange(ws, aspect, name, last) {
   return best;
 }
 
-/** The whole song as arrangements for an area of this width/height: [{ line, start, end, look, rows: [{ scale, words }] }]. */
-export function verses(lines, aspect) {
+/** The whole song as arrangements for an area of this width/height: [{ line, start, end, look, rows: [{ scale, words }] }].
+ *  `whole`: a long line stays together, for a picture that shows it once. */
+export function verses(lines, aspect, whole) {
   const out = [];
   lines.forEach((l, line) => {
     if (!/[\p{L}\p{N}]/u.test(l.text || '')) return; // "..." and "♪" only mark a pause
-    parts(timed(l)).forEach((ws, i) => {
+    (whole ? [timed(l)] : parts(timed(l))).forEach((ws, i) => {
       const { look, rows } = arrange(ws, aspect, `${line}.${i}.${l.text}`, out.at(-1)?.look);
       out.push({ line, start: ws[0].time, end: ws.at(-1).end, look, rows });
     });

@@ -112,6 +112,12 @@ export const STYLES = {
   kota: [say('Kota'), 'tangga', 'riben', 'campuran', light(.5, .2, .333, .6, 'sampul', .4, .6, .667, 'mawar'), film('cerah', .5, .333, .6, .167, .75)],
   senja: [say('Senja'), 'rak', 'kristal', 'campuran', light(-.833, -.167, .25, .667, 'kuning', .667, .8, .5, 'lilin'), film('emas', .333, .5, .25, 0, .5)],
   galeri: [say('Galeri'), 'kisi', 'kristal', 'polos', light(0, -.333, .833, .333, 'tinta', .167, .667, 0, 'auto'), film('hitamputih', .125, .25, 0, .25, .25)],
+  pagi: [say('Pagi'), 'korsel', 'satin', 'kabut', light(.5, -.7, .75, .35, 'kuning', .35, .5, .35, 'siang'), film('cerah', .3, .3, .2, 0, .15)],
+  neon: [say('Neon'), 'menara', 'riben', 'dua', light(-.6, -.3, .3, .7, 'sampul', .5, 1, .8, 'ungu'), film('cerah', .6, .5, .4, .1, .7)],
+  salju: [say('Salju'), 'utama', 'es', 'kabut', light(.2, -.8, .9, .3, 'senja', .4, .7, .1, 'teduh'), film('biru', .3, .7, 0, .05, .2)],
+  laguna: [say('Laguna'), 'lingkar', 'kristal', 'dua', light(-.4, -.5, .5, .5, 'senja', .45, .8, .6, 'toska'), film('alami', .35, .6, .15, 0, .45)],
+  mawar: [say('Mawar'), 'tumpuk', 'satin', 'dua', light(.6, -.4, .6, .45, 'sampul', .4, .7, .55, 'mawar'), film('emas', .4, .4, .2, .1, .35)],
+  arsip: [say('Arsip'), 'rak', 'es', 'polos', light(-.3, -.6, .7, .4, 'kuning', .2, .3, .3, 'lampu'), film('pudar', .1, 0, 0, .6, .6)],
 };
 
 // ---- Ground ------------------------------------------------------------------------------
@@ -216,7 +222,8 @@ export function paintFace(cv, { song, art, seconds, kind, fresh, pal, k }) {
 // ---- Texts and stickers ------------------------------------------------------------------
 /** [value, name, font, weight] */
 export const TEXT_STYLES = [['tebal', say('Tebal'), 'Montserrat', 900], ['bersih', say('Bersih'), 'Plus Jakarta Sans', 600], ['judul', say('Judul'), 'Bebas Neue', 400], ['sorot', say('Sorot'), 'Poppins', 700], ['garis', say('Garis tepi'), 'Montserrat', 900], ['serif', say('Serif'), 'Playfair Display', 700], ['cap', say('Cap'), 'Space Grotesk', 700], ['ketik', say('Mesin tik'), 'Red Hat Mono', 500]];
-export const STICKERS = [['kilau', say('Kilau')], ['burung', say('Burung')]];
+export const STICKERS = [['kilau', say('Kilau')], ['burung', say('Burung')], ['hati', say('Hati')], ['nada', say('Nada')], ['api', say('Api')], ['bulan', say('Bulan')]];
+const DRAWN = { hati: ['heart', true], nada: ['music', false], api: ['flame', true], bulan: ['moon', true] }; // stickers that are one of the app's icons: name, filled
 const inkFor = c => (luminance(c) > .35 ? '#111' : '#fff');
 function sizeOf(g, it) {
   if (it.kind === 'gambar') return it.img ? [it.size * Math.min(1, it.img.width / it.img.height), it.size * Math.min(1, it.img.height / it.img.width)] : [it.size, it.size];
@@ -240,6 +247,7 @@ export function paintOver(cv, { W, H, scale, items, brand }) {
     g.save(); g.translate(it.x, it.y); g.rotate(it.roll * Math.PI / 180);
     if (it.kind === 'gambar') { if (it.img) { g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 34 * scale; g.shadowOffsetY = 12 * scale; g.drawImage(it.img, -w / 2, -h / 2, w, h); } }
     else if (it.kind === 'kilau') { g.fillStyle = color; g.shadowColor = color; g.shadowBlur = it.size * .16 * scale; for (const [x, y, r] of [[-.1, .06, .4], [.3, -.28, .17], [.26, .32, .1]]) { const s = it.size * r, X = x * it.size, Y = y * it.size, n = s * .11; g.beginPath(); g.moveTo(X, Y - s); g.quadraticCurveTo(X + n, Y - n, X + s, Y); g.quadraticCurveTo(X + n, Y + n, X, Y + s); g.quadraticCurveTo(X - n, Y + n, X - s, Y); g.quadraticCurveTo(X - n, Y - n, X, Y - s); g.fill(); } }
+    else if (DRAWN[it.kind]) { const [name, solid] = DRAWN[it.kind]; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = it.size * .1 * scale; g.shadowOffsetY = it.size * .03 * scale; glyph(g, name, 0, 0, it.size, color, solid); }
     else if (it.kind === 'burung') { g.fillStyle = color; for (const [x, y, r, t] of [[-.28, .06, .2, -.12], [.02, -.12, .26, .1], [.33, .02, .16, -.05], [.12, .16, .12, .16]]) { const s = it.size * r; g.save(); g.translate(x * it.size, y * it.size); g.rotate(t); g.beginPath(); g.moveTo(0, s * .12); g.bezierCurveTo(-s * .2, -s * .36, -s * .6, -s * .5, -s, -s * .3); g.bezierCurveTo(-s * .62, -s * .32, -s * .3, -s * .1, -s * .07, s * .24); g.quadraticCurveTo(0, s * .3, s * .07, s * .24); g.bezierCurveTo(s * .3, -s * .1, s * .62, -s * .32, s, -s * .3); g.bezierCurveTo(s * .6, -s * .5, s * .2, -s * .36, 0, s * .12); g.fill(); g.restore(); } }
     else {
       const rows = it.text.split('\n'), step = it.size * 1.12, f = fontOf(it.font), cap = it.size * .72;

@@ -94,12 +94,12 @@ function chart(p, c) {
 // ---- Ranked lists: the tint behind a row and the time at its end say the same ---------
 const daysOf = (it, of) => say`${it.days.size} dari ${of} hari`, times = it => say`${it.count} kali`;
 
-function ranked(items, { sub, limit, round = false, from = '' }) {
-  const box = el('div'), max = Math.max(1, ...items.map(it => it.sec));
+function ranked(items, { sub, limit, round = false, from = '', by = it => it.sec }) {
+  const box = el('div'), max = Math.max(1, ...items.map(by));
   let open = false;
   const row = (it, i) => {
     const inside = [el('span.st-rank', { textContent: String(i + 1) }), cover(it.thumb), el('span.st-who', {}, el('strong', { textContent: it.title }), el('small', { textContent: sub(it) })), el('span.st-time', { textContent: hours(it.sec) })];
-    const how = { style: `--w:${it.sec / max * 100}%` };
+    const how = { style: `--w:${by(it) / max * 100}%` };
     return el('li', {}, from ? el('button.st-row', { ...how, on: { click: () => playTrack(resolveTrack(it), from) } }, inside) : el('div.st-row', how, inside));
   };
   const list = (part, start) => el('ol.st-list' + (round ? '.round' : ''), { start: start + 1 }, ...part.map((it, i) => row(it, start + i)));
@@ -138,6 +138,9 @@ function mainCard(p, c, first) {
     el('div.st-counts', {}, count(c.songs.size, say('lagu')), count(c.artists.length, say('artis')), count([...c.songs.keys()].filter(id => first.get(id) >= p.from).length, say('lagu baru'))));
 }
 
+/** What each order counts; the bars show the same thing the list is sorted by. */
+const SONG_BY = { hari: it => it.days.size, putar: it => it.count, waktu: it => it.sec };
+
 /** Paling sering: toggle + sort persist; only the list below refills in place. */
 function palingSection(c, p) {
   const listBox = el('div'), sortLabel = el('span'), oneDay = p.days === 1, sorts = oneDay ? SORTS.slice(1) : SORTS;
@@ -149,7 +152,7 @@ function palingSection(c, p) {
     sortBtn.hidden = !songs;
     sortLabel.textContent = SORTS.find(s => s[0] === sort())[1];
     const sub = it => (oneDay ? times(it) : `${daysOf(it, p.days)} · ${times(it)}`);
-    listBox.replaceChildren(songs ? ranked([...c.songs.values()].sort(SONG_SORT[sort()]), { sub, limit: 8, from: say('Statistik') }) : ranked(c.artists, { sub, limit: 8, round: true }));
+    listBox.replaceChildren(songs ? ranked([...c.songs.values()].sort(SONG_SORT[sort()]), { sub, limit: 8, from: say('Statistik'), by: SONG_BY[sort()] }) : ranked(c.artists, { sub, limit: 8, round: true }));
   }
   fill();
   return el('section', {},

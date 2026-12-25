@@ -141,8 +141,8 @@ function palingSering(s) {
   const listBox = el('div');
   const toggle = segmented([['lagu', say('Lagu')], ['artis', say('Artis##many')]], palingTab, v => { palingTab = v; fill(); }, { cls: 'ks-toggle' });
   function fill() {
-    const songs = palingTab === 'lagu', items = (songs ? s.topSongs : s.topArtists).slice(0, 5), max = Math.max(1, ...items.map(it => it.sec));
-    listBox.replaceChildren(el('ol.st-list' + (songs ? '' : '.round'), {}, ...items.map((it, i) => el('li', {}, el('div.st-row', { style: `--w:${it.sec / max * 100}%` },
+    const songs = palingTab === 'lagu', items = (songs ? s.topSongs : s.topArtists).slice(0, 5), by = it => (songs ? it.count : it.sec), max = Math.max(1, ...items.map(by));
+    listBox.replaceChildren(el('ol.st-list' + (songs ? '' : '.round'), {}, ...items.map((it, i) => el('li', {}, el('div.st-row', { style: `--w:${by(it) / max * 100}%` },
       el('span.st-rank', { textContent: String(i + 1) }), cover(it.thumb),
       el('span.st-who', {}, el('strong', { textContent: (songs ? it.title : it.name) || say('Tidak diketahui') }), songs ? el('small', { textContent: `${it.artist} · ${it.count}×` }) : null),
       el('span.st-time', { textContent: say`${Math.round(it.sec / 60)} mnt` }))))));

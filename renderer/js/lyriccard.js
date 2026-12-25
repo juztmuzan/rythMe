@@ -1,8 +1,9 @@
 // Draws a lyric card: one picture for a still (now = null), or any moment of the song for a video.
 // Everything is in units of 1/1080 of the
 // short side, lines step back (dimmer, smaller, blurred) the further they are from the sung one.
-import { bars, capFont, coverFit, ellipsis, fontOf, fromHex, grain, luminance, newCanvas, palette, rgba, roundRect, tone } from './studio.js';
+import { bars, capFont, coverFit, ellipsis, fontOf, fromHex, grain, logo, luminance, newCanvas, palette, rgba, roundRect, tone } from './studio.js';
 import { clamp, fmt, iconPath } from './ui.js';
+import { fillRows, verses } from './verse.mjs';
 
 export const SHAPES = { story: [1080, 1920], feed: [1080, 1350], square: [1080, 1080], wide: [1920, 1080] };
 const PHI = 1.618034;
@@ -77,6 +78,7 @@ function paint(g, b, align, x, y, max, ink, alpha, part = null, dim = .4) {
     }
     for (const it of row.items) g.fillText(it.text, x0 + it.x, base);
   });
+  for (const s of b.subs ?? []) paint(g, s, align, x, y + s.y, max, ink, alpha * .7);
 }
 /** Share of the whole block for a still: the first `share` of all its text is lit. */
 function shareOf(b, share) {
@@ -128,9 +130,10 @@ export function autoInk(o, seed) {
   return (1.05) / (y + .05) >= (y + .05) / .056 * .9 ? WHITE : INK;
 }
 
-/** o: { look, shape, ground, base, font, weight, align, ink, fill, focus, cardVolume, volume }
- *  lines: the song's lines ({ text, time, end, words }), picked: indexes of the chosen ones. */
-export function lyricPainter({ o, t, lines, picked, art, pal, scale = 1, seconds = 20, playing = true }) {
+/** o: { look, shape, ground, base, font, weight, size, align, ink, fill, focus, pill, brand, cardVolume, volume, dim, blur, x, y }
+ *  lines: the song's lines ({ text, time, end, words, sub }), picked: indexes of the chosen ones; sub: smaller texts under a line (reading, translation).
+ *  photo: the user's own picture for the ground 'foto', with o.dim, o.blur and where it lies (o.x, o.y from -1 to 1). */
+export function lyricPainter({ o, t, lines, picked, art, photo, pal, scale = 1, seconds = 20, playing = true }) {
   const [W, H] = SHAPES[o.shape].map(v => Math.round(v * scale));
   const u = Math.min(W, H) / 1080, wide = W > H;
   pal ??= palette(art);
@@ -139,11 +142,17 @@ export function lyricPainter({ o, t, lines, picked, art, pal, scale = 1, seconds
   const focus = clamp(o.focus ?? 0, 0, Math.max(0, chosen.length - 1));
   const fontFor = cap => capFont(o.font, o.weight, cap), capOf = size => size * .745; // sizes are given for Plus Jakarta Sans
   const pen = newCanvas(1, 1).getContext('2d');
+  /** A line in rows, with the smaller texts that belong to it below. */
+  const lay = (l, size, w) => {
+    const b = layout(pen, l, fontFor(capOf(size)), size, w), small = Math.max(size * .5, 30 * u);
+    b.subs = l.sub?.map(text => { const s = layout(pen, { text }, capFont(o.font, Math.min(o.weight, 550), capOf(small)), small, w); s.y = b.h + size * .06; b.h = s.y + s.h; b.w = Math.max(b.w, s.w); return s; });
+    return b;
+  };
 
   // ---- Ground
   const useArt = o.ground === 'sampul' || o.ground === 'kabut' || o.ground === 'bening';
   const mist = useArt && mistOf(art, seed, dark, o.ground === 'bening' ? 4 : 9, o.ground === 'bening' ? .26 : .15);
-  const coverBox = o.ground === 'sampul' && art && o.look !== 'pemutar' ? (wide ? [Math.min(H, W / PHI), H] : [W, Math.min(W, H / PHI)]) : null;
+  const coverBox = o.ground === 'sampul' && art && o.look !== 'pemutar' && o.look !== 'piringan' ? (wide ? [Math.min(H, W / PHI), H] : [W, Math.min(W, H / PHI)]) : null;
   const coverPic = coverBox && (() => {
     const [w, h] = coverBox, c = newCanvas(w, h), g = c.getContext('2d'), len = wide ? w : h, a = 1 - 1 / PHI, b = a / PHI + 1 / PHI;
     const fade = (stops, from = 0) => { const gr = g.createLinearGradient(0, 0, wide ? len : 0, wide ? 0 : len); for (const [p, v] of stops) gr.addColorStop(clamp(p + from, 0, 1), `rgba(0,0,0,${v})`); return gr; };
@@ -159,6 +168,13 @@ export function lyricPainter({ o, t, lines, picked, art, pal, scale = 1, seconds
     const gr = g.createLinearGradient(0, 0, wide ? len : 0, wide ? 0 : len); gr.addColorStop(0, shade + '.12)'); gr.addColorStop(a * .6, shade + '.05)'); gr.addColorStop(1, shade + '.55)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     return c;
   })();
+  const photoPic = o.ground === 'foto' && photo && (() => { // a little larger than the card: in a video it comes slowly nearer
+    const c = newCanvas(W, H), g = c.getContext('2d'), k = Math.max(W / photo.width, H / photo.height), w = photo.width * k, h = photo.height * k, blur = (o.blur ?? 0) * 40 * u, grow = 1 + blur * 4 / Math.min(W, H);
+    g.filter = blur ? `blur(${blur}px)` : 'none'; g.translate(W / 2, H / 2); g.scale(grow, grow);
+    g.drawImage(photo, -w / 2 + (o.x ?? 0) * (w - W) / 2, -h / 2 + (o.y ?? 0) * (h - H) / 2, w, h);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; g.fillStyle = dark ? `rgba(6,6,10,${(o.dim ?? .4) * .85})` : `rgba(255,255,255,${(o.dim ?? .4) * .85})`; g.fillRect(0, 0, W, H);
+    return c;
+  })();
   const still = newCanvas(W, H); // what never moves: colours, vignette, grain
   function ground(g, now) {
     if (mist) {
@@ -168,6 +184,7 @@ export function lyricPainter({ o, t, lines, picked, art, pal, scale = 1, seconds
       g.drawImage(mist, (W - side) / 2 + Math.cos(a) * m, (H - side) / 2 + Math.sin(a) * m / PHI, side, side);
     }
     if (coverPic) g.drawImage(coverPic, 0, 0);
+    if (photoPic) { const k = now == null || !seconds ? 1 : 1 + .06 * clamp((now - (chosen[0]?.time ?? 0)) / seconds, 0, 1); g.drawImage(photoPic, W / 2 * (1 - k), H / 2 * (1 - k), W * k, H * k); }
     g.drawImage(still, 0, 0);
   }
   {
@@ -187,13 +204,14 @@ export function lyricPainter({ o, t, lines, picked, art, pal, scale = 1, seconds
   }
 
   // ---- Frame
-  const tall = H / W >= 1.7, m = 90 * u, edge = tall ? 250 * u : m, pillH = 168 * u, glass = o.ground === 'bening', pad = glass ? 48 * u : 0;
+  const tall = H / W >= 1.7, m = 90 * u, edge = tall ? 250 * u : m, pillH = o.pill === false ? -72 * u : 168 * u, glass = o.ground === 'bening', pad = glass ? 48 * u : 0;
   const box = { x: m, y: edge, r: W - m, b: H - edge };
   if (coverPic) { if (wide) box.x = Math.max(m, coverBox[0] * .8); else box.y = Math.max(edge, coverBox[1] * (1 - 1 / PHI)); }
   const area = { x: box.x + pad, y: box.y + pad, w: box.r - box.x - pad * 2, h: box.b - pillH - 72 * u - box.y - pad * 2 };
 
   /** The song: a black capsule with its record, title and artist. */
   function pill(g, x) {
+    if (o.pill === false) return;
     const h = pillH, room = box.r - x;
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     const f1 = capFont('Plus Jakarta Sans', 650, 45 * .745 * u), f2 = capFont('Plus Jakarta Sans', 480, 39 * .745 * u);
@@ -232,13 +250,15 @@ export function lyricPainter({ o, t, lines, picked, art, pal, scale = 1, seconds
   }
   /** The largest size at which the chosen lines fit. */
   function fitLines(max, min, w, h, gap, extra = 0) {
+    max *= o.size ?? 1; min *= Math.min(1, o.size ?? 1);
     for (let size = max; ; size *= .94) {
-      const blocks = chosen.map(l => layout(pen, l, fontFor(capOf(size)), size, w));
+      const blocks = chosen.map(l => lay(l, size, w));
       const total = blocks.reduce((s, b) => s + b.h, 0) + (blocks.length - 1) * size * gap + extra;
       if ((total <= h && blocks.every(b => b.w <= w + 1)) || size <= min) return { size, blocks, total };
     }
   }
   const fixed = paintFixed => { const c = newCanvas(W, H); paintFixed(c.getContext('2d')); return c; };
+  const timedSong = chosen.some(l => l.time != null);
   const inAt = (now, at) => (now == null ? 1 : bezier((now - at) / .4));
 
   // ---- Looks
@@ -248,12 +268,13 @@ export function lyricPainter({ o, t, lines, picked, art, pal, scale = 1, seconds
       const square = wide && !coverPic && art ? box.b - box.y : 0;
       const a = square ? { x: box.x + square + m + pad, y: area.y, w: box.r - box.x - square - m - pad * 2, h: area.h } : area;
       const near = lines.slice(Math.max(0, picked[0] - 3), (picked.at(-1) ?? 0) + 7), first = Math.max(0, picked[0] - 3);
-      let size = 102 * u, blocks;
-      for (;; size = Math.max(51 * u, size * 8 / 9)) {
-        blocks = near.map(l => layout(pen, l, fontFor(capOf(size)), size, a.w));
+      const least = 51 * u * Math.min(1, o.size ?? 1);
+      let size = 102 * u * (o.size ?? 1), blocks;
+      for (;; size = Math.max(least, size * 8 / 9)) {
+        blocks = near.map(l => lay(l, size, a.w));
         const gap = 72 * size / 102, own = blocks.slice(picked[0] - first, picked.at(-1) - first + 1);
         const worst = Math.max(...own.map((b, i) => b.h + (own[i + 1] ? gap + own[i + 1].h : 0)));
-        if ((worst <= a.h * .64 && own.every(b => b.w <= a.w + 1)) || size <= 51 * u) break;
+        if ((worst <= a.h * .64 && own.every(b => b.w <= a.w + 1)) || size <= least) break;
       }
       const gap = 72 * size / 102, tops = [];
       blocks.reduce((y, b, i) => { tops[i] = y; return y + b.h + gap; }, 0);
@@ -348,12 +369,92 @@ export function lyricPainter({ o, t, lines, picked, art, pal, scale = 1, seconds
           g.save(); g.globalAlpha = e; g.translate(cx, cy); g.rotate((i % 2 ? 1.5 / PHI : -1.5) * e * Math.PI / 180); g.scale(zoom, zoom); g.translate(-cx, -cy);
           const strips = new Path2D();
           b.rows.forEach((r, k) => strips.rect(rowX(o.align, a.x, a.w, r.w) - px, y0 + k * b.step - 5 * u, r.w + 2 * px, b.step + 10 * u));
+          for (const s of b.subs ?? []) s.rows.forEach((r, k) => strips.rect(rowX(o.align, a.x, a.w, r.w) - px, y0 + s.y + k * s.step - 5 * u, r.w + 2 * px, s.step + 10 * u));
           g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 26 * u; g.shadowOffsetY = 9 * u; g.fillStyle = paper ? rgba(paper) : 'rgba(0,0,0,.35)'; g.fill(strips); g.restore();
           if (frost) { g.save(); g.clip(strips); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(frost, 0, 0); g.restore(); g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = 1.5 * u; g.stroke(strips); }
           else { g.save(); g.clip(strips); const gr = g.createLinearGradient(0, y0, 0, y0 + b.h); gr.addColorStop(0, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(0,0,0,.05)'); g.fillStyle = gr; g.fillRect(0, y0 - size, W, b.h + 2 * size); g.restore(); }
           paint(g, b, o.align, a.x, y0, a.w, text, 1);
           g.restore();
         });
+      };
+    },
+    /** Record: the cover turning on a record, the chosen lines beside or below it. */
+    piringan() {
+      const D = wide ? Math.min(box.b - box.y, W * .4) : Math.min(W * .76, (box.b - box.y) * (tall ? .47 : .42)), R = D / 2;
+      const cx = wide ? box.x + R : W / 2, cy = wide ? H / 2 : box.y + R, gap = 64 * u;
+      const a = wide ? { x: box.x + D + gap * 1.6 + pad, y: area.y, w: box.r - box.x - D - gap * 1.6 - pad * 2, h: area.h } : { x: area.x, y: box.y + D + gap + pad, w: area.w, h: area.h - D - gap };
+      const { size, blocks, total } = fitLines(wide ? 92 * u : 84 * u, 30 * u, a.w, a.h, .4);
+      const top = a.y + (a.h - total) / 2, disc = newCanvas(D, D);
+      { // the part that turns: grooves and label
+        const g = disc.getContext('2d'); g.translate(R, R);
+        const ring = (r, c, lw) => { g.beginPath(); g.arc(0, 0, r, 0, 7); g.strokeStyle = c; g.lineWidth = lw; g.stroke(); };
+        g.beginPath(); g.arc(0, 0, R, 0, 7); const base = g.createRadialGradient(0, 0, R * .4, 0, 0, R); base.addColorStop(0, '#1b1b1f'); base.addColorStop(1, '#0b0b0d'); g.fillStyle = base; g.fill();
+        for (let r = R * .57; r < R * .97; r += Math.max(1.4, R * .0125)) ring(r, `rgba(255,255,255,${.03 + .035 * Math.abs(Math.sin(r * 12.9898 / R * 7))})`, Math.max(.6, u));
+        for (const k of [.66, .79, .88]) ring(R * k, 'rgba(0,0,0,.75)', R * .012); // the pauses between songs
+        ring(R * .988, 'rgba(255,255,255,.16)', 1.6 * u);
+        const r = R * .52;
+        g.save(); g.beginPath(); g.arc(0, 0, r, 0, 7); g.clip(); if (art) coverFit(g, art, -r, -r, 2 * r, 2 * r); else { g.fillStyle = rgba(seed.rgb); g.fill(); } g.restore();
+        ring(r, 'rgba(0,0,0,.6)', 3 * u); ring(r * .32, 'rgba(255,255,255,.2)', 1.2 * u);
+        g.beginPath(); g.arc(0, 0, R * .035, 0, 7); g.fillStyle = '#0c0d10'; g.fill(); ring(R * .037, 'rgba(255,255,255,.45)', 1.6 * u);
+      }
+      const back = fixed(g => {
+        if (glass) { ground(g, null); pane(g, a.x - pad, Math.max(a.y - pad, top - 60 * u), a.w + pad * 2, Math.min(total + 120 * u, a.h + pad * 2), 64 * u); }
+        g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 80 * u; g.shadowOffsetY = 28 * u; g.beginPath(); g.arc(cx, cy, R - 2 * u, 0, 7); g.fillStyle = '#0b0b0d'; g.fill(); g.restore();
+        pill(g, wide ? a.x - pad : box.x);
+      });
+      const front = fixed(g => { // the part that stays: light on the grooves, and the arm
+        g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.arc(cx, cy, R * .525, 0, 7, true); g.clip();
+        const c = g.createConicGradient(-.9, cx, cy); for (const [p, v] of [[0, 0], [.05, .2], [.1, 0], [.48, 0], [.55, .15], [.62, 0], [1, 0]]) c.addColorStop(p, `rgba(255,255,255,${v})`); g.fillStyle = c; g.fillRect(cx - R, cy - R, D, D); g.restore();
+        const px = cx + R * .98, py = cy - R * .8, tx = cx + R * .66, ty = cy + R * .38; // from its pivot to the needle
+        g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 16 * u; g.shadowOffsetY = 9 * u; g.shadowOffsetX = 5 * u; g.lineCap = g.lineJoin = 'round';
+        const metal = g.createLinearGradient(px - 20 * u, 0, px + 14 * u, 0); metal.addColorStop(0, '#f4f5f7'); metal.addColorStop(1, '#a9adb6');
+        g.strokeStyle = metal; g.lineWidth = 11 * u; g.beginPath(); g.moveTo(px, py); g.lineTo(px - R * .03, cy - R * .02); g.quadraticCurveTo(px - R * .05, cy + R * .14, tx, ty); g.stroke();
+        g.translate(tx, ty); g.rotate(.95); g.fillStyle = '#eceef1'; roundRect(g, -13 * u, -10 * u, 26 * u, 58 * u, 8 * u); g.fill(); g.restore();
+        for (const [r, c] of [[34, '#d9dce1'], [21, '#8d919b'], [8, '#f6f7f9']]) { g.beginPath(); g.arc(px, py, r * u, 0, 7); g.fillStyle = c; g.fill(); }
+      });
+      const from = chosen[0]?.time ?? 0;
+      return (g, now) => {
+        g.drawImage(back, 0, 0);
+        g.save(); g.translate(cx, cy); if (now != null) g.rotate((now - from) * .8); g.imageSmoothingQuality = 'high'; g.drawImage(disc, -R, -R); g.restore();
+        g.drawImage(front, 0, 0);
+        let y = top;
+        blocks.forEach((b, i) => {
+          const at = b.line.time ?? 0, on = now == null ? (i === focus || !timedSong ? 1 : 0) : bezier((now - at + .1) / .4), gone = now == null || !blocks[i + 1] ? 0 : bezier((now - (blocks[i + 1].line.time ?? 1e9) + .1) / .4);
+          if (now != null && b.timed && on > 0 && gone <= 0) paint(g, b, o.align, a.x, y, a.w, ink, 1, r => sung(r, now), .42);
+          else if (now == null && on && o.fill < 1) paint(g, b, o.align, a.x, y, a.w, ink, 1, shareOf(b, o.fill), .42);
+          else paint(g, b, o.align, a.x, y, a.w, ink, .42 + .58 * Math.max(0, on - gone));
+          y += b.h + size * .4;
+        });
+      };
+    },
+    /** Words: one line at a time in letters as large as they go. In a video every word comes when it is sung. */
+    kata() {
+      const a = coverPic && !wide ? { ...area, y: area.y + area.h * .12, h: area.h * .88 } : area, told = chosen.map(l => ({ ...l, time: l.time ?? 0, end: l.end ?? (l.time ?? 0) + 4 }));
+      const sub = i => chosen[i]?.sub?.length ? lay({ text: '', sub: chosen[i].sub }, 84 * u, a.w) : null;
+      const set = whole => verses(told, a.w / a.h, whole).map(v => {
+        const s = sub(v.line), room = a.h - (s ? s.h + 30 * u : 0), k = Math.min(1, o.size ?? 1);
+        const probe = v.rows.map(r => { pen.font = fontFor(100); const gap = pen.measureText(' ').width; let x = 0; const words = r.words.map(w => { const wide = pen.measureText(w.text).width, at = x; x += wide + (w.space ? gap : 0); return { ...w, x: at, wide }; }); const last = words.at(-1); return { words, wide: last.x + last.wide, scale: r.scale }; });
+        const fit = fillRows(probe.map(r => ({ scale: r.scale, wide: r.wide / 100 * r.scale, tall: r.scale })), a.w * k, room * k), used = fit.height + (s ? s.h + 30 * u : 0);
+        let y = a.y + (a.h - used) / 2;
+        const rows = probe.map((r, i) => { const cap = r.scale * fit.sizes[i], w = r.wide * cap / 100, row = { ...r, cap, y: y + cap, x: rowX(o.align, a.x, a.w, w), k: cap / 100 }; y += cap + fit.gap; return row; });
+        return { ...v, rows, sub: s, subY: y - fit.gap + 30 * u };
+      });
+      const sets = set(false), stills = set(true);
+      const back = fixed(g => { if (glass) { ground(g, null); pane(g, box.x, box.y, box.r - box.x, area.h + pad * 2, 64 * u); } pill(g, box.x); });
+      const word = (g, r, w, alpha, zoom = 1) => { g.save(); g.globalAlpha *= alpha; g.translate(r.x + (w.x + w.wide / 2) * r.k, r.y - r.cap / 2); g.scale(zoom, zoom); g.fillText(w.text, -w.wide * r.k / 2, r.cap / 2); g.restore(); };
+      return (g, now) => {
+        g.drawImage(back, 0, 0);
+        let v = stills.find(s => s.line === focus) ?? stills[0], leave = 0;
+        if (now != null) { const i = sets.findLastIndex(s => s.start - .08 <= now); v = sets[i]; if (sets[i + 1]) leave = clamp((now - sets[i + 1].start + .26) / .18, 0, 1); }
+        if (!v) return;
+        g.save(); g.fillStyle = rgba(ink); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.globalAlpha = 1 - leave;
+        const count = v.rows.reduce((n, r) => n + r.words.length, 0); let n = 0;
+        for (const r of v.rows) {
+          g.font = fontFor(r.cap);
+          for (const w of r.words) { const e = now == null ? 1 : spring((now - w.time + .08) * 1.3); n++; if (e > 0) word(g, r, w, now == null ? (n / count <= o.fill + .001 ? 1 : .4) : Math.min(1, e * 1.4), .82 + .18 * e); }
+        }
+        if (v.sub) paint(g, v.sub, o.align, a.x, v.subY, a.w, ink, 1);
+        g.restore();
       };
     },
     /** Player: the song as it looks while it plays. */
@@ -406,8 +507,12 @@ export function lyricPainter({ o, t, lines, picked, art, pal, scale = 1, seconds
       };
     },
   };
+  const brand = o.brand && fixed(g => {
+    const y = H - (tall ? 130 : 46) * u, cap = 23 * u; g.font = capFont('Plus Jakarta Sans', 650, cap); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    const w = g.measureText('rythMe').width + cap * 2, x = (W - w) / 2; g.globalAlpha = .8; g.fillStyle = rgba(ink); logo(g, x, y, cap * 1.5, rgba(ink)); g.fillText('rythMe', x + cap * 2, y + cap / 2);
+  });
   const draw = (chosen.length || o.look === 'pemutar' ? looks[o.look] : () => () => {})();
-  return { W, H, ink, draw(g, now = null) { g.save(); g.clearRect(0, 0, W, H); ground(g, now); draw(g, now); g.restore(); } };
+  return { W, H, ink, draw(g, now = null) { g.save(); g.clearRect(0, 0, W, H); ground(g, now); draw(g, now); if (brand) g.drawImage(brand, 0, 0); g.restore(); } };
 }
 /** Colours that go with a cover: for flat grounds and for the text. */
 export const groundColors = pal => [...pal.slice(0, 4).flatMap(p => [tone(p.h, Math.min(p.c, 60), 34), tone(p.h, Math.min(p.c, 46), 80)]).slice(0, 7), INK, PAPER];

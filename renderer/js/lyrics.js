@@ -1,8 +1,8 @@
 // Synced lyrics: per-word or per-line highlighting, chords above words,
 // translation under lines, a choice of sources and a timing offset per song.
-import { state, save, emit, on, setSetting, resetSettings } from './state.js';
+import { state, save, emit, on, whileShown, setSetting, resetSettings } from './state.js';
 import { player, seek, toggle as playToggle } from './player.js';
-import { el, icon, sheet, toast, debounce, segmented, slider, toggle } from './ui.js';
+import { el, icon, sheet, popover, toast, debounce, segmented, slider, toggle } from './ui.js';
 import { moves } from './motion.js';
 import { chordsFor, chordLabel, chordsEnabled, chordPopover, chordClock } from './chords.js';
 import { say, point } from './i18n.js';
@@ -531,18 +531,65 @@ function updateBreak(i, t) {
 // ---- Lyric tools: "Lirik" sheet + tabbed "Atur lirik" --------------
 const fmtOff = v => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', point) + say(' dtk');
 
-/** The "Lirik" options sheet (tiles): fullscreen, chords, lyric setup, display, sound. */
-export function lyricOptions() {
-  const build = () => {
-    const tile = (ic, title, sub, onClick, on = false) => el('button.lyopt' + (on ? '.on' : ''), { on: { click: onClick } },
-      icon(ic, { size: 20 }), el('span.lyopt-t', { textContent: title }), el('span.lyopt-s', { textContent: sub }));
-    return el('div.lyric-opts', {},
-      tile('ambient', say('Mode ambient'), say('Lirik memenuhi layar'), () => { s.close(); import('./ambient.js').then(m => m.ambient(true)); }),
-      tile('settings', say('Atur lirik'), say('Sumber, waktu, terjemahan'), () => { s.close(); lyricSetup('versi'); }),
-      tile('image', say('Tampilan lirik'), say('Cara baca, ukuran, susunan'), () => { s.close(); lyricSetup('tampilan'); }));
-  };
-  const s = sheet(say('Lirik'), build(), { cls: 'sheet-lyric-opts' });
+/** The styles in small: lines, bubbles, big words, a typewriter. */
+const [ON, OFF] = ['fill="currentColor"', 'fill="currentColor" opacity=".34"'];
+const bar = (x, y, w, how, h = 4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" ${how}/>`;
+const STYLE_PICS = {
+  lines: bar(9, 7, 30, OFF) + bar(9, 17, 42, ON, 6) + bar(9, 29, 34, OFF),
+  chat: `<path d="M12 5h22a6 6 0 0 1 0 12H12a6 6 0 0 1 0-12z" ${OFF}/><path d="M27 22h22a6 6 0 0 1 6 6c0 3 .4 5.2 2.2 7-2.6.3-4.6-.3-6-1.4A6 6 0 0 1 49 34H27a6 6 0 0 1 0-12z" ${ON}/>`,
+  story: bar(8, 5, 18, OFF, 7) + bar(30, 5, 22, ON, 7) + bar(8, 16, 44, ON, 10) + bar(8, 30, 26, OFF, 6),
+  type: `${[9, 16, 23, 30].map(x => bar(x, 9, 5, OFF)).join('')}${[9, 16, 23, 30, 37].map(x => bar(x, 24, 5, ON)).join('')}<rect x="46" y="19" width="2.5" height="13" ${ON}/>`,
+};
+
+/** The menu of the lyrics: what one wants to change while reading along. Everything else is one press further, in "Atur lirik". */
+export function lyricOptions(e) {
+  popover(e.currentTarget, say('Lirik'), close => {
+    const s = state.settings, more = tab => { close(); lyricSetup(tab); };
+    const styles = el('div.lm-styles', { attrs: { role: 'radiogroup', 'aria-label': say('Gaya lirik') } });
+    const size = slider(say('Ukuran teks'), { min: 18, max: 40, value: s.lyricSize, format: v => `${v}px`, onInput: v => setSetting('lyricSize', v) });
+    const drawStyles = () => {
+      for (const b of styles.children) { const on = b.dataset.style === s.lyricStyle; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }
+      size.hidden = s.lyricStyle === 'story'; // fills its place by itself
+    };
+    styles.append(...LYRIC_STYLES.map(([v, label]) => el('button', { dataset: { style: v }, attrs: { role: 'radio' }, on: { click: () => { setSetting('lyricStyle', v); drawStyles(); } } },
+      el('i', { innerHTML: `<svg viewBox="0 0 60 40" aria-hidden="true">${STYLE_PICS[v]}</svg>` }), label)));
+
+    /** A tile that switches something and stays open. */
+    const flip = (ic, label, isOn, words, run) => {
+      const status = el('small'), b = el('button.cp-tile', { on: { click: async () => { const p = run(!isOn()); draw(); await p; draw(); } } }, icon(ic), el('span', { textContent: label }), status);
+      const draw = () => { b.classList.toggle('on', isOn()); b.setAttribute('aria-pressed', String(isOn())); status.textContent = isOn() ? words() : say('Mati'); };
+      draw();
+      return b;
+    };
+    const out = el('output'), step = (ic, label, by) => el('button.ibtn.lm-step', { title: label, attrs: { 'aria-label': label }, on: { click: () => shift(offsetFor(lyr.track.id) + by) } }, icon(ic, { size: 16 }));
+    const showTime = () => { const v = offsetFor(lyr.track?.id); out.textContent = fmtOff(v); out.classList.toggle('set', !!v); };
+    const shift = v => { state.lyricOffset[lyr.track.id] = Math.round(v * 100) / 100; save('lyricOffset'); showTime(); };
+    const time = el('div.lm-time', {}, el('span', { textContent: say('Waktu lirik') }), step('minus', say('Lirik lebih lambat 0,5 detik'), -.5), out, step('plus', say('Lirik lebih cepat 0,5 detik'), .5));
+    const from = el('button.lm-from', { title: say('Ganti versi lirik'), on: { click: () => more('versi') } });
+    const none = el('p.lm-none', { textContent: say('Lagu ini belum punya lirik. Cari dengan kata lain, atau tulis sendiri.') });
+    const drawSong = () => { // the song can change while the menu is open
+      const d = lyr.data, some = d.synced.length || d.plain;
+      from.replaceChildren(some ? d.source || say('Versi') : say('Cari lirik'), icon('chevron-right', { size: 14 }));
+      from.hidden = !lyr.track;
+      time.hidden = !d.synced.length;
+      none.hidden = !!some || lyr.loading || !lyr.track;
+      showTime();
+    };
+    drawStyles(); drawSong();
+    whileShown(time, ['lyrics'], drawSong);
+    return [
+      el('header.lm-head', {}, el('h2', { textContent: say('Lirik') }), from),
+      none, styles, size,
+      el('div.cp-tiles.lm-tiles', {},
+        flip('text', say('Huruf Latin'), () => !!s.lyricRomaji, () => say('Nyala'), setRomaji),
+        flip('translate', say('Terjemahan'), () => lyr.showTranslation, () => LANGS.find(l => l[0] === s.translateTo)?.[1] ?? say('Nyala'), setTranslation)),
+      time,
+      el('button.cp-link', { on: { click: () => more('tampilan') } }, el('span', { textContent: say('Semua pengaturan lirik') }), icon('chevron-right', { size: 16 })),
+    ];
+  }, { beside: document.querySelector('#np') });
 }
+
+const LANGS = [['id', say('Indonesia')], ['en', say('Inggris')], ['jv', say('Jawa')], ['su', say('Sunda')], ['ms', say('Melayu')], ['ja', say('Jepang')], ['ko', say('Korea')], ['zh', say('Mandarin')], ['ar', say('Arab')], ['es', say('Spanyol')]];
 
 /** The tabbed "Atur lirik" sheet: Bahasa · Waktu · Versi · Tampilan. */
 export function lyricSetup(start = 'versi') {
@@ -562,13 +609,12 @@ function tabContent(k) {
 }
 
 function bahasaTab() {
-  const langs = [['id', say('Indonesia')], ['en', say('Inggris')], ['jv', say('Jawa')], ['su', say('Sunda')], ['ms', say('Melayu')], ['ja', say('Jepang')], ['ko', say('Korea')], ['zh', say('Mandarin')], ['ar', say('Arab')], ['es', say('Spanyol')]];
   return el('div.stack', {},
     toggle(say('Huruf Latin'), !!state.settings.lyricRomaji, v => setRomaji(v), say('Ubah aksara non-Latin (Jepang, Korea, Mandarin, dll.) jadi huruf Latin supaya bisa dibaca.')),
     toggle(say('Terjemahkan lirik'), lyr.showTranslation, v => setTranslation(v), say('Tampilkan terjemahan di bawah tiap baris.')),
     el('label.ls-row', {}, el('span', { textContent: say('Terjemahkan ke') }),
       el('select.input', { on: { change: e => { setSetting('translateTo', e.target.value); lyr.translation = null; if (lyr.showTranslation) setTranslation(true); } } },
-        ...langs.map(([v, l]) => el('option', { value: v, textContent: l, selected: state.settings.translateTo === v })))));
+        ...LANGS.map(([v, l]) => el('option', { value: v, textContent: l, selected: state.settings.translateTo === v })))));
 }
 
 function waktuTab() {

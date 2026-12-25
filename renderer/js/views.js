@@ -3,7 +3,7 @@ import { state, save, emit, on, whileShown, isLiked, toggleLike, newPlaylist, ad
 import { player, playList, playNext, addToQueue, startRadio, toggle, shuffled, unmatched, onDisk, playable } from './player.js';
 import { offline, checkNet } from './net.js';
 import { listed, newRow, pick, setUp } from './select.js';
-import { el, $, icon, iconBtn, fmt, menu, sheet, toast, cover, playIcon, setPlayIcon, large } from './ui.js';
+import { el, $, icon, iconBtn, blank, fmt, menu, sheet, toast, cover, playIcon, setPlayIcon, large } from './ui.js';
 import { jumpToReff, hasReff } from './lyrics.js';
 import { leavePage, enterPage, moves } from './motion.js';
 import { downloadItem, downloadAll, canDownload } from './download-ui.js'; // not ./downloads.js: that one imports this file
@@ -163,7 +163,7 @@ export function addToPlaylistSheet(tracks, after) {
 export function prompt2(title, value = '') {
   return new Promise(resolve => {
     let done = false;
-    const input = el('input.input', { value, on: { keydown: e => { if (e.key === 'Enter') finish(input.value.trim()); } } });
+    const input = el('input.input', { value, attrs: { 'aria-label': title }, on: { keydown: e => { if (e.key === 'Enter') finish(input.value.trim()); } } });
     const finish = v => { if (done) return; done = true; resolve(v || null); s.close(); };
     const s = sheet(title, el('div.stack', {}, input, el('div.row-center', {}, el('button.pill.primary', { textContent: say('Simpan'), on: { click: () => finish(input.value.trim()) } }))),
       { onClose: () => { if (!done) { done = true; resolve(null); } } });
@@ -252,7 +252,7 @@ export async function playItem(item) {
 const row = items => el('div.row-scroll', {}, ...items.map(card));
 
 // ---- Library ---------------------------------------------------------------------------
-pages.podcasts = () => [head(say('Podcast##many')), state.podcasts.length ? el('div.grid-cards', {}, ...state.podcasts.map(card)) : el('p.empty', { textContent: say('Cari podcast di halaman Cari, lalu simpan di sini.') })];
+pages.podcasts = () => [head(say('Podcast##many')), state.podcasts.length ? el('div.grid-cards', {}, ...state.podcasts.map(card)) : blank('podcast', say('Cari podcast di halaman Cari, lalu simpan di sini.'))];
 
 /** A Putar button that turns into Jeda while its own list is playing. */
 function playToggle(list, source) {
@@ -345,7 +345,7 @@ function localPlaylistPage(id) {
       kind: 'Playlist', title: p.title, thumb: p.thumb || p.tracks[0]?.thumb, actions: playButtons(songs, p.title, [p.tracks.some(canDownload) ? downloadAll(() => p.tracks, p.title) : null, more]),
       sub: say`${songs.length} lagu · ${fmt(songs.reduce((s, t) => s + (t.duration || 0), 0))}`,
     }),
-    songs.length ? trackList(songs, { source: p.title, playlistId: p.id }) : el('p.empty', { textContent: p.tracks.length ? say('Belum ada lagu di sini yang tersimpan di PC.') : say('Playlist ini masih kosong. Tambahkan lagu lewat menu ⋯ di lagu mana pun.') }),
+    songs.length ? trackList(songs, { source: p.title, playlistId: p.id }) : blank('music', p.tracks.length ? say('Belum ada lagu di sini yang tersimpan di PC.') : say('Playlist ini masih kosong. Tambahkan lagu lewat menu ⋯ di lagu mana pun.')),
   ];
 }
 on('playlists', () => {
@@ -354,6 +354,11 @@ on('playlists', () => {
 });
 
 // ---- Artist --------------------------------------------------------------------------
+/** The headings YouTube Music gives, in the language of the app; one it does not know stays as it came. */
+const ARTIST_PARTS = {
+  'Top songs': say('Lagu teratas'), Songs: say('Lagu'), Albums: say('Album##many'), 'Singles & EPs': say('Singel & EP'), Videos: say('Video##many'), 'Live performances': say('Penampilan langsung'),
+  'Featured on': say('Muncul di'), 'Fans might also like': say('Penggemar juga suka'), Podcasts: say('Podcast##many'), 'Latest episodes': say('Episode terbaru'),
+};
 pages.artist = async ({ item }) => {
   const a = await api.yt.artist(item.id);
   const top = a.sections.find(s => s.items[0]?.type === 'track');
@@ -363,7 +368,7 @@ pages.artist = async ({ item }) => {
       actions: top ? el('div.play-pair', {}, playToggle(top.items, a.title),
         el('button.pill', { on: { click: () => startRadio(top.items[0]) } }, icon('radio', { size: 16 }), say('Radio artis'))) : null,
     }),
-    ...a.sections.flatMap(s => [section(s.title), s.items[0].type === 'track' ? trackList(s.items, { source: a.title }) : row(s.items)]),
+    ...a.sections.flatMap(s => [section(ARTIST_PARTS[s.title] ?? s.title), s.items[0].type === 'track' ? trackList(s.items, { source: a.title }) : row(s.items)]),
   ];
 };
 

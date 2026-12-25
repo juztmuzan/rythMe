@@ -1,7 +1,7 @@
 // Settings > Pemutaran, and its pages: Musik pagi, Rutinitas and Jam tidur.
 import { state, setSetting, on, whileShown } from './state.js';
 import { player, outputNow, outputName } from './player.js';
-import { el, icon, fill, sheet, toggle, slider, segmented, toast } from './ui.js';
+import { el, icon, blank, fill, sheet, toggle, slider, segmented, toast } from './ui.js';
 import { registerPage, head, go, rerender, route } from './views.js';
 import { group, item, rowEl, linkRow, choices, pickRow } from './rows.js';
 import { sleep, setSleep, nightText, nightSkipped, skipNight, nextOf, plan, put, drop, SOURCES, MOOD_SOURCES } from './automation.js';
@@ -118,6 +118,7 @@ registerPage('wakes', () => {
   return [
     head(say('Musik pagi'), el('button.pill.primary', { on: { click: () => wakeSheet() } }, icon('plus', { size: 16 }), say('Tambah musik pagi'))),
     el('p.muted.page-note', { textContent: next ? say`Berbunyi ${whenText(next)}` : state.wakes.length ? say('Tidak berbunyi') : say('Bangun dengan playlist kamu') }),
+    state.wakes.length ? null : blank('sun', say('Belum ada musik pagi')),
     ...[...state.wakes].sort((a, b) => a.hour * 60 + a.minute - b.hour * 60 - b.minute).map(w => entry(
       clock(w.hour * 60 + w.minute), w.title || SOURCES.find(x => x[0] === w.from)?.[1] || '', w.on, `${daysText(w.days)} · ${w.random ? say('lagu acak') : say('lagu pertama')}`,
       { open: () => wakeSheet(w), flip: v => { w.on = v; put('wakes', w); } })),
@@ -162,7 +163,7 @@ registerPage('routines', () => {
   return [
     head(say('Rutinitas'), el('button.pill', { on: { click: () => full() || routineSheet({ on: true, trigger: 'time', hour: 22, minute: 0, days: [], actions: {}, text: '' }, true) } }, icon('plus', { size: 16 }), say('Tambah rutinitas'))),
     el('section.surface.write', {}, el('strong', { textContent: say('Tulis rutinitas') }), el('div.write-row', {}, input, button(say('Buat dari kalimat'), make, '.primary'))),
-    !state.routines.length ? el('p.empty', { textContent: say('Belum ada rutinitas') }) : null,
+    !state.routines.length ? blank('clock', say('Belum ada rutinitas')) : null,
     ...state.routines.map(r => {
       const at = r.trigger === 'time' ? r.on && nextOf(r) : null;
       return entry(r.trigger === 'time' ? clock(r.hour * 60 + r.minute) : TRIGGERS.find(t => t[0] === r.trigger)[1], actionText(r.actions), r.on,

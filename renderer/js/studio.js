@@ -1,6 +1,6 @@
 // What the two share studios (lyric card, song poster) have in common: the window with
 // its preview and tools, the fonts, colours taken from a cover, recording and saving.
-import { el, icon, sheet, toast, fmt, clamp, loadImage, bigger, savedToast } from './ui.js';
+import { el, icon, iconBtn, sheet, toast, fmt, clamp, loadImage, bigger, savedToast } from './ui.js';
 import { fx } from './perf.mjs';
 import { slideLens } from './glasstabs.js';
 import { captureAudio } from './capture.js';
@@ -146,15 +146,16 @@ export function grain(g, W, H, amount) {
 // ---- The window --------------------------------------------------------------------------
 /** A studio: the picture on the left, tools on the right, sending at the bottom.
  *  tools: [[id, icon, label, build() → nodes]]. A tool is built again each time it is opened. */
-export function studio(title, { stage, bar = [], tools, actions, start, onClose, mayClose, onShow }) {
-  const panel = el('div.ed-panel');
-  const tabs = el('div.ed-tabs', { attrs: { role: 'tablist' } });
+export function studio(title, { stage, bar = [], tools, actions, steps, art, start, onClose, mayClose, onShow }) {
+  const panel = el('div.ed-panel', { attrs: { role: 'tabpanel' } });
+  const tabs = el('div.ed-tabs', { attrs: { role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': title } });
   let current = null, lens = null;
   const show = (id, animate = true) => {
     const same = current === id, top = same ? panel.scrollTop : 0;
     current = id;
     for (const b of tabs.querySelectorAll('button')) { const on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); if (on) lens?.to(b, animate); }
-    panel.replaceChildren(...tools.find(t => t[0] === id)[3]().flat().filter(Boolean));
+    const [, , name, build] = tools.find(t => t[0] === id);
+    panel.replaceChildren(el('h3.ed-title', { textContent: name }), ...build().flat().filter(Boolean));
     panel.scrollTop = top;
     onShow?.(id);
   };
@@ -162,12 +163,20 @@ export function studio(title, { stage, bar = [], tools, actions, start, onClose,
   const fill = el('i'), text = el('span'), stop = el('button.pill', { textContent: say('Hentikan') });
   const busy = el('div.ed-busy', { hidden: true }, el('div.progress', {}, fill), text, stop);
   const foot = el('footer.ed-foot', {}, busy, el('div.ed-actions', {}, actions));
-  const s = sheet(title, el('div.ed', {}, el('div.ed-stage', {}, stage, bar.length ? el('div.ed-bar', {}, bar) : null), el('div.ed-side', {}, tabs, panel, foot)), { cls: 'ed-sheet', onClose, mayClose });
-  lens = slideLens(tabs, 'x');
+  const s = sheet(title, el('div.ed', {}, el('div.ed-stage', {}, stage, bar.length || steps ? el('div.ed-bar', {}, bar, steps?.buttons) : null), el('div.ed-side', {}, tabs, panel, foot)), { cls: 'ed-sheet', onClose, mayClose });
+  const backdrop = url => stage.style.setProperty('--ed-art', url ? `url("${url}")` : 'none');
+  backdrop(art);
+  if (steps) s.panel.addEventListener('keydown', e => { // the same keys as in any editor; a text field keeps its own
+    const key = e.key.toLowerCase();
+    if (!e.ctrlKey || e.altKey || !'zy'.includes(key) || e.target.matches('textarea, input[type=text], input:not([type])')) return;
+    e.preventDefault(); e.stopPropagation(); if (key === 'y' || e.shiftKey) steps.redo(); else steps.undo();
+  });
+  lens = slideLens(tabs, 'y');
   show(start ?? tools[0][0], false);
-  setTimeout(() => tabs.querySelector('.on').focus({ preventScroll: true })); // not the time bar
+  s.panel.tabIndex = -1;
+  requestAnimationFrame(() => s.panel.focus({ preventScroll: true })); // not the time bar, and no ring around a tab nobody chose
   return {
-    ...s, show, refresh: () => show(current, false), get tool() { return current; },
+    ...s, show, backdrop, refresh: () => show(current, false), get tool() { return current; },
     /** Show how far a recording is; null when it is over. */
     busy(part, label, onStop) {
       busy.hidden = part == null; foot.classList.toggle('is-busy', part != null);
@@ -175,6 +184,17 @@ export function studio(title, { stage, bar = [], tools, actions, start, onClose,
       fill.style.width = `${clamp(part, 0, 1) * 100}%`; text.textContent = label; stop.hidden = !onStop; stop.onclick = onStop ?? null;
     },
   };
+}
+/** Undo and redo for an editor. read() gives its whole state as text, write(text) puts one back. */
+export function history(read, write) {
+  let past = [], future = [], saved = read(), timer = 0;
+  const undoBtn = iconBtn('undo', `${say('Urungkan')} (Ctrl+Z)`, () => undo(), { cls: 'round' }), redoBtn = iconBtn('redo', `${say('Ulangi##langkah')} (Ctrl+Y)`, () => redo(), { cls: 'round' });
+  const marks = () => { undoBtn.disabled = !past.length; redoBtn.disabled = !future.length; };
+  const note = () => { clearTimeout(timer); timer = 0; const now = read(); if (now === saved) return; past.push(saved); if (past.length > 80) past.shift(); saved = now; future = []; marks(); };
+  const travel = (from, to) => { note(); if (!from.length) return; to.push(saved); saved = from.pop(); marks(); write(saved); };
+  const undo = () => travel(past, future), redo = () => travel(future, past);
+  marks();
+  return { note, undo, redo, buttons: [undoBtn, redoBtn], step() { clearTimeout(timer); timer = setTimeout(note, 350); } }; // one step per gesture, not per pixel
 }
 export const group = (label, ...kids) => el('section.ed-group', {}, label ? el('h3', { textContent: label }) : null, ...kids.flat().filter(Boolean));
 /** Tiles to choose from. items: [value, label, picture node]. */

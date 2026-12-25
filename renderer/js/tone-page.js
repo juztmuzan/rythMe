@@ -1,7 +1,7 @@
 // Bentuk suara: sound styles, saved sounds, headphone correction, the feel pad, bass, room, speed and the curve.
 import { state, save, setSetting, newId, on, whileShown } from './state.js';
 import { applyRate, outputNow, outputName, isHeadset } from './player.js';
-import { el, icon, iconBtn, fill, fold as foldPart, sheet, slider, toast, debounce } from './ui.js';
+import { el, icon, iconBtn, fill, fold as foldPart, sheet, slider, toast, debounce, clamp } from './ui.js';
 import { SHELF, bandsOf, shelvesOf, turnOf } from './styles.mjs';
 import { registerPage, head, prompt2 } from './views.js';
 import { group, linkRow } from './rows.js';
@@ -132,11 +132,25 @@ registerPage('tone', () => {
   compare.addEventListener('keydown', e => { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); hold(true); } });
   compare.addEventListener('keyup', () => hold(false));
 
+  const svg = (tag, cls) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); if (cls) n.setAttribute('class', cls); return n; };
+  const chart = cls => { const n = svg('svg', cls), a = svg('path', 'c-sum'), b = svg('path', 'c-own'); n.setAttribute('viewBox', '0 0 1000 280'); n.setAttribute('preserveAspectRatio', 'none'); n.setAttribute('aria-hidden', 'true'); n.append(a, b); return n; };
+
   // Atur manual: warm to bright across, open to near upwards.
-  const knob = el('i.feel-knob'), name = el('strong');
-  const starts = STARTS.map(([, label, hint, tone]) => { const p = decompose(tone); return el('button.feel-dot' + (p.y > 0.6 ? '.low' : ''), { style: place(p), attrs: { 'aria-label': `${label}. ${hint}` }, on: { pointerdown: e => e.stopPropagation(), click: () => setTone([...tone]) } }, el('span', { textContent: label })); });
+  const knob = el('i.feel-knob'), name = el('strong'), tip = el('small.muted');
+  // Ready-made tones: a dot in the field and its name below; either one lights up the other.
+  const starts = STARTS.map(([, label, hint, tone]) => {
+    const use = () => setTone([...tone]), p = decompose(tone);
+    const dot = el('button.feel-dot' + (p.y > 0.6 ? '.low' : ''), { style: place(p), tabIndex: -1, attrs: { 'aria-hidden': 'true' }, on: { pointerdown: e => e.stopPropagation(), click: use } }, el('span', { textContent: label }));
+    const pick = el('button.pill.small.feel-start', { textContent: label, title: hint, on: { click: use } });
+    for (const [a, b] of [[dot, pick], [pick, dot]]) for (const [when, on] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]]) a.addEventListener(when, () => b.classList.toggle('near', on));
+    return { dot, pick, hint, tone };
+  });
+  const side = (cls, ic, label) => el('span.feel-side.' + cls, {}, icon(ic, { size: 15 }), label);
+  const shape = chart('feel-curve');
   const pad = el('div.feel', { tabIndex: 0, attrs: { role: 'application', 'aria-label': say('Rasa. Panah kiri dan kanan: hangat ke terang. Panah atas dan bawah: dekat ke lapang.') } },
-    el('span.f-l', { textContent: say('Hangat') }), el('span.f-r', { textContent: say('Terang##nada') }), el('span.f-t', { textContent: say('Dekat') }), el('span.f-b', { textContent: say('Lapang') }), ...starts, knob);
+    el('i.feel-glow'), shape, el('i.feel-line.across'), el('i.feel-line.down'),
+    side('f-l', 'flame', say('Hangat')), side('f-r', 'sun', say('Terang##nada')), side('f-t', 'user', say('Dekat')), side('f-b', 'expand', say('Lapang')), ...starts.map(x => x.dot), knob);
+  const neutral = el('button.link', { textContent: say('Kembali ke tengah'), on: { click: () => { const p = { ...feel, x: 0, y: 0 }; setTone(compose(p), p); } } });
   const moveTo = (x, y) => { const p = { ...feel, x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) }; setTone(compose(p), p); };
   let grab = null;
   pad.addEventListener('pointerdown', e => {
@@ -160,8 +174,6 @@ registerPage('tone', () => {
   for (const [row, back] of [[bass, () => { const p = { ...feel, bass: 0 }; setTone(compose(p), p); }], [treble, () => setShelf('treble', 0)], [room, () => setRoom(0)], [turn, () => setTurn(1)]]) row.querySelector('input').addEventListener('dblclick', back);
 
   // Kurva nada: a point per band; drag anywhere and the nearest one follows.
-  const svg = (tag, cls) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); if (cls) n.setAttribute('class', cls); return n; };
-  const chart = cls => { const n = svg('svg', cls), a = svg('path', 'c-sum'), b = svg('path', 'c-own'); n.setAttribute('viewBox', '0 0 1000 280'); n.setAttribute('preserveAspectRatio', 'none'); n.setAttribute('aria-hidden', 'true'); n.append(a, b); return n; };
   const TOP = LIMIT + 2, toY = v => 50 - v / TOP * 50;
   const small = chart('c-small'), big = chart('c-big'), read = el('output.tone-read'), trim = el('small.muted');
   const points = BANDS.map((f, i) => el('i.c-point', { style: `left:${i * 10 + 5}%` }));
@@ -190,8 +202,12 @@ registerPage('tone', () => {
     drawMine();
     ear.querySelector('strong').textContent = deviceKey();
     ear.setValue(fix ? say`Dikoreksi: ${fix.name}` : say('Biarkan asli'));
-    knob.style.cssText = place(feel);
+    pad.style.setProperty('--x', (clamp(feel.x, -1, 1) + 1) / 2); pad.style.setProperty('--y', (1 - clamp(feel.y, -1, 1)) / 2);
     name.textContent = feelName(feel);
+    let on = null;
+    for (const x of starts) { const now = same(s.tone, x.tone); if (now) on = x; x.dot.classList.toggle('on', now); x.pick.classList.toggle('on', now); x.pick.setAttribute('aria-pressed', String(now)); }
+    tip.textContent = on ? on.hint : say('Geser titiknya, atau mulai dari salah satu nada di atas.');
+    neutral.hidden = Math.abs(feel.x) < .02 && Math.abs(feel.y) < .02;
     bass.setValue(Math.max(-1, Math.min(1, Math.round(feel.bass * 20) / 20)));
     treble.setValue(s.treble); room.setValue(s.reverb); turn.setValue(s.turn);
     trim.textContent = down ? say`Diturunkan ${String(down).replace('.', point)} dB agar tidak pecah` : say('Sepuluh pita, dari bass sampai desis');
@@ -199,6 +215,7 @@ registerPage('tone', () => {
     bands.forEach((b, i) => { b.value = s.tone[i]; });
     points.forEach((p, i) => { p.style.top = toY(s.tone[i]) + '%'; });
     const own = curvePath(bandFilters(s.tone)), sum = others.length || !same(total, s.tone) ? curvePath([...bandFilters(total), ...others]) : '';
+    shape.children[1].setAttribute('d', `${own}L1010 290L-10 290Z`);
     for (const c of [small, big]) { c.children[0].setAttribute('d', sum); c.children[1].setAttribute('d', own); }
   }
   draw();
@@ -210,7 +227,7 @@ registerPage('tone', () => {
     ...group(say('Pilih suara'), styles, about, mine),
     ...group(say('Dengar pakai'), ear),
     ...group(say('Atur manual'),
-      el('div.tone-card', {}, pad, el('div.feel-foot', {}, el('span', {}, name, el('small.muted', { textContent: say('Titik kecil di bidang adalah nada awal. Ketuk untuk memakai.') })), compare)),
+      el('div.tone-card', {}, pad, el('div.feel-starts', { attrs: { role: 'group', 'aria-label': say('Nada awal') } }, ...starts.map(x => x.pick)), el('div.feel-foot', {}, el('span', {}, el('span.feel-name', {}, name, neutral), tip), compare)),
       el('div.tone-card.tone-sliders', {}, bass, treble),
       el('div.tone-card.tone-sliders', {}, room, turn, el('small.muted', { textContent: say('Laju mengubah kecepatan dan nada sekaligus, seperti piringan hitam.') })),
       el('div.tone-card', {}, fold, inner)));

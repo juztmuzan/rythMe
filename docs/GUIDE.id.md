@@ -78,23 +78,25 @@ rythMe memberi tahu berapa lagu yang tidak ditemukan.
 
 ## Lirik
 
-Buka tab **Lirik** di panel lagu. Tombol **Aa** di atasnya berisi semua hal tentang lirik.
+Buka tab **Lirik** di panel lagu. Tombol **Aa** di atasnya membuka menu kecil berisi yang biasa diubah sambil membaca: gaya, ukuran teks, huruf Latin, terjemahan, dan waktu. Sisanya ada di **Semua pengaturan lirik**, di ujung menu itu.
 
 | Kamu ingin | Buka |
 |---|---|
-| mengganti gaya, huruf, ukuran, atau cahaya | **Aa → Tampilan lirik** |
-| memilih versi lain, atau mematikan satu sumber | **Aa → Atur lirik → Versi** |
-| menggeser lirik yang terlalu cepat atau lambat | **Aa → Atur lirik → Waktu** |
-| menerjemahkan, atau membacanya dalam huruf Latin | **Aa → Atur lirik → Bahasa** |
-| menulis atau menempel lirik sendiri | **Aa → Atur lirik → Versi → Tulis lirik** |
-| mengatur waktunya dengan mengetuk mengikuti lagu | **Aa → Atur lirik → Waktu → Sinkronkan lirik** |
+| mengganti gaya atau ukuran teks | **Aa** |
+| mengganti huruf, cahaya, dan lainnya | **Aa → Semua pengaturan lirik → Tampilan** |
+| memilih versi lain, atau mematikan satu sumber | **Aa**, lalu nama sumber di atasnya |
+| menggeser lirik yang terlalu cepat atau lambat | **Aa → Waktu lirik** |
+| menerjemahkan, atau membacanya dalam huruf Latin | **Aa → Terjemahan** atau **Huruf Latin** |
+| memilih bahasa terjemahannya | **Aa → Semua pengaturan lirik → Bahasa** |
+| menulis atau menempel lirik sendiri | **Aa → Semua pengaturan lirik → Versi → Tulis lirik** |
+| mengatur waktunya dengan mengetuk mengikuti lagu | **Aa → Semua pengaturan lirik → Waktu → Sinkronkan lirik** |
 
 Geseran waktu, versi yang dipilih, dan lirik tulisanmu disimpan untuk lagu itu. Kalau lirik terlambat di semua lagu, misalnya lewat Bluetooth, ubah **Pengaturan → Lirik → Jeda audio**.
 
 ## Suara
 
 - **Untuk sekarang:** **Panel kontrol** mengubah gaya, kecepatan, nada, dan ruang selama lagu diputar. **Atur ulang** mengembalikannya.
-- **Sesuai seleramu:** **Bentuk suara**, di bagian bawah Panel kontrol, berisi gaya suara, bidang *Rasa*, bass dan treble, serta *Kurva nada* sepuluh pita. Tahan **Tahan: dengar asli** untuk membandingkan. **Simpan** menyimpan suara itu dengan nama.
+- **Sesuai seleramu:** **Bentuk suara**, di bagian bawah Panel kontrol, berisi gaya suara, bidang *Rasa* tempat kamu menggeser titik atau memilih nada awal, bass dan treble, serta *Kurva nada* sepuluh pita. Tahan **Tahan: dengar asli** untuk membandingkan. **Simpan** menyimpan suara itu dengan nama.
 - **Untuk headphone-mu:** di Bentuk suara, buka baris di bawah **Dengar pakai**, lalu cari modelmu. rythMe mengingat koreksinya untuk perangkat keluaran itu.
 - **Antarlagu:** **Pengaturan → Pemutaran → Di antara lagu** mempertahankan jeda, melewati bagian hening, atau membuat lagu berbaur. **Kenyaringan lagu** di tempat yang sama menyamakan lagu yang keras dan pelan.
 
@@ -125,7 +127,7 @@ Rutinitas bisa ditulis sebagai kalimat, misalnya *tiap jam 10 malam putar lagu s
 ## Berbagi
 
 - **Lirik:** di tab Lirik, pilih tombol bagikan. Pilih paling banyak delapan baris, atur tampilannya, lalu **Simpan gambar** atau **Buat video**. Video memerlukan lirik yang tersinkron.
-- **Poster:** buka menu ⋯ lagu yang sedang diputar dan pilih **Buat poster**. Muat sampai delapan lagu, dan latarnya bisa foto atau videomu sendiri.
+- **Poster:** buka menu ⋯ lagu yang sedang diputar dan pilih **Buat poster**. Muat sampai delapan lagu; seret sampul kecilnya untuk mengubah urutan. Latarnya bisa foto atau videomu sendiri.
 
 Video direkam selama lagunya diputar, jadi biarkan lagunya berjalan sampai videonya selesai.
 
@@ -182,7 +184,7 @@ Semuanya ada di `%APPDATA%\rythMe`. Tempel itu di bilah alamat File Explorer unt
 
 | Yang terjadi | Yang bisa dilakukan |
 |---|---|
-| Lirik tidak ada, atau salah | **Aa → Atur lirik → Versi**: pilih versi lain, atau cari dengan kata lain. |
+| Lirik tidak ada, atau salah | **Aa → Semua pengaturan lirik → Versi**: pilih versi lain, atau cari dengan kata lain. |
 | Lirik tidak bergerak mengikuti lagu | Versi itu tidak punya waktu. Pilih yang bertanda *tersinkron*, atau pakai **Sinkronkan lirik**. |
 | Terjemahan tidak muncul | Layanan terjemahan gratisnya punya batas. Coba lagi nanti. |
 

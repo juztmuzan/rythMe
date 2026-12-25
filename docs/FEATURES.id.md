@@ -27,11 +27,11 @@ Semua yang bisa dilakukan rythMe. Nama yang *miring* adalah sebutannya di menu b
 - Penyorotan per kata atau per baris. Di *Chat*, gelembung muncul saat dinyanyikan, yang terbaru punya buntut, titik mengetik menandai yang berikutnya, dan penyanyi kedua serta suara latar ada di sisi seberang.
 - Terjemahan, dan huruf Latin untuk aksara Jepang, Mandarin, dan lainnya.
 - *Tulis lirik*, *Sinkronkan lirik* dengan mengetuk mengikuti lagu, dan geseran waktu untuk tiap lagu.
-- *Bagikan lirik*: baris pilihan sebagai gambar atau video yang kata-katanya menyala bersama lagu; tampilan, latar, huruf, warna, dan bentuknya bisa dipilih.
+- *Bagikan lirik*: baris pilihan sebagai gambar atau video yang kata-katanya menyala bersama lagu, bisa dengan terjemahan atau huruf Latin di bawahnya. Ada enam tampilan, enam latar (termasuk fotomu sendiri), huruf, warna, dan bentuk, atau desain acak; tiap langkah bisa diurungkan.
 
 ## Suara
 
-- *Bentuk suara*: sepuluh gaya suara (*Asli*, *Bass tebal*, *Jernih*, *Lirih*, *Konser*, *Keliling* (8D), *Lo-fi*, *Slowed + reverb*, *Speed up*, *Nightcore*), suara yang kamu simpan, bidang *Rasa*, bass dan treble, *Kurva nada* sepuluh pita, koreksi headphone dari AutoEq, ruang, dan laju.
+- *Bentuk suara*: sepuluh gaya suara (*Asli*, *Bass tebal*, *Jernih*, *Lirih*, *Konser*, *Keliling* (8D), *Lo-fi*, *Slowed + reverb*, *Speed up*, *Nightcore*), suara yang kamu simpan, bidang *Rasa* dari hangat ke terang dan dekat ke lapang dengan enam nada awal, bass dan treble, *Kurva nada* sepuluh pita, koreksi headphone dari AutoEq, ruang, dan laju.
 - *Panel kontrol*, di bilah pemutar: gaya, kecepatan, nada, dan ruang lagu yang sedang diputar, bersama timer tidur, *Mode video*, dan musik pagi.
 - Kenyaringan antarlagu yang rata, jeda pendek atau tanpa jeda, atau berbaur selama 1 sampai 10 detik.
 - *Kualitas lagu ini* menunjukkan mutu file atau stream yang sebenarnya. Untuk lagu di PC, seluruh isi filenya dibaca: kerusakan, bit yang terisi, jangkauan frekuensi, bekas kompresi lossy, kualitas yang dinaikkan, kenyaringan, dan clipping, lengkap dengan spektrogram. Untuk lagu YouTube, 30 detik suaranya diperiksa selama lagunya diputar.
@@ -57,7 +57,7 @@ Semua yang bisa dilakukan rythMe. Nama yang *miring* adalah sebutannya di menu b
 - *Mode video*, di *Panel kontrol*, untuk lagu dari YouTube Music: video utuh di kartu berwarna sampul, dengan lirik atau antrean di sampingnya. Klik videonya untuk menjeda; sampul kecil di bilah pemutar menyembunyikan panel supaya videonya lebih lega. *Layar penuh* (tombolnya, atau klik dua kali) hanya menampilkan video, dan kontrolnya menghilang setelah beberapa detik tanpa gerakan. *Pengaturan → Pemutaran → Video musik* bisa membukanya otomatis untuk lagu dari hasil pencarian video, atau mematikannya.
 - *Mode ambient*: jam, sampul, dan lirik di layar penuh, di atas latar berputar yang dibuat dari sampul, atau gelap polos. Sampulnya di kiri, tengah, atau kanan dalam lima ukuran dan tiga bentuk, atau memenuhi sisinya dari atas ke bawah lalu melebur ke latar. Bingkai, gerak, lirik dengan ukuran font sendiri, dan jam bisa diubah, kontrol lagunya bisa disembunyikan, dan semuanya bisa dikembalikan ke awal.
 - *Performa*: Otomatis, Hemat, Seimbang, Maksimal, atau Kustom, untuk PC yang lambat maupun kencang. Delapan efek bisa diatur satu per satu, dan tes 3 detik mencari mode yang cocok untuk PC ini.
-- *Poster lagu*: kartu lagu dari kaca di atas warna sampul, atau di sekelilingmu di foto atau videomu sendiri, dengan cahaya, efek film, tulisan, dan stiker; disimpan sebagai gambar, video dengan suara, atau foto bergerak.
+- *Poster lagu*: kartu lagu dari kaca di atas warna sampul, atau di sekelilingmu di foto atau videomu sendiri, dalam dua belas gaya, dengan cahaya, efek film, tulisan, judul siap pakai, dan stiker. Lagunya diambil dari pustaka, playlist, antrean, atau yang paling sering kamu putar, atau diisi otomatis; disimpan sebagai gambar, video dengan suara, atau foto bergerak.
 - *Kontrol dari HP*: pindai kode QR di Wi-Fi yang sama, lalu putar, cari, sukai, lihat antrean, dan baca liriknya. Mati sampai kamu menyalakannya.
 - Bahasa Inggris dan Indonesia.
 - Cadangkan dan pulihkan pustaka sebagai satu berkas.
