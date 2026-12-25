@@ -132,7 +132,7 @@ api.engine.onSet(next => {
 // ---- Windows media controls (media widgets, keyboard media keys, volume flyout, lock screen)
 // Chromium only reports ordinary media elements to Windows, not an AudioContext,
 // so a silent looping "anchor" plays and pauses with the real player.
-// That makes rythMe a media session Windows and other apps can see and control.
+// That makes RythMe a media session Windows and other apps can see and control.
 function silentWav(seconds = 15, rate = 8000) {
   const n = seconds * rate;
   const buf = new ArrayBuffer(44 + n * 2);
@@ -160,7 +160,7 @@ api.onState(s => {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: s.track.title,
       artist,
-      album: s.lockLyrics && s.lyric ? `${s.track.artist} · rythMe` : s.track.album || 'rythMe',
+      album: s.lockLyrics && s.lyric ? `${s.track.artist} · RythMe` : s.track.album || 'RythMe',
       artwork: s.track.thumb ? [{ src: new URL(s.track.thumb, location.origin).href, sizes: '544x544' }] : [],
     });
   }

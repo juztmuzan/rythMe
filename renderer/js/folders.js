@@ -13,6 +13,8 @@ export function replaceFolder(folders, tracks, old, next) {
   if (songsIn([{ path: root(next) + 'x' }], kept).length) return kept;
   return folders.flatMap(f => root(f) !== root(old) ? [f] : others.length ? [next, f] : [next]);
 }
+/** The folders, with this one spelled the way `dir` is: Windows takes "rythMe" and "RythMe" for the same folder, === doesn't. */
+export const respell = (folders, dir) => folders.map(f => (root(f) === root(dir) ? dir : f));
 /** How many songs lie in each folder. */
 export function countIn(tracks, folders) {
   const paths = tracks.map(t => tidy(t.path));

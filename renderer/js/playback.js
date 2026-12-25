@@ -63,7 +63,7 @@ export function playbackRows() {
     ...group(say('Musik berhenti'),
       rowEl('radio', say('Saat antrean habis'), say('Lagu sejenis tersedia untuk lagu dari YouTube Music'), segmented([[true, say('Lanjut lagu sejenis')], [false, say('Berhenti')]], s.autoRadio, set('autoRadio'))),
       rowEl('volume', say('Saat aplikasi lain bersuara'), say('Kalau dijeda, musik lanjut setelah aplikasi itu diam'), segmented([['keep', say('Tetap putar')], ['pause', say('Jeda')]], s.otherSound, set('otherSound'))),
-      rowEl('expand', say('Saat layar penuh'), say('Turunkan volume rythMe saat game atau video memenuhi layar'), segmented([[0, say('Mati')], [25, '25%'], [40, '40%'], [60, '60%'], [80, '80%']], s.fullscreenVolume, set('fullscreenVolume'))),
+      rowEl('expand', say('Saat layar penuh'), say('Turunkan volume RythMe saat game atau video memenuhi layar'), segmented([[0, say('Mati')], [25, '25%'], [40, '40%'], [60, '60%'], [80, '80%']], s.fullscreenVolume, set('fullscreenVolume'))),
       rowEl('x', say('Saat aplikasi ditutup'), say('Tetap putar: jendela sembunyi di tray selama musik menyala'), segmented([['keep', say('Tetap putar')], ['stop', say('Hentikan musik')]], s.onClose, set('onClose'))),
       linkRow('moon', say('Jam tidur'), say('Musik berhenti sendiri di malam hari'), () => go('night'), nightText()),
       linkRow('clock', say('Timer tidur'), say('Untuk sekarang saja'), sleepSheet, sleep.until ? sleepText() : say('Mati'))),
@@ -126,7 +126,7 @@ registerPage('wakes', () => {
     ...[...state.wakes].sort((a, b) => a.hour * 60 + a.minute - b.hour * 60 - b.minute).map(w => entry(
       clock(w.hour * 60 + w.minute), w.title || SOURCES.find(x => x[0] === w.from)?.[1] || '', w.on, `${daysText(w.days)} · ${w.random ? say('lagu acak') : say('lagu pertama')}`,
       { open: () => wakeSheet(w), flip: v => { w.on = v; put('wakes', w); } })),
-    el('p.faint.set-foot', { textContent: say('PC harus menyala dan tidak tidur (sleep). rythMe boleh bersembunyi di tray.') }),
+    el('p.faint.set-foot', { textContent: say('PC harus menyala dan tidak tidur (sleep). RythMe boleh bersembunyi di tray.') }),
   ];
 });
 function wakeSheet(old) {
@@ -171,7 +171,7 @@ registerPage('routines', () => {
     ...state.routines.map(r => {
       const at = r.trigger === 'time' ? r.on && nextOf(r) : null;
       return entry(r.trigger === 'time' ? clock(r.hour * 60 + r.minute) : TRIGGERS.find(t => t[0] === r.trigger)[1], actionText(r.actions), r.on,
-        !r.on ? say('Tidak berjalan') : at ? say`${daysText(r.days)} · berjalan ${whenText(at)}` : say('Berjalan selama rythMe terbuka'),
+        !r.on ? say('Tidak berjalan') : at ? say`${daysText(r.days)} · berjalan ${whenText(at)}` : say('Berjalan selama RythMe terbuka'),
         { open: () => routineSheet(r), flip: v => { r.on = v; put('routines', r); } });
     }),
   ];
@@ -179,7 +179,7 @@ registerPage('routines', () => {
 function routineSheet(old, fresh = false) {
   const r = structuredClone(old), a = r.actions;
   const when = el('div.stack'), line = el('p.muted');
-  const draw = () => { line.textContent = r.trigger === 'time' ? say`Berjalan ${whenText(nextOf(plan({ ...r })))}` : say('Berjalan selama rythMe terbuka'); };
+  const draw = () => { line.textContent = r.trigger === 'time' ? say`Berjalan ${whenText(nextOf(plan({ ...r })))}` : say('Berjalan selama RythMe terbuka'); };
   const drawWhen = () => {
     fill(when, r.trigger === 'time' ? [timeWheels(r.hour, r.minute, (h, m) => { r.hour = h; r.minute = m; draw(); }), field(say('Hari (kosong berarti sekali)'), dayChips(r.days, d => { r.days = d; draw(); }))] : null, line);
     draw();
@@ -200,7 +200,7 @@ function routineSheet(old, fresh = false) {
       field('Volume', select([['', say('Tidak diubah')], ...volumes.sort((x, y) => x - y).map(v => [v, `${v}%`])], a.volume ?? '', v => setOr('volume', v))),
       field(say('Timer tidur'), select([['', say('Tidak diubah')], [0, say('Lama terakhir')], ...minutes.sort((x, y) => x - y).map(v => [v, say`${v} menit`])], a.sleep ?? '', v => setOr('sleep', v))),
       field(say('Berbaur'), select([['', say('Tidak diubah')], ['ya', say('Nyalakan')], ['tidak', say('Matikan')]], a.blend == null ? '' : a.blend ? 'ya' : 'tidak', v => setOr('blend', v, x => x === 'ya')))),
-    toggle(say('Bunyikan sebagai alarm'), a.alarm, v => { if (v) a.alarm = true; else delete a.alarm; }, say('Musik mulai pelan lalu membesar, dan jendela rythMe muncul.')),
+    toggle(say('Bunyikan sebagai alarm'), a.alarm, v => { if (v) a.alarm = true; else delete a.alarm; }, say('Musik mulai pelan lalu membesar, dan jendela RythMe muncul.')),
     el('div.row-center', {},
       button(say('Simpan'), () => {
         if (!['music', 'volume', 'sleep', 'blend'].some(k => a[k] != null)) { toast(say('Pilih yang dilakukan')); return; }

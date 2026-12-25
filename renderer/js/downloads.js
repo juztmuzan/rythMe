@@ -5,7 +5,7 @@ import { el, icon, iconBtn, blank, cover, toast } from './ui.js';
 import { registerPage, head, section, go, trackList, rerender, route } from './views.js';
 import { confirmRemove, howFar } from './download-ui.js';
 import { rescanLocal, hasFolder } from './groups.js';
-import { replaceFolder } from './folders.js';
+import { replaceFolder, respell } from './folders.js';
 import { joinTwins } from './twins.js';
 import { group, rowEl } from './rows.js';
 import { say } from './i18n.js';
@@ -55,7 +55,7 @@ const folderButtons = () => el('div.conn-ctl', {},
 /** Pengaturan > Data > Unduhan. */
 export const downloadSettings = () => group(say('Unduhan'),
   rowEl('folder', say('Folder unduhan'), state.downloadsLive.dir, folderButtons()),
-  state.downloadsLive.ownDir ? rowEl('repeat', say('Folder awal'), say('Simpan unduhan di Musik\\rythMe lagi. Lagu unduhan ikut dipindah.'), el('button.pill', { textContent: say('Kembalikan'), on: { click: () => changeDir(api.downloads.resetDir) } })) : null);
+  state.downloadsLive.ownDir ? rowEl('repeat', say('Folder awal'), say('Simpan unduhan di Musik\\RythMe lagi. Lagu unduhan ikut dipindah.'), el('button.pill', { textContent: say('Kembalikan'), on: { click: () => changeDir(api.downloads.resetDir) } })) : null);
 
 /** The "Unduh" card for Home. */
 export function offlineCard() {
@@ -87,6 +87,8 @@ function keepInLibrary(snap, prev) {
   const moved = !!prev?.dir && prev.dir !== snap.dir;
   if (moved) former.add(prev.dir);
   former.delete(snap.dir);
+  const spelled = respell(state.localFolders, snap.dir);
+  if (spelled.some((f, i) => f !== state.localFolders[i])) { state.localFolders = spelled; save('localFolders'); }
   const listed = () => hasFolder(snap.dir);
   const added = snap.dir && snap.dir !== prev?.dir && !listed();
   if (added) { state.localFolders = [...state.localFolders, snap.dir]; save('localFolders'); }

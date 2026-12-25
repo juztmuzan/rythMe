@@ -1,6 +1,6 @@
 // The song poster's ingredients: arrangements, kinds of glass, light, film, ready-made styles,
 // and the pictures the graphics card puts together (ground, card faces, texts).
-import { bars, capFont, coverFit, ellipsis, fontOf, fromHex, logo, luminance, newCanvas, rgba, roundRect, tone } from './studio.js';
+import { bars, brandMark, capFont, coverFit, ellipsis, fontOf, fromHex, logo, luminance, newCanvas, rgba, roundRect, tone, wordmark } from './studio.js';
 import { corners } from './postergl.js';
 import { clamp, fmt, iconPath } from './ui.js';
 import { say } from './i18n.js';
@@ -203,7 +203,7 @@ export function paintFace(cv, { song, art, seconds, kind, fresh, pal, k }) {
   g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 7 * k; g.shadowOffsetY = k;
   badge(g, kind, L, 33, 21, white(.92));
   g.font = capFont('Plus Jakarta Sans', 650, 10.4); g.fillStyle = white(.8); g.textAlign = 'left';
-  g.fillText('rythMe', L + (kind === 'bar' ? 22 : kind === 'logo' ? 26 : 31), 38);
+  wordmark(g, L + (kind === 'bar' ? 22 : kind === 'logo' ? 26 : 31), 38.2, 10.4, white(.8));
   if (fresh) { const s = say('Baru keluar'), w = g.measureText(s).width + 22; g.shadowColor = 'transparent'; roundRect(g, R - w, 20, w, 26, 13); g.fillStyle = white(.94); g.fill(); g.fillStyle = '#111'; g.fillText(s, R - w + 11, 38); } else glyph(g, 'more', R - 9, 33, 22, white(.9));
   g.save(); g.shadowColor = 'rgba(0,0,0,.42)'; g.shadowBlur = 26 * k; g.shadowOffsetY = 10 * k; roundRect(g, L, 63, 384, 384, 34); g.fillStyle = rgba(pal[0].rgb); g.fill(); g.restore();
   g.save(); g.shadowColor = 'transparent'; roundRect(g, L, 63, 384, 384, 34); g.clip(); g.imageSmoothingQuality = 'high'; if (art) coverFit(g, art, L, 63, 384, 384); else glyph(g, 'disc', 240, 255, 130, white(.5)); g.restore();
@@ -222,7 +222,7 @@ export function paintFace(cv, { song, art, seconds, kind, fresh, pal, k }) {
 // ---- Texts and stickers ------------------------------------------------------------------
 /** [value, name, font, weight] */
 export const TEXT_STYLES = [['tebal', say('Tebal'), 'Montserrat', 900], ['bersih', say('Bersih'), 'Plus Jakarta Sans', 600], ['judul', say('Judul'), 'Bebas Neue', 400], ['sorot', say('Sorot'), 'Poppins', 700], ['garis', say('Garis tepi'), 'Montserrat', 900], ['serif', say('Serif'), 'Playfair Display', 700], ['cap', say('Cap'), 'Space Grotesk', 700], ['ketik', say('Mesin tik'), 'Red Hat Mono', 500]];
-export const STICKERS = [['kilau', say('Kilau')], ['burung', say('Burung')], ['hati', say('Hati')], ['nada', say('Nada')], ['api', say('Api')], ['bulan', say('Bulan')]];
+export const STICKERS = [['kilau', say('Kilau')], ['burung', say('Burung')], ['hati', say('Hati')], ['nada', say('Nada##stiker')], ['api', say('Api')], ['bulan', say('Bulan##stiker')]];
 const DRAWN = { hati: ['heart', true], nada: ['music', false], api: ['flame', true], bulan: ['moon', true] }; // stickers that are one of the app's icons: name, filled
 const inkFor = c => (luminance(c) > .35 ? '#111' : '#fff');
 function sizeOf(g, it) {
@@ -241,7 +241,7 @@ const probe = document.createElement('canvas').getContext('2d');
 export function paintOver(cv, { W, H, scale, items, brand }) {
   cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
   const g = cv.getContext('2d'); g.scale(scale, scale);
-  if (brand) { g.save(); g.globalAlpha = .82; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 14 * scale; g.font = capFont('Plus Jakarta Sans', 650, 17); g.textBaseline = 'alphabetic'; const w = g.measureText('rythMe').width + 34, x = (W - w) / 2, y = H - 42; logo(g, x, y, 25, '#fff'); g.fillStyle = '#fff'; g.fillText('rythMe', x + 34, y + 8.5); g.restore(); }
+  if (brand) { g.save(); g.globalAlpha = .82; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 14 * scale; brandMark(g, W, H - 42, 25, '#fff'); g.restore(); }
   for (const it of items) {
     const [w, h] = sizeOf(g, it), color = it.color ?? '#ffffff';
     g.save(); g.translate(it.x, it.y); g.rotate(it.roll * Math.PI / 180);

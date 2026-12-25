@@ -5,8 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createStore } from '../lib/store.mjs';
 
-const plain = { isEncryptionAvailable: () => false };
-const open = async dir => { const s = createStore(dir, plain); return { s, problem: await s.load() }; };
+const open = async dir => { const s = createStore(dir); return { s, problem: await s.load() }; };
 const temp = async t => { const d = await mkdtemp(path.join(tmpdir(), 'rythme-')); t.after(() => rm(d, { recursive: true, force: true })); return d; };
 
 test('everything the app saves is still there after a restart', async t => {
@@ -88,13 +87,4 @@ test('a failed write is reported and does not block the next one', async t => {
   await rm(path.join(dir, 'library.json.tmp'), { recursive: true });
   await s.set('volume', 0.2);
   assert.equal(JSON.parse(await readFile(path.join(dir, 'library.json'), 'utf8')).volume, 0.2);
-});
-
-test('secrets saved at the same moment are all kept', async t => {
-  const dir = await temp(t);
-  const { s } = await open(dir);
-  await Promise.all([s.setSecret('ytCookie', 'a'), s.setSecret('spotifyCookies', [{ name: 'sp_dc' }]), s.setSecret('ytCookie', 'b')]);
-  const again = (await open(dir)).s;
-  assert.equal(again.secret('ytCookie'), 'b');
-  assert.deepEqual(again.secret('spotifyCookies'), [{ name: 'sp_dc' }]);
 });

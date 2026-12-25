@@ -382,7 +382,7 @@ function logPlay() {
 
 // Songs from Spotify and from extensions carry only title, artist and length: find the YouTube Music copy just before they play.
 const spotifyMatches = new Map(); // 'sp:<id>' -> Promise<track | null>
-/** Songs that say what they are, not where they play: from Spotify, or found by an extension. */
+/** Songs that say what they are, not where they play: saved from a Spotify account (up to 1.3.1), or found by an extension. */
 export const unmatched = t => t?.kind === 'spotify';
 export function findSpotifySong(t) {
   if (!spotifyMatches.has(t.id)) {
@@ -697,7 +697,7 @@ let sink = '';    // the one in use; '' follows Windows
 export const isUsb = d => /\([0-9a-f]{4}:[0-9a-f]{4}\)/i.test(d.label);
 export const isBluetooth = d => /bluetooth/i.test(d.label);
 export const isHeadset = d => isBluetooth(d) || /head|ear|buds|airpods|hands-?free/i.test(d.label);
-/** The id of the device rythMe sends its sound to; '' is the one Windows uses. */
+/** The id of the device RythMe sends its sound to; '' is the one Windows uses. */
 export const outputSink = () => sink;
 /** The device in use. Windows lists its default one twice: once by name, once as "Default - <name>". */
 export function outputNow() {

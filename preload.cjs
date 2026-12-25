@@ -31,11 +31,6 @@ contextBridge.exposeInMainWorld('api', {
   backup: { export: invoke('backup:export'), import: invoke('backup:import') },
   file: { save: invoke('file:save'), show: invoke('file:show') },
   openExternal: invoke('open:external'),
-  spotify: {
-    connect: invoke('spotify:connect'), status: invoke('spotify:status'), disconnect: invoke('spotify:disconnect'), library: invoke('spotify:library'),
-    liked: invoke('spotify:liked'), playlist: invoke('spotify:playlist'), album: invoke('spotify:album'), search: invoke('spotify:search'),
-  },
-  account: { connect: invoke('account:connect'), logout: invoke('account:logout'), status: invoke('account:status'), library: invoke('account:library') },
   downloads: {
     list: invoke('downloads:list'),
     add: invoke('downloads:add'), addMany: invoke('downloads:addMany'),

@@ -44,7 +44,7 @@ function render(dir) {
   const top = dir ? (dir === 'pop' ? currentRoute.scroll ?? 0 : 0) : v.scrollTop;
   const { name, params } = currentRoute;
   emit('route', name);
-  const out = offline() && NEEDS_NET(currentRoute) ? [head(params.label ?? params.title ?? params.item?.title ?? { spotify: 'Spotify', ytmusic: 'YouTube Music', podcasts: say('Podcast##many') }[name] ?? ''), waitForNet()] : pages[name]?.(params);
+  const out = offline() && NEEDS_NET(currentRoute) ? [head(params.label ?? params.title ?? params.item?.title ?? { podcasts: say('Podcast##many') }[name] ?? ''), waitForNet()] : pages[name]?.(params);
   const show = (nodes, how) => {
     if (how) leavePage(v, how);
     v.replaceChildren(...present(nodes));
@@ -65,7 +65,7 @@ function render(dir) {
 // ---- Without internet ------------------------------------------------------------------
 // Pages with songs show the ones on this PC (playable in player.js); pages that come from the internet wait for it.
 const SHOWS_LESS = ['home', 'search', 'library', 'songs', 'liked', 'history', 'group', 'collection', 'mix', 'picks'];
-const NEEDS_NET = r => ['artist', 'recommended', 'mood', 'podcasts', 'spotify', 'ytmusic'].includes(r.name) || (r.name === 'collection' && r.params.item.type !== 'local-playlist');
+const NEEDS_NET = r => ['artist', 'recommended', 'mood', 'podcasts'].includes(r.name) || (r.name === 'collection' && r.params.item.type !== 'local-playlist');
 const offlineNote = () => el('div.net-note.surface', { attrs: { role: 'status' } }, icon('offline', { size: 20 }), el('span', {}, el('strong', { textContent: say('Tidak ada internet') }), el('small', { textContent: say('Yang ditampilkan hanya lagu yang ada di PC ini.') })));
 const waitForNet = () => el('div.net-wait', { attrs: { role: 'status' } }, icon('offline', { size: 40 }), el('strong', { textContent: say('Halaman ini perlu internet') }), el('p.muted', { textContent: say('Halaman terbuka sendiri begitu internet kembali.') }),
   el('button.pill.primary', { textContent: say('Lihat lagu di PC'), on: { click: () => go('songs') } }));
@@ -225,22 +225,19 @@ const nearScreen = new IntersectionObserver(seen => {
 }, { root: view(), rootMargin: '1200px 0px' });
 
 export function card(item) {
-  const kind = { album: 'Album', playlist: 'Playlist', 'spotify-album': 'Album', 'spotify-playlist': 'Playlist', 'ext-album': 'Album', 'ext-playlist': 'Playlist' }[item.type] ?? '';
+  const kind = { album: 'Album', playlist: 'Playlist', 'ext-album': 'Album', 'ext-playlist': 'Playlist' }[item.type] ?? '';
   const sub = item.type === 'artist' ? say('Artis') : item.type === 'podcast' ? 'Podcast' : [kind, item.artist].filter(Boolean).join(' · ');
   // Hovering a list offers to play it straight away; keyboard users open it and press Putar there.
   const fab = LISTS[item.type] ? el('span.card-play', { title: say`Putar ${item.title}`, on: { click: e => { e.stopPropagation(); playItem(item); } } }, icon('play', { size: 18 })) : null;
   return el('button.card' + (item.type === 'artist' ? '.round' : ''), { on: { click: () => openItem(item) } },
     el('div.card-art', {}, cover(item.thumb), fab), el('div.t', { textContent: item.title }), el('div.s', { textContent: sub || item.subtitle || '' }));
 }
-// Where each kind of list gets its songs. Lists from Spotify and extensions play from YouTube Music.
+// Where each kind of list gets its songs. Lists from extensions play from YouTube Music.
 const LISTS = {
   album: id => api.yt.album(id),
   playlist: id => api.yt.playlist(id),
   podcast: id => api.yt.playlist(id),
   'local-playlist': async id => ({ tracks: playable(state.playlists.find(p => p.id === id)?.tracks ?? []) }),
-  'spotify-playlist': id => api.spotify.playlist(id),
-  'spotify-album': id => api.spotify.album(id),
-  'spotify-liked': () => api.spotify.liked().then(tracks => ({ title: say('Disukai di Spotify'), tracks })),
 };
 export async function playItem(item) {
   try {
@@ -314,12 +311,12 @@ pages.collection = async ({ item }) => {
     downloadAll(() => tracks, title),
     item.type === 'podcast' ? keepPodcast({ type: 'podcast', id: item.id, title, thumb }) : null,
   ];
-  const album = ['album', 'spotify-album', 'ext-album'].includes(item.type);
+  const album = ['album', 'ext-album'].includes(item.type);
   const list = trackList(tracks, { source: title });
   if (album) list.classList.add('numbered'); // every song has the album's cover, so the rows leave it out
   return [
     hero({
-      kind: { album: 'Album', playlist: 'Playlist', podcast: 'Podcast', 'spotify-album': say('Album Spotify'), 'spotify-playlist': say('Playlist Spotify'), 'spotify-liked': 'Spotify', 'ext-album': 'Album', 'ext-playlist': 'Playlist' }[item.type] ?? '',
+      kind: { album: 'Album', playlist: 'Playlist', podcast: 'Podcast', 'ext-album': 'Album', 'ext-playlist': 'Playlist' }[item.type] ?? '',
       title, thumb, actions: playButtons(tracks, title, extra),
       sub: [data.artist || item.artist, data.subtitle?.replace(/^(Album|Playlist) • /, ''), item.type === 'podcast' ? say`${tracks.length} episode` : say`${tracks.length} lagu`].filter(Boolean).join(' · '),
     }),

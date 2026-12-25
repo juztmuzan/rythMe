@@ -69,13 +69,13 @@ on('track', async t => {
   $('#art .art-main').src = art;
   morphArt();
   marquee($('#npTitle'), t.title);
-  $('#npFrom').textContent = t.album || player.source || 'rythMe';
+  $('#npFrom').textContent = t.album || player.source || 'RythMe';
   drawNext();
   $('#barTitle').textContent = $('#videoHead strong').textContent = t.title;
   $('#npArtist').textContent = $('#barArtist').textContent = $('#videoHead small').textContent = t.artist;
   $('#barCover').replaceChildren(el('span.disc', {}, t.thumb ? el('img', { src: t.thumb, alt: '' }) : icon('disc')));
   turned = 0;
-  document.title = `${t.title} · ${t.artist} — rythMe`;
+  document.title = `${t.title} · ${t.artist} — RythMe`;
   document.body.classList.add('has-track'); // lights the player bar's flowing art-colour glow
   updateLike();
   loadLyrics(t);

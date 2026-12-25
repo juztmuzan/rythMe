@@ -1,4 +1,4 @@
-// What rythMe recommends on Beranda: the day's mixes with albums and playlists between them, songs for one tap,
+// What RythMe recommends on Beranda: the day's mixes with albums and playlists between them, songs for one tap,
 // what is new in the library, and songs you don't have yet. The mixes are made on this PC (mixes.mjs); once a day
 // YouTube Music is asked what goes with songs you play.
 import { state, save, newPlaylist } from './state.js';

@@ -5,6 +5,7 @@ import { state, setSetting, on, streak, recoverStreak, FLAMES, FLAME_AT } from '
 import { el, icon, iconBtn, sheet, toggle, toast } from './ui.js';
 import { flame, flameOn, FLAME_COLORS } from './flame.js';
 import { moves, GLIDE } from './motion.js';
+import { brandMark } from './studio.js';
 import { say } from './i18n.js';
 import { fx } from './perf.mjs';
 
@@ -196,7 +197,7 @@ function drawStreakPoster(g, W, H, st) {
   }
   // Next-level line + branding
   g.fillStyle = '#8b93a3'; g.font = `500 28px ${F}`; g.fillText(nextStr(st), cx, 1414);
-  g.fillStyle = '#fff'; g.font = `800 36px ${F}`; g.fillText('rythMe', cx, H - 72);
+  brandMark(g, 2 * cx, H - 84, 52, '#fff');
 }
 
 /** "Kirim gambar streak" — render the poster and let the user save it. */

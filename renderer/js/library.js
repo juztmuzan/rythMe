@@ -1,5 +1,5 @@
 // The Pustaka page: search, your favourites and all your songs as two picture cards, the places songs
-// come from, your accounts, then what you saved.
+// come from, then what you saved.
 import { state, newPlaylist } from './state.js';
 import { playList, playable } from './player.js';
 import { offline } from './net.js';
@@ -49,7 +49,6 @@ function bigCard(title, songs, art, page) {
     songs.length ? el('button.lib-play', { title: say('Putar'), attrs: { 'aria-label': say`Putar ${title}` }, on: { click: () => playList(songs, 0, title) } }, icon('play', { size: 20 })) : null);
 }
 const place = (ic, title, sub, run) => el('button.lib-place.surface', { on: { click: run } }, el('span.lib-ic', {}, icon(ic, { size: 20 })), lines(title, sub));
-const account = (logo, title, page) => el('button.lib-account.surface', { on: { click: () => go(page) } }, el('img', { src: logo, alt: '' }), lines(title, say('Playlist dan lagu')), icon('chevron-right', { size: 18 }));
 
 function playlistCard(p) {
   const songs = playable(p.tracks), item = card({ type: 'local-playlist', id: p.id, title: p.title, thumb: p.thumb, artist: count(songs.length) });
@@ -69,8 +68,6 @@ function overview(songs) {
       place('folder', say('Musik di PC'), count(state.localTracks.length), () => go('local')),
       place('clock', say('Riwayat'), count(songsOf('history').length), () => go('history')),
       offline() ? null : place('podcast', say('Podcast##many'), say`${state.podcasts.length} disimpan`, () => go('podcasts'))),
-    ...offline() ? [] : [section(say('Dari akunmu')),
-      el('div.lib-accounts', {}, account('spotify-logo.svg', 'Spotify', 'spotify'), account('ytmusic-logo.svg', 'YouTube Music', 'ytmusic'))],
     section(say('Yang kamu simpan')),
     saved.length ? el('div.grid-cards.lib-saved', {}, saved) : el('p.muted', { textContent: offline() ? say('Belum ada lagu di sini yang tersimpan di PC.') : say('Playlist yang kamu buat atau impor muncul di sini.') }),
   ];

@@ -1,4 +1,4 @@
-// Import playlists: Spotify / Apple Music links, CSV or M3U files. (A Spotify account has its own page.)
+// Import playlists: Spotify / Apple Music links, CSV or M3U files.
 import { newPlaylist } from './state.js';
 import { el, icon, sheet, toast } from './ui.js';
 import { go } from './views.js';
@@ -32,8 +32,7 @@ export function importSheet() {
     el('div.row-center', {}, el('button.pill.primary', { textContent: say('Impor tautan'), on: { click: () => run(() => api.importer.link(input.value)) } })),
     el('hr', { style: 'border:0;height:1px;background:var(--rim-soft);width:100%' }),
     el('div.row-center', {},
-      el('button.pill', { on: { click: () => run(() => api.importer.file()) } }, icon('upload', { size: 16 }), say('Berkas CSV atau M3U')),
-      el('button.pill', { on: { click: () => { s.close(); go('spotify'); } } }, icon('link', { size: 16 }), say('Akun Spotify'))),
+      el('button.pill', { on: { click: () => run(() => api.importer.file()) } }, icon('upload', { size: 16 }), say('Berkas CSV atau M3U'))),
     bar, status), { onClose: off });
   setTimeout(() => input.focus(), 50);
 }

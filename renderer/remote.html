@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d0f12">
-  <title>rythMe</title>
+  <title>RythMe</title>
   <link rel="icon" href="/icon?k=%KEY%">
   <link rel="apple-touch-icon" href="/icon?k=%KEY%">
   <style>
@@ -37,7 +37,7 @@
     header { grid-area: head; display: flex; align-items: center; gap: 12px; }
     header img { width: 36px; height: 36px; border-radius: 10px; }
     header div { flex: 1; min-width: 0; line-height: 1.25; }
-    header strong { display: block; font-weight: 700; font-size: 15px; }
+    .wordmark { display: block; width: 85px; height: 25px; margin-bottom: -4px; fill: none; stroke: currentColor; stroke-width: 7.6; stroke-linecap: round; stroke-linejoin: round; } /* as in index.html */
     header small { display: block; font-size: 13px; color: rgb(255 255 255 / .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .round { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
     .round:active { background: rgb(255 255 255 / .28); }
@@ -147,7 +147,7 @@
   <main>
     <header>
       <img src="/icon?k=%KEY%" alt="">
-      <div><strong>rythMe</strong><small id="status" role="status">{{Menghubungkan…}}</small></div>
+      <div><svg class="wordmark" viewBox="2 4 251 74" role="img" aria-label="RythMe"><path d="M6 54V8h12a12 12 0 0 1 0 24H6h12a12 12 0 0 1 12 12v10 M46 28v13a12 12 0 0 0 24 0V28v28a12 12 0 0 1-21.5 7.3 M92 12v32a10 10 0 0 0 10 10 M84 28h18 M117 8v46V40a12 12 0 0 1 24 0v14 M158 54V20a12 12 0 0 1 24 0v17V20a12 12 0 0 1 24 0v34 M222 41h26a13 13 0 1 0-4.6 9.9"/></svg><small id="status" role="status">{{Menghubungkan…}}</small></div>
       <button id="more" class="round" aria-label="{{Antrean}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8M18 15v6l4-3z"/></svg></button>
       <button id="find" class="round" aria-label="{{Cari lagu}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4.3-4.3"/></svg></button>
     </header>
@@ -191,8 +191,8 @@
   </dialog>
 
   <div id="lost" role="alert" hidden>
-    <strong>{{Tidak terhubung ke rythMe}}</strong>
-    <p>{{Pastikan rythMe terbuka dan HP di Wi-Fi yang sama. Kalau remote sempat dimatikan, pindai kode QR yang baru.}}</p>
+    <strong>{{Tidak terhubung ke RythMe}}</strong>
+    <p>{{Pastikan RythMe terbuka dan HP di Wi-Fi yang sama. Kalau remote sempat dimatikan, pindai kode QR yang baru.}}</p>
     <button id="again" class="pill">{{Coba lagi}}</button>
   </div>
 

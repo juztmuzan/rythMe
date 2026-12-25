@@ -118,7 +118,7 @@ export function bars(g, x, cy, h, color) {
   const w = h * .2, gap = h * .145;
   [.52, 1, .68].forEach((k, i) => { roundRect(g, x + i * (w + gap), cy - h * k / 2, w, h * k, w / 2); g.fill(); });
 }
-/** The rythMe logo: an M of three capsules, drawn as edges. The middle one lies in front of the other two. */
+/** The RythMe logo: an M of three capsules, drawn as edges. The middle one lies in front of the other two. */
 export function logo(g, x, cy, h, color) {
   const width = h * .94, u = width / 336, line = 32 * u, top = cy - 132 * u;
   const capsule = (left, tall, grow = 0) => { const r = 71 * u + grow; g.roundRect(x + left * u - grow, top - grow, 2 * r, tall * u + 2 * grow, r); };
@@ -130,6 +130,19 @@ export function logo(g, x, cy, h, color) {
   g.restore();
   g.beginPath(); capsule(97, 178, -line / 2); g.stroke();
   g.restore();
+}
+/** The name as it is drawn in the sidebar (index.html), `cap` high with its left foot at x, base. */
+export function wordmark(g, x, base, cap, color) {
+  const u = cap / 53.6;
+  g.save(); g.translate(x - 2.2 * u, base - 57.8 * u); g.scale(u, u);
+  g.strokeStyle = color; g.lineWidth = 7.6; g.lineCap = g.lineJoin = 'round';
+  for (const p of document.querySelectorAll('.wordmark path')) g.stroke(new Path2D(p.getAttribute('d')));
+  g.restore();
+}
+/** The logo with the name beside it, `h` high, in the middle of `W`. */
+export function brandMark(g, W, cy, h, color) {
+  const cap = h * .72, name = h * 1.24, x = (W - name - cap * 4.66) / 2;
+  logo(g, x, cy, h, color); wordmark(g, x + name, cy + cap / 2, cap, color);
 }
 let noise = null;
 /** Fine film grain, so that soft gradients do not show steps. */

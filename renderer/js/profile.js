@@ -64,7 +64,7 @@ registerPage('you', async () => {
   return [
     el('header.you-hero', { style: `--pic:${picture(songs[0]?.thumb)}` },
       avatar(108),
-      el('div.you-name', {}, el('h1', { textContent: name || say('Pendengar rythMe'), title: name }), p.bio ? el('p', { textContent: p.bio }) : null,
+      el('div.you-name', {}, el('h1', { textContent: name || say('Pendengar RythMe'), title: name }), p.bio ? el('p', { textContent: p.bio }) : null,
         s.plays.length ? el('small', { textContent: say`Mendengarkan sejak ${dateOf(s.plays[0].ts)}` }) : null),
       el('div.you-tools', {}, iconBtn('edit', name ? say('Edit profil') : say('Buat profil'), editProfile), iconBtn('settings', say('Pengaturan'), () => go('settings'))),
       el('div.you-numbers', {}, number(hours(s.plays.reduce((a, x) => a + x.sec, 0)), say('Waktu mendengarkan')), number(s.plays.length.toLocaleString(locale), say('Lagu diputar')),

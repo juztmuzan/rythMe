@@ -1,7 +1,7 @@
 // Draws a lyric card: one picture for a still (now = null), or any moment of the song for a video.
 // Everything is in units of 1/1080 of the
 // short side, lines step back (dimmer, smaller, blurred) the further they are from the sung one.
-import { bars, capFont, coverFit, ellipsis, fontOf, fromHex, grain, logo, luminance, newCanvas, palette, rgba, roundRect, tone } from './studio.js';
+import { bars, brandMark, capFont, coverFit, ellipsis, fontOf, fromHex, grain, luminance, newCanvas, palette, rgba, roundRect, tone } from './studio.js';
 import { clamp, fmt, iconPath } from './ui.js';
 import { fillRows, verses } from './verse.mjs';
 
@@ -508,8 +508,7 @@ export function lyricPainter({ o, t, lines, picked, art, photo, pal, scale = 1, 
     },
   };
   const brand = o.brand && fixed(g => {
-    const y = H - (tall ? 130 : 46) * u, cap = 23 * u; g.font = capFont('Plus Jakarta Sans', 650, cap); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-    const w = g.measureText('rythMe').width + cap * 2, x = (W - w) / 2; g.globalAlpha = .8; g.fillStyle = rgba(ink); logo(g, x, y, cap * 1.5, rgba(ink)); g.fillText('rythMe', x + cap * 2, y + cap / 2);
+    g.globalAlpha = .8; brandMark(g, W, H - (tall ? 130 : 46) * u, 34.5 * u, rgba(ink));
   });
   const draw = (chosen.length || o.look === 'pemutar' ? looks[o.look] : () => () => {})();
   return { W, H, ink, draw(g, now = null) { g.save(); g.clearRect(0, 0, W, H); ground(g, now); draw(g, now); if (brand) g.drawImage(brand, 0, 0); g.restore(); } };

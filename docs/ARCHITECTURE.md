@@ -1,6 +1,6 @@
 # Architecture
 
-rythMe is an Electron app in plain JavaScript modules. There is no bundler and no framework: what is in the repository is what runs.
+RythMe is an Electron app in plain JavaScript modules. There is no bundler and no framework: what is in the repository is what runs.
 
 - [Processes](#processes)
 - [What happens when a song plays](#what-happens-when-a-song-plays)
@@ -26,7 +26,7 @@ build/              icon, installer script, ffmpeg, yt-dlp
 
 ```mermaid
 flowchart LR
-  subgraph app [rythMe]
+  subgraph app [RythMe]
     ui["Main window<br>renderer/js"] <-->|"window.api<br>(preload.cjs)"| main["main.mjs"]
     main --- lib["lib/*"]
     ui -->|"its sound, captured"| engine["Hidden sound window<br>engine.js"]
@@ -37,7 +37,7 @@ flowchart LR
 ```
 
 - **Local server.** The windows load from `http://localhost:<random port>`, not from `file://`, because YouTube's embedded player needs a real origin. It has to be the name `localhost`: on a page from `127.0.0.1` YouTube refuses most songs. The server listens on this PC only, and serves the renderer, covers and indexed songs. A song can only be asked for by its id, never by path.
-- **Isolation.** Windows run with `contextIsolation` and `sandbox`. Handlers in `main.mjs` only answer rythMe's own pages, and check what they receive.
+- **Isolation.** Windows run with `contextIsolation` and `sandbox`. Handlers in `main.mjs` only answer RythMe's own pages, and check what they receive.
 - **Sound.** YouTube's player gives no access to its audio. So the main window is captured and muted, and `engine.js` in a hidden window plays the sound through the effects. When the engine can't start, the main window stays audible, without effects. Half a minute after the music stops the engine sleeps; the player wakes it before the next song sounds.
 - **Video.** The YouTube player always runs behind the cover in the side panel; video mode only moves and enlarges that same element with CSS, so playback never restarts. The player is 120 px taller than its frame at the top and the bottom: YouTube's title and logo fall outside it, and the video stays whole. A layer over it takes every click.
 
@@ -67,11 +67,9 @@ flowchart LR
 
 | File | Does |
 |---|---|
-| `home.mjs` | finds the library folder, and moves it along when the app's name has changed |
+| `home.mjs` | finds the library folder, moves it along when the app's name has changed, and removes the sign-ins that versions up to 1.3.1 kept there |
 | `store.mjs` | the library: one JSON file, written atomically, with a backup and a check of each key's shape |
-| `youtube.mjs` | YouTube Music catalogue and account library |
-| `spotify.mjs`, `spotify-auth.mjs` | Spotify library (the web player's own queries) and its session |
-| `browser-login.mjs` | sign-in to both through the user's own Chrome or Edge |
+| `youtube.mjs` | YouTube Music catalogue |
 | `lyrics.mjs`, `lyric-sources.mjs`, `lyric-match.mjs` | choosing lyrics, the sources, and whether a lyric belongs to a song |
 | `latin.mjs`, `scripts.mjs` | lyrics in Latin letters: cuts a line by script and reads Korean, Chinese, Thai, Indian scripts, Arabic, Cyrillic and Greek |
 | `japanese.mjs` | Japanese in Latin letters: which endings belong to a word, and readings that differ in songs |
@@ -80,11 +78,15 @@ flowchart LR
 | `local.mjs`, `decode.mjs`, `facts.mjs` | scanning files, decoding with ffmpeg, loudness and silence of a song |
 | `inspect.mjs`, `inspect-worker.mjs` | reads a whole file for *This song's quality*, on a thread of its own; the sums are in `renderer/js/sound-check.mjs` |
 | `downloads.mjs`, `ytdlp.mjs` | the queue and folder of downloads; running yt-dlp and keeping it up to date |
+| `yt-module.mjs`, `yt-trial.mjs` | keeping youtubei.js up to date from npm, and trying a new version on a thread of its own before it is used |
+| `yt-backup.mjs` | the same answers through yt-dlp, asked by `youtube.mjs` when youtubei.js fails or suddenly finds nothing. |
+| `daily.mjs` | looks once a day for newer versions of yt-dlp and youtubei.js |
 | `song-tags.mjs` | data and cover of a downloaded song, from Deezer or else YouTube, written into the file |
 | `song-file.mjs` | a song's file: where it is, and its details |
 | `importers.mjs`, `autoeq.mjs` | playlist import, headphone corrections |
 | `watch.mjs`, `watch.ps1` | whether another app makes sound or fills the screen |
 | `remote.mjs` | phone remote; every request needs the token from the QR code, and phones hear of changes over one open connection |
+| `yt-frame.mjs` | runs inside YouTube's embedded player: the video's quality, its shape and colours, and hiding suggested videos |
 | `net.mjs` | `fetch` with a time limit, for every request that has none of its own |
 | `i18n.mjs` | language of the main process |
 
@@ -96,11 +98,12 @@ flowchart LR
 | `state.js` | saved state, defaults, event bus (`on`, `emit`, `save`) |
 | `player.js`, `timing.js`, `automation.js` | queue and two decks, playback rules, music that starts and stops by itself |
 | `engine.js`, `styles.mjs`, `tone.js`, `tone-page.js` | sound chain, sound styles and sound shape |
-| `pitch.mjs`, `fx.mjs` and their `-worklet.js` files | pitch shifter, and room, lo-fi, 8D, loudness match and limiter, in the audio thread |
+| `pitch.mjs`, `fx.mjs`, and `pitch-worklet.js`, `fx-worklet.js` | pitch shifter, and room, lo-fi, 8D, loudness match and limiter, in the audio thread |
 | `nowplaying.js`, `controls.js`, `lyrics.js`, `reff.mjs` | player bar, side panel and video mode, control panel, lyrics, finding the chorus |
 | `lyric-stage.js`, `verse.mjs` | the Dynamic and Typewriter lyric styles, and the arithmetic behind them |
+| `video-picture.js`, `video-shape.mjs`, `video-line.js` | video mode: quality, a frame without black bars and its glow, and the line of lyrics in full screen |
 | `ambient.js`, `backdrop.js` | ambient mode and its layouts, and the WebGL background made of the cover |
-| `home.js`, `search.js`, `library.js`, `groups.js`, `profile.js`, `settings.js`, `playback.js`, `spotify.js`, `ytmusic.js` | pages |
+| `home.js`, `search.js`, `library.js`, `groups.js`, `profile.js`, `settings.js`, `playback.js` | pages |
 | `picks.js`, `mixes.mjs`, `mix-art.js` | the recommendations on Home: the shelves and their pages, how the day's mixes are made, and the pictures on their cards |
 | `folders.js`, `imports.js`, `routine-text.js` | music folders, playlist import, routines from a sentence |
 | `quality.js`, `inspect.js`, `sound-check.mjs`, `tap-worklet.js` | *This song's quality*: the sheet, its checks and pictures, the arithmetic, and the sound of what plays |
@@ -127,16 +130,16 @@ The key of a text is its Indonesian wording: `say('Putar')`, or ``say`${n} lagu`
 
 ## Saved data
 
-`%APPDATA%\rythMe`:
+`%APPDATA%\RythMe`:
 
 | File | Holds |
 |---|---|
 | `library.json`, `library.bak.json` | everything you saved, and the last good copy |
-| `secrets.bin` | the YouTube Music and Spotify sessions, encrypted with Windows DPAPI |
 | `covers/`, `decoded/`, `sound-facts.json`, `autoeq-index.md` | covers, decoded copies, measurements and the list of headphones; made again when missing |
-| `downloads/`, `ytdlp/` | downloads that are not finished, and the app's own copy of yt-dlp. Finished songs are in `Music\rythMe` or the chosen folder |
+| `downloads/`, `ytdlp/` | downloads that are not finished, and the app's own copy of yt-dlp. Finished songs are in `Music\RythMe` or the chosen folder |
+| `youtubei/` | a newer youtubei.js than the shipped one, when there is one |
 | `library.rusak-<time>.json` | a library file that could not be read, kept aside |
 
-The other folders there belong to Chromium. It writes cookies to disk as plain text, so a sign-in never goes into a `persist:` partition: `spotify-auth.mjs` gives Chromium the Spotify session in memory only.
+The other folders there belong to Chromium.
 
 For a second, separate library while developing: `npx electron . --user-data-dir=C:\somewhere\else`.

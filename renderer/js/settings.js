@@ -1,5 +1,5 @@
 // The settings page.
-import { state, on, save, saveNow, setSetting, newPlaylist, DEFAULT_SETTINGS } from './state.js';
+import { state, on, save, saveNow, setSetting, DEFAULT_SETTINGS } from './state.js';
 import { el, icon, segmented, toggle, slider, toast, sheet, fill } from './ui.js';
 import { registerPage, head, go, rerender } from './views.js';
 import { pushEngine } from './controls.js';
@@ -36,38 +36,9 @@ on('videoFull', applyTheme);
 /** The settings of each part; the first screen lists the parts and searches across all of them. */
 function parts() {
   const s = state.settings;
-  const ytLabel = el('span.conn-txt', { textContent: '…' });
-  const ytStatus = el('span.conn', {}, el('i.conn-dot'), ytLabel);
-  const ytButtons = el('div.row-center');
-  const drawYt = async () => {
-    const signedIn = await api.account.status();
-    ytStatus.classList.toggle('on', signedIn);
-    ytLabel.textContent = signedIn ? say('Terhubung') : say('Belum masuk');
-    fill(ytButtons, signedIn
-      ? el('button.pill', { textContent: say('Ambil pustaka'), on: { click: syncYt } })
-      : el('button.pill.primary', { textContent: say('Hubungkan'), on: { click: () => go('ytmusic') } }),
-    signedIn ? el('button.pill', { textContent: say('Keluar'), on: { click: async () => { await api.account.logout(); drawYt(); } } }) : null);
-  };
-  const syncYt = async () => {
-    toast(say('Mengambil pustaka YouTube Music…'));
-    try {
-      const lib = await api.account.library();
-      if (lib.expired) { toast(say('Sesi YouTube Music sudah berakhir. Hubungkan lagi.')); go('ytmusic'); return; }
-      const have = new Set(state.liked.map(t => t.id));
-      state.liked.push(...lib.liked.filter(t => !have.has(t.id))); save('liked');
-      let n = 0;
-      for (const p of lib.playlists) {
-        if (state.playlists.some(x => x.ytId === p.id)) continue;
-        try { const full = await api.yt.playlist(p.id); const pl = newPlaylist(p.title, full.tracks, p.thumb); pl.ytId = p.id; n++; } catch { /* skip */ }
-      }
-      save('playlists');
-      toast(say`${lib.liked.length} lagu disukai dan ${n} playlist disinkronkan.`);
-    } catch (e) { toast(say('Sinkron gagal: ') + e.message); }
-  };
-
   return {
     tampilan: [say('Tampilan'), () => group(null,
-      rowEl('translate', say('Bahasa menu'), say('rythMe dimuat ulang sebentar saat bahasanya diganti.'), segmented(LANGS, lang, changeLang)),
+      rowEl('translate', say('Bahasa menu'), say('RythMe dimuat ulang sebentar saat bahasanya diganti.'), segmented(LANGS, lang, changeLang)),
       rowEl('sun', say('Tema'), null, segmented([['dark', say('Gelap')], ['light', say('Terang')], ['auto', say('Ikuti Windows')]], s.theme, v => { setSetting('theme', v); applyTheme(); })),
       rowEl('sparkles', say('Gaya'), say('Kaca memakai efek tembus pandang Liquid Glass'), segmented([['glass', say('Kaca')], ['flat', say('Datar')]], s.glass ? 'glass' : 'flat', v => { setSetting('glass', v === 'glass'); applyTheme(); })),
       rowEl('image', say('Latar pemutar'), say('Kabut: sampul yang diburamkan. Polos: satu warna dari sampul.'), segmented([['smoke', say('Kabut sampul')], ['plain', say('Warna polos')]], s.playerBackdrop, v => setSetting('playerBackdrop', v))),
@@ -86,9 +57,6 @@ function parts() {
       item('lock', toggle(say('Lirik di layar kunci'), s.lockLyrics, v => setSetting('lockLyrics', v), say('Baris lirik menggantikan nama artis di kontrol media Windows, widget media, dan layar kunci.'))))]],
     pemutaran: [say('Pemutaran'), playbackRows],
     performa: [say('Performa'), performanceRows],
-    ytm: ['YouTube Music', () => { drawYt(); return group(null,
-      rowEl('video', 'YouTube Music', say('Bawa lagu disukai dan playlist dari akunmu.'), el('div.conn-ctl', {}, ytStatus, ytButtons)),
-      linkRow('library', say('Buka pustaka YouTube Music'), null, () => go('ytmusic'))); }],
     remote: [say('Kontrol dari HP'), () => group(null, remoteBlock())],
     data: ['Data', () => [...downloadSettings(), ...group(say('Pustaka dan preferensi'),
       rowEl('download', say('Cadangkan'), say('Simpan semua pustaka, playlist, dan pengaturan ke satu berkas.'), el('button.pill', { textContent: say('Simpan cadangan'), on: { click: async () => { if (await api.backup.export()) toast(say('Cadangan disimpan.')); } } })),
@@ -104,18 +72,14 @@ registerPage('settings', ({ part }) => {
   if (part) return [head(all[part][0]), ...all[part][1]()];
 
   const open = p => () => go('settings', { part: p });
-  const yt = linkRow('video', 'YouTube Music', say('Bawa pustaka kamu'), open('ytm'));
-  api.account.status().then(on => yt.setValue(on ? say('Tersambung') : say('Masuk')), () => {});
-  const spotify = linkRow('music', 'Spotify', say('Playlist, album, dan lagu yang disukai'), () => go('spotify'));
-  api.spotify.status().then(st => spotify.setValue(st.connected ? say('Tersambung') : say('Sambungkan')), () => {});
   const menu = [
     ...group(null, linkRow('play', say('Pemutaran'), say('Sambungan lagu, suara, musik pagi, jam tidur'), open('pemutaran')), linkRow('lyrics', say('Lirik'), say('Gaya, terjemahan, layar kunci'), open('lirik'))),
     ...group(null, linkRow('palette', say('Tampilan'), say('Bahasa, tema, pemutar, ikon aplikasi'), open('tampilan')), linkRow('gauge', say('Performa'), say('Animasi dan efek, untuk laptop ringan sampai kuat'), open('performa')), linkRow('phone', say('Kontrol dari HP'), say('Remote lewat kode QR'), open('remote')),
       linkRow('download', 'Data', say('Unduhan, cadangan, riwayat, atur ulang'), open('data'))),
-    ...group(say('Asal musik'), yt, spotify,
+    ...group(say('Asal musik'),
       linkRow('folder', say('Musik di PC'), state.localFolders.join(' · ') || say('Belum ada folder'), () => go('local')),
       linkRow('link', say('Impor playlist'), say('Tautan Spotify atau Apple Music, berkas CSV atau M3U'), () => import('./imports.js').then(m => m.importSheet()))),
-    el('p.faint.set-foot', { textContent: say('rythMe · lagu diputar lewat pemutar resmi YouTube · lirik dari LRCLIB, BetterLyrics, Zarz-LRC, LyricsPlus, BiniLyrics, lrc.red, KuGou, Unison, Paxsenix, dan YouTube Music') }),
+    el('p.faint.set-foot', { textContent: say('RythMe · lagu diputar lewat pemutar resmi YouTube · lirik dari LRCLIB, BetterLyrics, Zarz-LRC, LyricsPlus, BiniLyrics, lrc.red, KuGou, Unison, Paxsenix, dan YouTube Music') }),
   ];
 
   const body = el('div', {}, menu.filter(Boolean));
@@ -150,7 +114,7 @@ function remoteBlock() {
   function draw(info) {
     showPhones = () => {};
     if (!info) {
-      fill(box, rowEl('phone', say('Remote lewat kode QR'), say('Kendalikan rythMe dari HP di jaringan yang sama. Windows mungkin meminta izin firewall.'),
+      fill(box, rowEl('phone', say('Remote lewat kode QR'), say('Kendalikan RythMe dari HP di jaringan yang sama. Windows mungkin meminta izin firewall.'),
         el('button.pill.primary', { textContent: say('Tampilkan kode QR'), on: { click: turn(api.remote.start) } })));
       return;
     }
@@ -161,7 +125,7 @@ function remoteBlock() {
       el('img', { src: info.qr, alt: say('Kode QR untuk kontrol dari HP') }),
       el('div.remote-how', {}, status,
         el('ol', {}, ...[say('Sambungkan HP ke Wi-Fi yang sama dengan PC ini.'), say('Pindai kode ini dengan kamera HP.'), say('Kalau Windows bertanya soal firewall, pilih Izinkan.')].map(t => el('li', {}, el('span', { textContent: t })))),
-        el('p.muted', { textContent: say('Siapa pun di jaringan ini yang punya kodenya bisa mengendalikan rythMe. Kodenya baru setiap kali remote dinyalakan.') }),
+        el('p.muted', { textContent: say('Siapa pun di jaringan ini yang punya kodenya bisa mengendalikan RythMe. Kodenya baru setiap kali remote dinyalakan.') }),
         el('button.pill', { textContent: say('Matikan'), on: { click: turn(async () => { await api.remote.stop(); return null; }) } }))));
   }
   draw(null);
@@ -200,7 +164,7 @@ function clearHistory() {
 function resetPrefs() {
   const s = sheet(say('Atur ulang preferensi?'), el('div.stack', {},
     el('p', { textContent: say('Tema, gaya kaca, ikon aplikasi, pengaturan lirik dan pemutaran, bentuk suara, gaya suara, tempo dan nada kembali ke bawaan.') }),
-    el('p.muted', { textContent: say('Lagu disukai, playlist, riwayat, musik di PC, musik pagi, rutinitas, suara tersimpan, profil, akun yang terhubung, dan bahasa menu tetap aman.') }),
+    el('p.muted', { textContent: say('Lagu disukai, playlist, riwayat, musik di PC, musik pagi, rutinitas, suara tersimpan, profil, dan bahasa menu tetap aman.') }),
     el('div.row-center', {},
       el('button.pill', { textContent: say('Batal'), on: { click: () => s.close() } }),
       el('button.pill.primary', { textContent: say('Atur ulang'), on: { click: async () => {

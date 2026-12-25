@@ -1,4 +1,4 @@
-"""Draw rythMe's app icon and its 20 colours (PNG + ICO) into assets/app-icons.
+"""Draw RythMe's app icon and its 20 colours (PNG + ICO) into assets/app-icons.
 
 The mark: an M of three dark capsules, of which only the edges glow, like the rim of an eclipse.
 Small sizes are not scaled down but drawn again with a thicker edge, so that the M stays clear in the taskbar.

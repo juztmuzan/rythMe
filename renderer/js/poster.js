@@ -400,7 +400,7 @@ export async function openPoster() {
         } } })))),
         group(say('Tambah tulisan'), el('div.ed-words', {}, TEXT_STYLES.map(([v, n, font, weight]) => { loadFont(font); return el('button.ed-word.w-' + v, { style: `font-family:'${font}';font-weight:${weight}`, on: { click: async () => { await loadFont(font); addItem({ kind: 'teks', style: v, font, weight, text: say('Tulisanmu'), size: 120 }); } } }, el('span', { textContent: n })); }))),
         group(say('Stiker'), el('div.ed-buttons', {}, STICKERS.map(([v, n]) => el('button.pill', { textContent: n, on: { click: () => addItem({ kind: v, size: v === 'kilau' || v === 'burung' ? 300 : 200 }) } })), el('button.pill', { on: { click: () => stickerInput.click() } }, icon('plus', { size: 15 }), say('Gambar sendiri')))),
-        toggle(say('Nama rythMe di bawah'), o.brand, v => change({ brand: v })),
+        toggle(say('Nama RythMe di bawah'), o.brand, v => change({ brand: v })),
       ];
       if (!it) return add;
       const area = it.kind === 'teks' ? el('textarea.input.ed-text', { value: it.text, rows: 2, maxLength: 160, attrs: { 'aria-label': say('Tulisan') }, on: { input: e => set('items', i, { text: e.target.value }), focus: e => { if (e.target.value === say('Tulisanmu')) e.target.select(); } } }) : null;

@@ -40,6 +40,16 @@ test('every text has an English one', () => {
   assert.deepEqual(missing, []);
 });
 
+test('no text has two English ones', () => { // the later one would win everywhere: "Month" once became "Moon"
+  const seen = new Map(), twice = [];
+  for (const [, id, en] of read('renderer/js/en.mjs').matchAll(/(?<=[{,\n ])('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"):\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g)) {
+    if (seen.has(id) && seen.get(id) !== en) twice.push(`${id}: ${seen.get(id)} / ${en}`);
+    seen.set(id, en);
+  }
+  assert.ok(seen.size > 1500);
+  assert.deepEqual(twice, []);
+});
+
 test('English texts keep the same values, and fit where they are put', () => {
   const holes = s => [...new Set(s.match(/\{\d\}/g) ?? [])].sort().join();
   for (const [id, en] of Object.entries(EN)) for (const form of en.split('|')) assert.equal(holes(form), holes(id), id);

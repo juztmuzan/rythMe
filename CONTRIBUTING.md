@@ -7,10 +7,10 @@ Bug reports and pull requests are welcome, in English or Indonesian.
 First look in [When something doesn't work](docs/GUIDE.md#when-something-doesnt-work). Then tell us:
 
 - what you did, what you expected and what happened
-- your rythMe version and your Windows version
+- your RythMe version and your Windows version
 - for lyrics or playback: the song's title and artist, and whether it is a file or from YouTube Music
 
-Don't attach `library.json` or `secrets.bin`: they hold your listening history and your sign-ins.
+Don't attach `library.json`: it holds your listening history. Older versions also kept sign-ins in `secrets.bin`; never share that one.
 
 ## Send a change
 
@@ -27,7 +27,7 @@ Don't attach `library.json` or `secrets.bin`: they hold your listening history a
 - A new saved key needs its default in `renderer/js/state.js` and its shape in `lib/store.mjs`.
 - Pass the class to `el('div.name', …)` without spaces.
 - The renderer never touches files or Node. Anything that needs them goes through `preload.cjs` and a handler in `main.mjs` that checks its input.
-- Never commit cookies, tokens, `library.json` or `secrets.bin`.
+- Never commit cookies, tokens or `library.json`.
 
 ## Documentation
 
@@ -35,7 +35,7 @@ Don't attach `library.json` or `secrets.bin`: they hold your listening history a
 |---|---|
 | what a user sees or can do | `CHANGELOG.md` and `docs/FEATURES.md` |
 | where something is found, or a message in the app | `docs/GUIDE.md` |
-| a service rythMe contacts, or what it sends | the table in `docs/FEATURES.md` |
+| a service RythMe contacts, or what it sends | the table in `docs/FEATURES.md` |
 | files, processes or saved data | `docs/ARCHITECTURE.md` |
 
 `README`, `INSTALL`, `FEATURES` and `GUIDE` exist in English and Indonesian (`.id.md`). Change both, and call things what the interface calls them in that language.

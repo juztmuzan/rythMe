@@ -1,6 +1,6 @@
 import {
   app, BrowserWindow, ipcMain, shell, session, Tray, Menu,
-  dialog, safeStorage, screen, nativeImage, net,
+  dialog, screen, nativeImage, net,
 } from 'electron';
 import { cpus, totalmem } from 'node:os';
 import { createServer } from 'node:http';
@@ -17,20 +17,19 @@ import * as Remote from './lib/remote.mjs';
 import { look, QUALITY } from './lib/yt-frame.mjs';
 import { createDownloads } from './lib/downloads.mjs';
 import * as Ytdlp from './lib/ytdlp.mjs';
+import { createBackup } from './lib/yt-backup.mjs';
+import * as YtModule from './lib/yt-module.mjs';
 import { findTags, tagFile } from './lib/song-tags.mjs';
 import * as SongFile from './lib/song-file.mjs';
 import { createStore } from './lib/store.mjs';
 import { createImageCache } from './lib/image-cache.mjs';
 import { fetch as fetchWithin } from './lib/net.mjs';
 import { smallCover, tidyCovers, SMALL } from './lib/covers.mjs';
-import { homeFor } from './lib/home.mjs';
+import { homeFor, forgetAccounts } from './lib/home.mjs';
 import { createFacts } from './lib/facts.mjs';
 import { inspect, stopInspect } from './lib/inspect.mjs';
 import { createWatch } from './lib/watch.mjs';
 import * as AutoEq from './lib/autoeq.mjs';
-import { signInToYouTube } from './lib/browser-login.mjs';
-import { createSpotify } from './lib/spotify.mjs';
-import { createSpotifyAuth } from './lib/spotify-auth.mjs';
 import { header } from './lib/decode.mjs';
 import { say, lang, setLang, startLang } from './lib/i18n.mjs';
 
@@ -45,7 +44,7 @@ const rendererDir = path.join(here, 'renderer');
 const iconsDir = path.join(here, 'assets', 'app-icons').replace('app.asar', 'app.asar.unpacked');
 const coverDir = () => path.join(app.getPath('userData'), 'covers');
 
-const APP_NAME = 'rythMe';
+const APP_NAME = 'RythMe';
 // The app used to be called Lumewave, and Senandung before that: its library follows the new name.
 // A run from source leaves the folder where it is, for an older version that is still installed.
 if (!app.commandLine.hasSwitch('user-data-dir')) {
@@ -375,17 +374,6 @@ handle('import:link', async link => {
   if (!source) throw new Error(say('Tempel tautan playlist/album Spotify atau Apple Music.'));
   return importAndMatch(source);
 });
-// Spotify library (songs themselves play from YouTube Music).
-let spotifyAuth = null, spotify = null;
-const sp = () => (spotify ??= createSpotify(spotifyAuth));
-handle('spotify:connect', async () => { const st = await sp().connect(); mainWin?.focus(); return st; });
-handle('spotify:status', () => sp().status());
-handle('spotify:disconnect', () => sp().disconnect());
-handle('spotify:library', () => sp().library());
-handle('spotify:liked', () => sp().liked());
-handle('spotify:playlist', id => sp().playlist(str(id, 40)));
-handle('spotify:album', id => sp().album(str(id, 40)));
-handle('spotify:search', q => sp().search(str(q, 200)));
 handle('import:file', async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog(mainWin, {
     title: say('Impor playlist'), properties: ['openFile'], filters: [{ name: 'Playlist', extensions: ['csv', 'm3u', 'm3u8', 'txt'] }],
@@ -481,22 +469,6 @@ handle('file:save', async (name, bytes, filters) => {
 handle('file:show', p => { if (savedFiles.has(p)) shell.showItemInFolder(p); });
 handle('open:external', url => { if (/^https:\/\//.test(str(url, 1000))) shell.openExternal(url); });
 
-// ---- IPC: YouTube Music account (you sign in with your own browser) ----------
-handle('account:connect', async () => {
-  const cookie = await signInToYouTube(path.join(app.getPath('userData'), 'ytmusic-browser'));
-  if (!(await YT.cookieWorks(cookie))) throw new Error(say('YouTube menolak sesi itu. Coba hubungkan lagi.'));
-  await store.setSecret('ytCookie', cookie);
-  YT.setCookie(cookie);
-  mainWin?.focus();
-});
-handle('account:logout', async () => {
-  await store.setSecret('ytCookie', '');
-  await session.fromPartition('persist:ytmusic').clearStorageData();
-  YT.setCookie('');
-});
-handle('account:status', () => !!store.secret('ytCookie'));
-handle('account:library', () => YT.libraryFromAccount());
-
 // ---- IPC: downloads (offline songs) ---------------------------------------
 let downloads;
 // Cleaned-up track the download service may be told to store. Only song/video/episode
@@ -563,7 +535,7 @@ listen('engine:status', ok => {
 });
 // The engine tells when a song has gone quiet near its end ("Rapat").
 listen('engine:quiet', q => mainWin?.webContents.send('engine:quiet', !!q));
-// Media keys, media widgets and the lock screen reach rythMe through the
+// Media keys, media widgets and the lock screen reach RythMe through the
 // Windows media session the engine window keeps (see renderer/js/engine.js).
 
 // Commands that may reach the main window, with their argument cleaned up. Anything else is dropped.
@@ -606,7 +578,8 @@ handle('remote:stop', () => Remote.stop());
 app.on('second-instance', () => { mainWin?.show(); mainWin?.focus(); });
 
 app.whenReady().then(async () => {
-  store = createStore(app.getPath('userData'), safeStorage);
+  forgetAccounts(app.getPath('userData')).catch(e => console.error('old sign-ins not removed', e.message));
+  store = createStore(app.getPath('userData'));
   const installed = installedLang();
   setLang(installed?.lang ?? 'en');
   let problem;
@@ -621,11 +594,11 @@ app.whenReady().then(async () => {
   const old = store.get('settings');
   setLang(startLang({ saved: old?.lang, stamp: old?.langStamp, installed, hasLibrary: Object.keys(store.all()).length > 0 }));
   if (old?.lang !== lang || (installed && old.langStamp !== installed.stamp)) await keepLang();
-  YT.setCookie(store.secret('ytCookie') ?? '');
-  spotifyAuth = createSpotifyAuth(app.getPath('userData'), { get: () => store.secret('spotifyCookies'), set: list => store.setSecret('spotifyCookies', list) });
-  spotifyAuth.start().catch(e => console.error('Spotify session not restored', e.message));
+  YtModule.setUserData(app.getPath('userData'));
+  YT.useLibrary(() => YtModule.load());
   rememberLocalFiles();
   Ytdlp.setUserData(app.getPath('userData'));
+  YT.useBackup(createBackup(Ytdlp.read));
   downloads = createDownloads({
     work: path.join(app.getPath('userData'), 'downloads'), home: path.join(app.getPath('music'), APP_NAME), yt: Ytdlp, tag: tagFile, store,
     register: Local.register, forget: Local.forget,
@@ -633,6 +606,7 @@ app.whenReady().then(async () => {
   });
   await downloads.init();
   Ytdlp.keepUpdated(store);
+  YtModule.keepUpdated(store);
   facts = createFacts(app.getPath('userData'), { fileOf: Local.fileOf, online: YT.loudness });
   watch = createWatch({ ownPids: () => app.getAppMetrics().map(m => m.pid), onChange: s => mainWin?.webContents.send('watch', s) });
 

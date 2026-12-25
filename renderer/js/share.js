@@ -162,7 +162,7 @@ export async function openShare() {
       tiles(LOOKS.map(([v, n]) => [v, n, mini({ look: v })]), o.look, v => change({ look: v }, true), { cls: 'three', label: say('Tampilan') }),
       group(say('Di kartu'),
         o.look === 'pemutar' ? toggle(say('Bilah volume'), o.cardVolume, v => change({ cardVolume: v })) : toggle(say('Judul dan artis'), o.pill, v => change({ pill: v })),
-        toggle(say('Nama rythMe'), o.brand, v => change({ brand: v }))),
+        toggle(say('Nama RythMe'), o.brand, v => change({ brand: v }))),
       el('button.link.reset-look', { textContent: say('Kembalikan tampilan awal'), on: { click: () => { from = long = null; asStill(); change({ ...DEFAULTS }, true); } } }),
     ],
     bentuk: () => [tiles(SHAPE_NAMES.map(([v, n]) => [v, `${n} · ${{ story: '9:16', feed: '4:5', square: '1:1', wide: '16:9' }[v]}`, shapePic(...SHAPES[v])]), o.shape, v => change({ shape: v }), { cls: 'plain', label: say('Bentuk') })],

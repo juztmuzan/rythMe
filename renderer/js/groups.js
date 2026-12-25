@@ -132,13 +132,13 @@ export function rescanLocal(onStatus = () => {}, { quiet = false } = {}) {
 }
 
 // ---- Music folders -------------------------------------------------------------------------------
-/** Where rythMe puts downloads. It always belongs to the library: no reset or removal takes it out. */
+/** Where RythMe puts downloads. It always belongs to the library: no reset or removal takes it out. */
 const ownFolder = () => state.downloadsLive?.dir ?? '';
 /** Is this folder in the library, itself or inside another one? */
 export const hasFolder = (dir, folders = state.localFolders) => songsIn([{ path: `${dir}\\x` }], folders).length > 0;
 const otherFolders = () => state.localFolders.filter(f => f !== ownFolder());
 
-/** Keep only these folders and rythMe's own, with their songs. Files stay on the PC; likes, playlists and history stay too. */
+/** Keep only these folders and RythMe's own, with their songs. Files stay on the PC; likes, playlists and history stay too. */
 function keepFolders(folders, message) {
   if (ownFolder() && !hasFolder(ownFolder(), folders)) folders = [...folders, ownFolder()];
   const before = [state.localFolders, state.localTracks];

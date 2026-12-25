@@ -12,8 +12,6 @@ import { startPerf } from './perf-page.js';
 import { avatar, profileName } from './profile.js';
 import { initGlassTabs } from './glasstabs.js';
 import { initPress } from './motion.js';
-import './spotify.js'; // registers the Spotify page
-import './ytmusic.js'; // registers the YouTube Music page
 import './home.js'; // registers the Beranda page and its mood pages
 import './search.js'; // registers the Cari page
 import './library.js'; // registers the Pustaka page

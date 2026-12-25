@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -71,4 +72,13 @@ test('an old link stops working', async () => {
   Remote.stop();
   const now = new URL((await start({})).url);
   assert.equal((await fetch(now.origin + '/' + old.search)).status, 403);
+});
+
+test('the phone page shows the same drawn name as the app', async () => {
+  const drawn = async page => {
+    const html = await readFile(new URL(`../renderer/${page}`, import.meta.url), 'utf8');
+    return [...html.match(/<svg class="wordmark"[\s\S]*?<\/svg>/)[0].matchAll(/ d="([^"]+)"/g)].map(m => m[1]).join(' ');
+  };
+  assert.ok(await drawn('index.html'));
+  assert.equal(await drawn('remote.html'), await drawn('index.html'));
 });

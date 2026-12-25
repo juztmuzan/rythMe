@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWatch } from '../lib/watch.mjs';
 
-test('another app counts as sounding only once it lasts, and never when it is rythMe itself', () => {
+test('another app counts as sounding only once it lasts, and never when it is RythMe itself', () => {
   let now = 1e6; const told = [];
   const w = createWatch({ ownPids: () => [10, 11], onChange: s => told.push(s), now: () => now });
   // The helper itself is not started here: only what it prints is fed in.

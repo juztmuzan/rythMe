@@ -1,4 +1,4 @@
-/* rythMe — Liquid Glass styling.
+/* RythMe — Liquid Glass styling.
    Glass = translucent fill + heavy backdrop blur/saturation + specular rim + edge lens, tinted by artwork. */
 @font-face {
   font-family: "Plus Jakarta Sans";
@@ -220,7 +220,7 @@ body:not(.glass-on) #barGlow { display: none; }
 #side { grid-area: side; display: flex; flex-direction: column; padding: 14px 10px; min-height: 0; z-index: 2; margin-bottom: calc(var(--bar-h) + 10px); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; padding: 2px 8px 14px; -webkit-app-region: drag; }
 .brand svg:first-child { width: 34px; height: 27px; flex: none; fill: color-mix(in srgb, var(--accent-text) 14%, transparent); stroke: url(#brandEdge); stroke-width: 30; }
-.brand .wordmark { width: 113px; height: 35.4px; margin: 4px 0 -5.4px; flex: none; overflow: visible; fill: none; stroke: url(#brandInk); stroke-width: 7.6; stroke-linecap: round; stroke-linejoin: round; }
+.brand .wordmark { width: 120.2px; height: 35.4px; margin: 4px 0 -5.4px; flex: none; overflow: visible; fill: none; stroke: url(#brandInk); stroke-width: 7.6; stroke-linecap: round; stroke-linejoin: round; }
 /* Written once, letter by letter, when the app opens. */
 .wordmark path { animation: inkIn .55s cubic-bezier(.4, 0, .2, 1) backwards; }
 .wordmark path:nth-of-type(2) { animation-delay: .12s; } .wordmark path:nth-of-type(3) { animation-delay: .26s; } .wordmark path:nth-of-type(4) { animation-delay: .4s; }
@@ -1066,12 +1066,8 @@ input[type=range]:hover::-webkit-slider-thumb, input[type=range]:focus-visible::
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .row-center { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .row-center .sep { width: 14px; }
-/* Account connection control (Settings → YouTube Music): a status pill + its buttons, right-aligned. */
+/* Buttons at the end of a settings row. */
 .conn-ctl { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
-.conn { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; background: var(--fill); border: 1px solid var(--rim-soft); font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; transition: background .2s, box-shadow .2s; }
-.conn.on { color: var(--text); }
-.conn.on .conn-dot { background: #2fd07a; box-shadow: 0 0 0 3px rgba(47, 208, 122, .18); }
 .row-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; cursor: pointer; }
 .row-toggle .txt { display: flex; flex-direction: column; }
 .row-toggle small { color: var(--muted); }
@@ -1841,7 +1837,6 @@ body:not(.no-motion) .why i::before { animation: rsGrow .7s calc(90ms * var(--i,
 .avatar { border-radius: 50%; overflow: hidden; flex: none; display: grid; place-items: center; font-weight: 800; color: #fff;
   background: linear-gradient(145deg, #7dd3fc, #a78bfa 55%, #f472b6); box-shadow: 0 0 0 2px var(--rim-soft), 0 10px 30px rgba(0, 0, 0, .25); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.pcard { padding: 18px 20px; border-radius: 22px; }
 .pedit { align-items: stretch; }
 .pedit-pick { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--accent-text); font-weight: 700; }
 .pedit-pick span { display: inline-flex; gap: 6px; align-items: center; }
@@ -1850,19 +1845,6 @@ body:not(.no-motion) .why i::before { animation: rsGrow .7s calc(90ms * var(--i,
 .pedit .link { align-self: center; }
 .pedit-label { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: -8px; }
 .nav-btn .avatar { box-shadow: none; }
-/* ---- Spotify page ---- */
-.sp-connect { max-width: 720px; display: flex; flex-direction: column; gap: 12px; }
-.sp-connect h2 { font-size: 22px; font-weight: 800; }
-.sp-steps { list-style: none; display: flex; flex-direction: column; gap: 14px; margin: 6px 0; padding: 0; }
-.sp-step { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; }
-.sp-step > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.sp-step .input { max-width: 420px; }
-.sp-no { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #1ed760; color: #04140a; }
-.sp-copy { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.sp-copy code { padding: 7px 12px; border-radius: 10px; background: var(--fill-strong); font-family: Consolas, monospace; user-select: all; }
-.sp-me { display: flex; align-items: center; gap: 10px; margin: -6px 0 16px; color: var(--muted); }
-.sp-me img, .sp-me-icon { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--fill-strong); }
-.sp-me strong { color: var(--text); }
 /* Pustaka (library.js) */
 .lib { container-type: inline-size; }
 /* Two picture cards: a fan of favourites, a wall of everything */
@@ -1901,11 +1883,6 @@ body:not(.no-motion) .why i::before { animation: rsGrow .7s calc(90ms * var(--i,
 .lib-text small { color: var(--muted); font-size: 12.5px; }
 .lib-play { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--text); color: var(--solid); transition: transform .2s var(--ease); }
 .lib-play:hover { transform: scale(1.06); }
-.lib-accounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
-.lib-account { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 20px; }
-.lib-account > img { width: 44px; height: 44px; flex: none; }
-.lib-account > .ico { flex: none; color: var(--muted); transition: transform .4s cubic-bezier(.3, 1.5, .5, 1); }
-.lib-account:hover > .ico { transform: translateX(3px); }
 /* What you saved: cover cards, a playlist's menu beside its name */
 .lib-saved { margin: 0 -8px; }
 .lib-item { position: relative; min-width: 0; }
