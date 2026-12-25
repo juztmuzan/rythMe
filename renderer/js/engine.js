@@ -6,57 +6,84 @@ import { BANDS, headroomDb } from './tone.js';
 const api = window.api;
 const FIXES = 21; // filters kept ready: Treble and a headphone correction
 
-// 48 kHz is what the capture delivers; a faster device would only double the work.
-const ctx = new AudioContext({ latencyHint: 0.03, sampleRate: 48000 });
-let nodes = null;
+let ctx = null, nodes = null;
+let stream = null; // the main window's sound
+let sink = '';     // the device to play on; '' is the one Windows uses
 let cfg = { volume: 0.8, boost: 1, tone: BANDS.map(() => 0), fix: null, plain: false, pitch: 0, own: 0, room: 0, early: -1, lofi: false, orbit: false, hush: false, listen: false };
 
-async function build(stream) {
-  await Promise.all(['pitch', 'fx'].map(n => ctx.audioWorklet.addModule(`js/${n}-worklet.js`)));
+/** Sets up the whole chain on a device, in place of the one there was. */
+async function build(sinkId) {
+  // 48 kHz is what the capture delivers; a faster device would only double the work.
+  const old = ctx, next = new AudioContext({ latencyHint: 0.03, sampleRate: 48000, sinkId });
+  next.addEventListener('error', () => { if (next === ctx) renew(); });
+  await Promise.all(['pitch', 'fx'].map(n => next.audioWorklet.addModule(`js/${n}-worklet.js`)));
   let src = null;
   /** Takes the sound in afresh. An old source keeps what came in while the context slept, and would play everything that much later. */
   const listen = () => {
     src?.disconnect();
-    src = ctx.createMediaStreamSource(stream);
+    src = next.createMediaStreamSource(stream);
     src.connect(pitch); src.connect(effects, 0, 1); src.connect(ear);
   };
-  const pitch = new AudioWorkletNode(ctx, 'pitch', { outputChannelCount: [2] });
-  const effects = new AudioWorkletNode(ctx, 'effects', { numberOfInputs: 2, outputChannelCount: [2] });
-  const fixes = Array.from({ length: FIXES }, () => Object.assign(ctx.createBiquadFilter(), { type: 'peaking' }));
+  const pitch = new AudioWorkletNode(next, 'pitch', { outputChannelCount: [2] });
+  const effects = new AudioWorkletNode(next, 'effects', { numberOfInputs: 2, outputChannelCount: [2] });
+  const fixes = Array.from({ length: FIXES }, () => Object.assign(next.createBiquadFilter(), { type: 'peaking' }));
   const bands = BANDS.map((f, i) => {
-    const b = ctx.createBiquadFilter();
+    const b = next.createBiquadFilter();
     b.type = i === 0 ? 'lowshelf' : i === BANDS.length - 1 ? 'highshelf' : 'peaking';
     b.frequency.value = f; b.Q.value = 1.1;
     return b;
   });
-  const master = ctx.createGain();
+  const master = next.createGain();
+  master.gain.value = 0; // rises to the volume: no loud start in the middle of a song
 
   // Straight to the device. Through an <audio> element with a MediaStream, Chromium would play some 10 % too slow or too fast
   // for many seconds, to make up for the time the engine slept: a song changed its pitch and then went back.
-  [pitch, ...fixes, ...bands, effects, master, ctx.destination].reduce((a, b) => a.connect(b));
+  [pitch, ...fixes, ...bands, effects, master, next.destination].reduce((a, b) => a.connect(b));
 
-  const ear = Object.assign(ctx.createAnalyser(), { fftSize: 4096 }); // hears when a song has gone silent
+  const ear = Object.assign(next.createAnalyser(), { fftSize: 4096 }); // hears when a song has gone silent
   listen();
 
+  ctx = next; sent = '';
   nodes = { listen, pitch, fixes, bands, effects, ear, master };
+  old?.close().catch(() => {});
   apply();
 }
 
 // ---- Rest: working through silence takes a tenth of a processor core, so with nothing playing the engine sleeps after a while.
 const REST = 30000;
-let restTimer = 0, turn = Promise.resolve();
-const sleep = on => {
-  turn = turn.then(async () => {
-    if (!nodes || on === (ctx.state === 'suspended')) return;
-    if (on) await ctx.suspend(); else { nodes.listen(); await ctx.resume(); }
-  }).catch(e => console.error('audio engine rest', e));
+let restTimer = 0, awake = false, turn = Promise.resolve();
+/** One thing after the other. A device that is gone may never answer, so nothing is waited for longer than 2 seconds. */
+const inTurn = job => {
+  turn = turn.then(() => Promise.race([job(), new Promise(done => setTimeout(done, 2000))])).catch(e => console.error('audio engine', e));
 };
+const sleep = on => inTurn(async () => {
+  awake = !on;
+  if (!nodes || on === (ctx.state === 'suspended')) return;
+  if (on) await ctx.suspend(); else { nodes.listen(); await ctx.resume(); }
+});
 /** Something plays, or is about to. */
 function stir() {
   clearTimeout(restTimer);
   restTimer = setTimeout(sleep, REST, true);
   sleep(false);
 }
+
+// ---- Devices come and go. A context whose device was unplugged can stay silent for good, also on another device, so
+// every change of device gets a new one. The guard does the same when the sound stands still although something plays.
+let renewTimer = 0, tries = 0, heardAt = -1;
+function renew() {
+  clearTimeout(renewTimer);
+  renewTimer = setTimeout(inTurn, 150, async () => {
+    if (!stream) return;
+    await build(tries++ ? '' : sink); // the chosen device doesn't answer: the one Windows uses
+    heardAt = -1;
+    if (awake) await ctx.resume(); else await ctx.suspend();
+  });
+}
+setInterval(() => {
+  if (!awake || !ctx) { heardAt = -1; return; }
+  if (ctx.currentTime !== heardAt) { if (heardAt > 0) tries = 0; heardAt = ctx.currentTime; } else renew();
+}, 1500);
 
 let sent = '';
 function apply() {
@@ -96,14 +123,9 @@ function listenForQuiet(on) {
   }, 80);
 }
 
-/** Sends the sound to a chosen device; '' is the one Windows uses. */
-async function setSink(id) {
-  if (ctx.sinkId !== (id || '')) await ctx.setSinkId(id || '').catch(e => console.error('audio output', e));
-}
-
 api.engine.onSet(next => {
   if (next.play) { stir(); return; }
-  if (next.sinkId !== undefined) setSink(next.sinkId);
+  if (next.sinkId !== undefined && (next.gone || next.sinkId !== sink)) { sink = next.sinkId; tries = 0; renew(); }
   cfg = { ...cfg, ...next }; apply();
 });
 
@@ -155,13 +177,13 @@ navigator.mediaSession.setActionHandler('seekto', d => api.command('seek', d.see
 // ---- Start
 (async () => {
   try {
-    const stream = await navigator.mediaDevices.getDisplayMedia({
+    stream = await navigator.mediaDevices.getDisplayMedia({
       video: true,
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
     stream.getVideoTracks().forEach(t => t.stop());
     if (!stream.getAudioTracks().length) throw new Error('no audio track');
-    await build(stream);
+    await build(sink);
     if (ctx.state !== 'running') await ctx.resume();
     stir();
     api.engine.status(true);

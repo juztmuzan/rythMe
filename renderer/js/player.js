@@ -720,12 +720,13 @@ export function chooseOutput(id) {
 /** Sends the sound to the chosen device, or to a connected USB DAC when that is preferred. The engine (when
  *  on) replays the whole mix, so its sink moves all audio; otherwise only files can be moved. */
 export async function applyOutput() {
+  const before = outputs;
   try { outputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput'); } catch { /* none readable */ }
   const real = realOutputs(), { usbDac: prefer, passedDac, outputSinkId: chosen } = state.settings;
   if (passedDac && outputs.length && !real.some(d => d.deviceId === passedDac)) setSetting('passedDac', '');
   const dac = prefer && real.find(d => isUsb(d) && d.deviceId !== passedDac);
   sink = dac ? dac.deviceId : real.some(d => d.deviceId === chosen) ? chosen : '';
-  if (state.engineOk) api.engine.set({ sinkId: sink });
+  if (state.engineOk) api.engine.set({ sinkId: sink, gone: before.some(d => !outputs.some(o => o.deviceId === d.deviceId)) }); // one was unplugged: start afresh
   else for (const d of [cur, other]) d?.audio.setSinkId?.(sink).catch(() => {});
   const wasOn = onSpeaker;
   onSpeaker = /speaker|pengeras/i.test(outputNow()?.label ?? '') && !isBluetooth(outputNow());

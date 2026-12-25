@@ -50,6 +50,7 @@
 - Video mode in full screen shows the lyrics too: one line above the player bar, words only, filled word by word or shown line by line. The lyrics button in the bar chooses, or turns it off.
 - Fixed: centred lyrics in ambient mode jumped to the left once a line was sung.
 - Fixed: *Prefer a USB DAC* was off for everyone, so a DAC was only used when Windows chose it. It is on now and says which DAC is in use. A device you choose by hand counts until the DAC is connected again; before, that choice did nothing while the switch was on.
+- Fixed: when the sound device was unplugged, rythMe could stay silent until it was restarted, whichever device you chose.
 - Fixed: rythMe started playing by itself when it opened and the file of the last song was gone.
 - Fixed: a click on the artist's name in the song panel did nothing for songs on this PC, from Spotify and downloads.
 - Fixed: pages with a list of songs stayed in memory after you left them.
