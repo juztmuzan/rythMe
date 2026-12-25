@@ -1,7 +1,7 @@
 // What a song's menu opens: its details, its cover, and the pages of its album and artist.
 import { offline } from './net.js';
 import { state } from './state.js';
-import { el, cover, fmt, iconBtn, original, proxied, savedToast, sheet, toast } from './ui.js';
+import { el, cover, fmt, icon, iconBtn, original, proxied, savedToast, sheet, toast } from './ui.js';
 import { findSpotifySong, unmatched } from './player.js';
 import { go } from './views.js';
 import { libraryGroup } from './groups.js';
@@ -76,16 +76,17 @@ export function openCover(t) {
     next.src = shown = URL.createObjectURL(blob);
     return next.decode().then(() => { img.src = shown; });
   }).catch(e => console.warn('cover', e.message));
-  const save = iconBtn('save', say('Simpan sampul'), async () => {
+  const save = el('button.pill.primary', { attrs: { 'aria-label': say('Simpan sampul') }, on: { click: async () => {
     save.disabled = true; // one window that asks where
     try {
       const blob = await best, ext = EXT[blob.type] ?? 'jpg', name = [t.artist, t.album || t.title].filter(Boolean).join(' - ').replace(/[\\/]/g, '_').slice(0, 100);
       savedToast(await api.file.save(`${name}.${ext}`, await blob.arrayBuffer(), [{ name: say('Gambar'), extensions: [ext] }]), say('Sampul disimpan.'));
     } catch (e) { toast(e.message); }
     save.disabled = false;
-  });
+  } } }, icon('save', { size: 18 }), say('Simpan'));
+  const about = el('div.cover-about', {}, el('span.cover-names', {}, el('strong', { textContent: t.title }), t.artist ? el('small', { textContent: t.artist }) : null), save);
   let open = true;
-  const s = sheet(say('Sampul'), [img, iconBtn('x', say('Tutup'), () => s.close()), save], { bare: true, cls: 'cover-view', onClose: () => {
+  const s = sheet(say('Sampul'), [img, iconBtn('x', say('Tutup'), () => s.close()), about], { bare: true, cls: 'cover-view', onClose: () => {
     open = false;
     setTimeout(() => URL.revokeObjectURL(shown), 400); // faded out by then
     api.app.theme(document.body.classList.contains('theme-dark') ? 'dark' : 'light');

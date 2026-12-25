@@ -21,8 +21,9 @@ How to do things in rythMe. For a complete list of what it can do, see [Features
 ![The Library page, with the song panel on the right and the player bar below](images/library.jpg)
 
 - **On the left:** Home, Search, Library and You. **Settings** opens from the gear on the You page. The search box at the top of Settings finds a setting by name.
+- **On Home:** the coloured cards are mixes rythMe makes for you every day. Click one to see its songs, or its play button to hear it. The **+** on its page keeps it as a playlist. Move the pointer over a row to get the arrows that scroll it.
 - **On the right:** the song panel, with the tabs **Cover**, **Lyrics** and **Queue**.
-- **Below:** the player bar. The coloured round button opens the **Control panel** (sound, sleep timer, video mode); the one with the arrows opens **Ambient mode**.
+- **Below:** the player bar. The coloured round button opens the **Control panel** (sound, sleep timer, video mode); the one with the sun over water opens **Ambient mode**, and the one with the arrows fills the screen with rythMe, or goes back.
 - **On any song:** the ⋯ button or a right-click opens its menu, to queue it, add it to a playlist, start a radio, download it, see its details and cover, or go to its album or artist. The same button closes the menu again.
 - **Several songs:** pick **Select songs** in that menu, or hold Ctrl and click a song. Click more songs, or hold Shift to take everything in between, then use the bar at the bottom: **Queue**, **Playlist** or **Download**. Escape ends it.
 
@@ -36,7 +37,7 @@ The keyboard shortcuts are in [Features](FEATURES.md#keys).
 2. Choose **Add folder**. Folders inside it are read too.
 3. After you add or change files, choose **Rescan**.
 
-Removing a folder from the list, or **Reset folders**, never deletes files.
+Removing a folder from the list, or **Reset folders**, never deletes files. The folder where rythMe keeps downloads always stays in the list.
 
 ### Your YouTube Music library
 
@@ -54,7 +55,7 @@ To copy your liked songs and playlists into rythMe's own library, go to **Settin
 2. The song now says **PC** in every list, and plays from the file from then on.
 3. The **Download** card on Home opens all downloads, with their folder.
 
-The files land in `Music\rythMe`. To use another folder, choose **Settings → Data → Download folder → Change…**; songs you already have move along. **Remove download** in the song's menu deletes only the file: the song stays in your likes and playlists.
+The files land in `Music\rythMe`. To use another folder, choose **Settings → Data → Download folder → Change…**; downloaded songs move along, and the folder takes the place of the old one in your Library. The old one stays in the list only while other songs are in it. **Remove download** in the song's menu deletes only the file: the song stays in your likes and playlists.
 
 Download only what you have the right to keep. YouTube's terms do not allow every download.
 
@@ -123,7 +124,7 @@ A routine can be written as a sentence, such as *every day at 10 pm play calm so
 
 ## Sharing
 
-- **Lyrics:** in the Cover or Lyrics tab, choose the share button. Pick up to eight lines, change the look, then **Save picture** or **Make video**. A video needs synced lyrics.
+- **Lyrics:** in the Lyrics tab, choose the share button. Pick up to eight lines, change the look, then **Save picture** or **Make video**. A video needs synced lyrics.
 - **Poster:** open the ⋯ menu of the song that is playing and choose **Make a poster**. It holds up to eight songs and can use your own photo or video as the background.
 
 Videos are recorded while the song plays, so leave it playing until the video is done.

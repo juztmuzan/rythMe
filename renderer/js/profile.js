@@ -1,14 +1,12 @@
-// "Kamu": the user's rythMe profile (name + photo, kept on this PC only) and their listening stats.
+// "Kamu": who you are as a listener. Name and photo (kept on this PC only), your character, streak, week, artists and songs.
 import { state, save, emit, streak } from './state.js';
-import { playList } from './player.js';
-import { el, icon, iconBtn, sheet, toast, cover, artColors } from './ui.js';
+import { playTrack } from './player.js';
+import { el, icon, iconBtn, sheet, toast, cover } from './ui.js';
 import { registerPage, go, rerender } from './views.js';
 import { openStreak } from './streak.js';
-import { countUp } from './motion.js';
-import { shapeName } from './tone-page.js';
-import { say, locale, point, colon } from './i18n.js';
+import { flame, FLAME_COLORS } from './flame.js';
+import { say, locale, point } from './i18n.js';
 
-const DAY = 864e5;
 const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'].map(m => say(m));
 
 export const profileName = () => state.profile?.name?.trim() || '';
@@ -28,107 +26,65 @@ const hours = sec => {
   if (h < 1) return say`${Math.round(sec / 60)} menit`;
   return say`${h < 10 ? h.toFixed(1).replace('.', point) : Math.round(h)} jam`;
 };
-const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+const dateOf = ts => { const d = new Date(ts); return `${d.getDate()} ${MON3[d.getMonth()]} ${d.getFullYear()}`; };
 
-const midnight = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-
-/** Everything the page shows, from the plays kept on this PC. */
-function stats() {
-  const plays = state.plays, now = new Date(), today = +midnight();
-  const sum = list => list.reduce((s, p) => s + p.sec, 0);
-  const todays = plays.filter(p => p.ts >= today);
-
-  // This week, Monday first.
-  const monday = new Date(today); monday.setDate(monday.getDate() - (now.getDay() + 6) % 7);
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const a = new Date(monday); a.setDate(a.getDate() + i);
-    const b = new Date(a); b.setDate(b.getDate() + 1);
-    return { sec: sum(plays.filter(p => p.ts >= +a && p.ts < +b)), future: +a > today };
-  });
-
-  // The last 28 days: the song heard on most days, and when you listen.
-  const last28 = plays.filter(p => p.ts >= today - 27 * DAY);
-  const songs = new Map(), hourly = new Array(24).fill(0);
-  for (const p of last28) {
-    const s = songs.get(p.id) ?? { ...p, count: 0, days: new Set() };
-    s.count++; s.days.add(dayKey(p.ts)); songs.set(p.id, s);
-    hourly[new Date(p.ts).getHours()] += p.sec;
-  }
-  const song = [...songs.values()].sort((a, b) => b.days.size - a.days.size || b.count - a.count)[0];
-  const span = h => hourly[h] + hourly[(h + 1) % 24] + hourly[(h + 2) % 24];
-  const peak = hourly.reduce((best, _, h) => (span(h) > span(best) ? h : best), 0);
-
-  // This quarter's song, for the Kilas balik card.
-  const q = Math.floor(now.getMonth() / 3) * 3, from = +new Date(now.getFullYear(), q, 1), counts = new Map();
-  for (const p of plays) if (p.ts >= from) { const c = counts.get(p.id) ?? { ...p, count: 0, first: p.ts }; c.count++; counts.set(p.id, c); }
-  const recap = { label: `${MON3[q]}–${MON3[q + 2]} ${now.getFullYear()}`, year: now.getFullYear(), song: [...counts.values()].sort((a, b) => b.count - a.count)[0] };
-
-  return {
-    today: { min: Math.round(sum(todays) / 60), thumbs: [...new Set(todays.map(p => p.thumb).filter(Boolean))].slice(-7).reverse() },
-    week, song, hourly, peak, share: last28.length ? Math.round(span(peak) / sum(last28) * 100) : 0, recap,
-    total: sum(plays), plays: plays.length, artists: new Set(plays.map(p => p.artist)).size, days: new Set(plays.map(p => dayKey(p.ts))).size,
-    st: streak(),
-  };
+/** Seconds of music per day of this week, Monday first. */
+function thisWeek() {
+  const now = new Date(), day = i => +new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7 + i), at = (now.getDay() + 6) % 7;
+  const sec = new Array(7).fill(0);
+  for (const p of state.plays) if (p.ts >= day(0)) sec[Math.max(0, sec.findLastIndex((_, i) => p.ts >= day(i)))] += p.sec;
+  return { sec, at };
 }
 
 // ---- Page -------------------------------------------------------------------------------------
-const tile = (big, label) => el('div.ptile', {}, el('strong', { textContent: big }), el('span', { textContent: label }));
-const hh = h => `${String(h % 24).padStart(2, '0')}${colon}00`;
-const chevron = () => icon('chevron-right', { size: 18, cls: 'go' });
-/** A card with one line of text and an icon tile that opens something. */
-const linkCard = (ic, title, sub, run) => el('button.surface.you-link', { on: { click: run } }, el('span.lib-text', {}, el('strong', { textContent: title }), el('small', { textContent: sub })), el('span.set-ic', {}, icon(ic, { size: 19 })));
+const title = text => el('span.you-title', {}, el('strong', { textContent: text }), icon('chevron-right', { size: 18, cls: 'go' }));
+const mine = t => state.localTracks.find(l => l.id === t.id) ?? { id: t.id, title: t.title, artist: t.artist, thumb: t.thumb };
+
+function weekCard() {
+  const { sec, at } = thisWeek(), most = Math.max(1, ...sec), total = sec.reduce((a, b) => a + b, 0);
+  return el('button.surface.you-week', { on: { click: () => import('./statistik.js').then(m => m.openStatistik()) } }, title(say('Pekan ini')),
+    el('span.you-sum', {}, el('b', { textContent: hours(total) }), el('small', { textContent: say`${hours(sec[at])} hari ini` })),
+    el('span.you-days', {}, ...sec.map((v, i) => el('span' + (i === at ? '.now' : i > at ? '.future' : ''), { title: hours(v) }, el('i', { style: `--h:${v ? Math.max(12, v / most * 100) : 0}%` }), say('SSRKJSM')[i]))));
+}
+
+function streakCard() {
+  const st = streak(), lit = st.today ? st.level : 0;
+  return el('button.surface.you-streak', { style: `--c:${FLAME_COLORS[lit].glow}`, on: { click: openStreak } }, flame(lit, 66),
+    el('span.you-count', {}, el('b', { textContent: st.days.toLocaleString(locale) }), el('strong', { textContent: say('hari beruntun') }),
+      el('small', { textContent: st.today ? say`Terbaik ${st.best} hari` : say`${st.todayMin}/${st.goal} menit hari ini` })),
+    icon('chevron-right', { size: 18, cls: 'go' }));
+}
 
 registerPage('you', async () => {
-  const s = stats(), p = state.profile ?? {}, name = profileName();
-  const [{ styleLabel }, ytOn] = await Promise.all([import('./controls.js'), window.api.account.status().catch(() => false)]);
-  const statistik = () => import('./statistik.js').then(m => m.openStatistik());
-  const minutes = el('b');
-  countUp(minutes, s.today.min);
+  const [{ stats, characterFor, emblem, picture, minutesOf, openKilas }, { openPageOf }] = await Promise.all([import('./recap.js'), import('./song.js')]);
+  const p = state.profile ?? {}, name = profileName(), s = stats(0, Infinity), c = characterFor({ from: 0, to: Infinity });
+  const artists = s.topArtists.filter(a => a.name).slice(0, 5), songs = s.topSongs.slice(0, 5), best = c.traits[0];
+  const number = (big, label) => el('div', {}, el('b', { textContent: big }), el('small', { textContent: label }));
 
-  const recap = el('button.surface.you-recap', { on: { click: () => import('./recap.js').then(m => m.openKilas()) } },
-    el('span.kicker', { textContent: say`KILAS BALIK · ${s.recap.label.toUpperCase()}` }),
-    el('strong', { textContent: s.recap.song?.title ?? say('Momen kamu') }),
-    el('span', { textContent: s.recap.song ? say`Pertama diputar ${new Date(s.recap.song.first).getDate()} ${MON3[new Date(s.recap.song.first).getMonth()]}, lalu total ${s.recap.song.count} kali` : say('Momen muncul setelah kamu memutar beberapa lagu.') }),
-    el('span.you-recap-foot', {}, el('span', { textContent: say`Tahun ${s.recap.year}` }), el('span.round-play', {}, icon('chevron-right', { size: 20 }))));
-  artColors(s.recap.song?.thumb).then(c => { if (c) recap.style.setProperty('--c', c.accent); });
-
-  const top = Math.max(1, ...s.hourly);
   return [
-    el('header.you-head', {}, avatar(76),
-      el('div.you-name', {}, el('h1', { textContent: name || say('Pendengar rythMe') }), p.bio ? el('div.muted', { textContent: p.bio }) : null),
-      iconBtn('edit', name ? say('Edit profil') : say('Buat profil'), editProfile, { cls: 'round' }), iconBtn('settings', say('Pengaturan'), () => go('settings'), { cls: 'round' })),
+    el('header.you-hero', { style: `--pic:${picture(songs[0]?.thumb)}` },
+      avatar(108),
+      el('div.you-name', {}, el('h1', { textContent: name || say('Pendengar rythMe'), title: name }), p.bio ? el('p', { textContent: p.bio }) : null,
+        s.plays.length ? el('small', { textContent: say`Mendengarkan sejak ${dateOf(s.plays[0].ts)}` }) : null),
+      el('div.you-tools', {}, iconBtn('edit', name ? say('Edit profil') : say('Buat profil'), editProfile), iconBtn('settings', say('Pengaturan'), () => go('settings'))),
+      el('div.you-numbers', {}, number(hours(s.plays.reduce((a, x) => a + x.sec, 0)), say('Waktu mendengarkan')), number(s.plays.length.toLocaleString(locale), say('Lagu diputar')),
+        number(s.topArtists.length.toLocaleString(locale), say('Artis diputar')), number(state.liked.length.toLocaleString(locale), say('Disukai')))),
 
     el('div.you-grid', {},
-      el('section.surface.you-today', {},
-        el('span.kicker', { textContent: new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' }).toUpperCase() }),
-        el('button.you-flame', { title: say('Lihat streak'), on: { click: openStreak } }, icon('flame', { size: 15, fill: true }), say`${s.st.days} hari`),
-        el('div.you-min', {}, minutes, el('span', { textContent: say('menit hari ini') })),
-        s.today.thumbs.length ? el('div.you-covers', {}, ...s.today.thumbs.map(t => cover(t))) : el('p.muted', { textContent: say('Belum ada lagu hari ini. Putar satu untuk mulai.') })),
+      el('button.surface.you-char', { style: `--c:${c.color}`, on: { click: () => openKilas('semua') } }, title(say('Karakter kamu')), emblem(s, c, 150),
+        el('strong', { textContent: c.name }), el('span', { textContent: c.desc }), best ? el('small', { textContent: best.why(best) }) : null),
+      streakCard(), weekCard()),
 
-      el('button.surface.you-week', { on: { click: statistik } },
-        el('span.you-title', {}, el('strong', { textContent: say('Pekan ini') }), chevron()),
-        el('small', { textContent: s.week.some(d => d.sec) ? hours(s.week.reduce((a, d) => a + d.sec, 0)) : say('Belum ada musik pekan ini') }),
-        el('span.you-days', {}, ...s.week.map((d, i) => el('span' + (d.sec ? '.on' : d.future ? '.future' : ''), { title: hours(d.sec) }, el('i'), say('SSRKJSM')[i])))),
+    artists.length ? el('section', {}, el('div.sec-head', {}, el('h2', { textContent: say('Artis andalan##many') })),
+      el('div.surface.you-artists', {}, ...artists.map(a => {
+        const song = s.topSongs.find(t => t.artist === a.name);
+        return el('button', { title: a.name, on: { click: () => openPageOf(mine(song), 'artist') } }, cover(a.thumb, '', { full: true }), el('strong', { textContent: a.name }), el('small', { textContent: minutesOf(a.sec) }));
+      }))) : null,
 
-      recap,
-
-      el('section.surface.you-pola', {},
-        el('button.you-title', { on: { click: statistik } }, el('strong', { textContent: say('Pola dengar') }), chevron()),
-        s.song ? el('button.srow', { on: { click: () => playList([state.localTracks.find(t => t.id === s.song.id) ?? { id: s.song.id, title: s.song.title, artist: s.song.artist, thumb: s.song.thumb }], 0, say('Pola dengar')) } },
-          cover(s.song.thumb), el('span.lib-text', {}, el('small', { textContent: say('Paling sering diputar') }), el('strong', { textContent: s.song.title }), el('small', { textContent: say`${s.song.days.size} dari 28 hari` }))) : el('p.muted', { textContent: say('Muncul setelah kamu memutar beberapa lagu.') }),
-        s.song ? el('div.you-hours', {}, el('small', { textContent: say('Jam dengar kamu') }),
-          el('div', {}, el('strong', { textContent: `${hh(s.peak)}–${hh(s.peak + 3)}` }), el('small', { textContent: say`${s.share}% dari waktu dengar kamu` })),
-          el('div.you-bars', { attrs: { 'aria-hidden': 'true' } }, ...s.hourly.map((v, h) => el('i' + ((h - s.peak + 24) % 24 < 3 ? '.on' : ''), { style: `height:${Math.max(6, v / top * 100)}%` })))) : null),
-
-      el('div.you-links', {}, linkCard('sliders', say('Bentuk suara'), say`Gaya ${styleLabel()} · ${shapeName()}`, () => go('tone')),
-      linkCard('video', 'YouTube Music', ytOn ? say('Sudah masuk') : say('Bawa pustaka kamu'), () => go('ytmusic')))),
-
-    el('section.surface.you-all', {}, el('strong', { textContent: say('Sepanjang waktu') }),
-      el('div.ptiles', {},
-        tile(hours(s.total), say('Waktu mendengarkan')), tile(s.plays.toLocaleString(locale), say('Lagu diputar')), tile(String(s.artists), say('Artis diputar')),
-        tile(say`${s.days} hari`, say('Hari mendengarkan')), tile(say`${s.st.best} hari`, say('Runtutan terbaik')), tile(state.localTracks.length.toLocaleString(locale), say('Lagu di PC')),
-        tile(String(state.liked.length), say('Disukai')), tile(String(state.playlists.length), say('Playlist##many')), tile(String(state.podcasts.length), say('Podcast##many')))),
-  ];
+    songs.length ? el('section', {}, el('div.sec-head', {}, el('h2', { textContent: say('Lagu andalan##many') })),
+      el('div.surface.st-card', {}, el('ol.st-list', {}, ...songs.map((t, i) => el('li', {}, el('button.st-row', { style: `--w:${t.count / songs[0].count * 100}%`, on: { click: () => playTrack(mine(t), say('Lagu andalan##many')) } },
+        el('span.st-rank', { textContent: String(i + 1) }), cover(t.thumb), el('span.st-who', {}, el('strong', { textContent: t.title }), el('small', { textContent: t.artist })), el('span.st-time', { textContent: `${t.count}×` }))))))) : null,
+  ].filter(Boolean);
 });
 
 // ---- Edit -----------------------------------------------------------------------------------------

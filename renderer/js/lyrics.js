@@ -537,7 +537,7 @@ export function lyricOptions() {
     const tile = (ic, title, sub, onClick, on = false) => el('button.lyopt' + (on ? '.on' : ''), { on: { click: onClick } },
       icon(ic, { size: 20 }), el('span.lyopt-t', { textContent: title }), el('span.lyopt-s', { textContent: sub }));
     return el('div.lyric-opts', {},
-      tile('expand', say('Layar penuh'), say('Lirik memenuhi layar'), () => { s.close(); import('./ambient.js').then(m => m.ambient(true)); }),
+      tile('ambient', say('Mode ambient'), say('Lirik memenuhi layar'), () => { s.close(); import('./ambient.js').then(m => m.ambient(true)); }),
       tile('settings', say('Atur lirik'), say('Sumber, waktu, terjemahan'), () => { s.close(); lyricSetup('versi'); }),
       tile('image', say('Tampilan lirik'), say('Cara baca, ukuran, susunan'), () => { s.close(); lyricSetup('tampilan'); }));
   };

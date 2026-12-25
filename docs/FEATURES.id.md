@@ -14,8 +14,10 @@ Semua yang bisa dilakukan rythMe. Nama yang *miring* adalah sebutannya di menu b
 - **Akun Spotify.** Menampilkan playlist, album tersimpan, dan lagu yang disukai. Lagunya diputar dari YouTube Music.
 - ***Unduhan*.** *Unduh* di menu lagu menyimpan lagu dari YouTube Music di PC ini, untuk didengar tanpa internet; album dan playlist dari YouTube Music punya tombol untuk semua lagunya. Hasilnya file biasa lengkap dengan tag dan sampul, di `Musik\rythMe` atau folder pilihanmu, dan otomatis masuk ke *Musik di PC*. *Hapus unduhan* hanya menghapus filenya: lagunya tetap ada di Disukai dan playlist.
 - **Tanpa internet**, rythMe hanya menampilkan lagu yang masih bisa diputar, yaitu yang ada di PC dan bertanda *PC* di daftar. Sisanya muncul lagi sendiri begitu tersambung.
+- ***Pilihan teratas untukmu*** di Beranda: sampai dua belas mix berisi 20 sampai 40 lagu, dibuat di PC ini dari pustakamu dan lagu yang kamu putar, dan baru setiap hari: favorit, genre, artis, dekade, tahun, lagu baru, lagu yang terlupakan, dan yang belum pernah diputar. Di antaranya ada album dan playlist. Pustakamu perlu berisi paling sedikit 30 lagu.
+- ***Putar cepat*, *Baru ditambahkan*, dan *Rekomendasi untukmu*** di Beranda: yang paling sering kamu putar, file terbarumu, dan lagu yang belum kamu punya tapi cocok dengan lagu-lagumu.
 - **Banyak lagu sekaligus.** *Pilih beberapa lagu* di menu lagu, atau Ctrl+klik: lalu masukkan semuanya ke antrean atau playlist, atau unduh.
-- **Menu lagu** (⋯ atau klik kanan) juga berisi *Lihat info* (dari komposer, ISRC, label, dan hak cipta sampai format dan bit depth), *Lihat sampul* (gambar aslinya saja di layar hitam, dan bisa disimpan), *Ke album*, dan *Ke artis*.
+- **Menu lagu** (⋯ atau klik kanan) juga berisi *Lihat info* (dari komposer, ISRC, label, dan hak cipta sampai format dan bit depth), *Lihat sampul* (gambar aslinya di layar hitam, dengan tombol Simpan di bawahnya), *Ke album*, dan *Ke artis*.
 - ***Impor playlist*** dari tautan Spotify dan Apple Music, serta berkas CSV dan M3U.
 
 ## Lirik
@@ -45,7 +47,8 @@ Semua yang bisa dilakukan rythMe. Nama yang *miring* adalah sebutannya di menu b
 ## Melihat ke belakang
 
 - *Statistik* per hari, pekan, bulan, dan tahun.
-- *Kilas balik*, cerita dari satu bulan, kuartal, tahun, atau semuanya.
+- *Kilas balik*, cerita dari satu bulan, kuartal, tahun, atau semuanya: menit, lagu dan artis teratas, jam favoritmu. Spasi untuk jeda, tombol panah untuk pindah halaman.
+- *Karakter kamu* di Kilas balik: rythMe mengukur sebelas kebiasaan dari yang kamu putar (jam, ragam artis, pengulangan, lagu baru, lama, kerutinan, akhir pekan, lagu yang disimpan atau dilewati) lalu menampilkan yang paling kuat beserta angkanya. Dibaca hanya di PC ini.
 - Streak untuk tiap hari dengan setidaknya 15 menit musik, dengan empat *Pemulihan* sebulan dan api yang tumbuh.
 
 ## Tampilan dan lainnya
@@ -69,11 +72,12 @@ Semua yang bisa dilakukan rythMe. Nama yang *miring* adalah sebutannya di menu b
 | Ctrl + F | Cari |
 | Ctrl + L | Sukai lagu, atau batalkan |
 | Ctrl + klik, Shift + klik | Pilih lagu di daftar; pilih semua lagu di antaranya |
-| Esc | Keluar dari layar penuh, mode video, atau mode ambient; menutup menu atau jendela |
+| F11 | rythMe memenuhi layar, atau kembali; tombol bergambar panah di bilah pemutar melakukan hal yang sama |
+| Esc | Keluar dari video layar penuh, mode video, atau mode ambient; menutup menu atau jendela |
 
 ## Layanan yang dihubungi
 
-YouTube dihubungi setiap kali rythMe berjalan, karena pemutarnya dimuat di awal dan Beranda menampilkan rekomendasi YouTube Music. GitHub ditanya sekali sehari apakah ada yt-dlp yang lebih baru, yaitu program pengunduh lagunya. Yang lain hanya dihubungi saat fiturnya kamu pakai.
+YouTube dihubungi setiap kali rythMe berjalan, karena pemutarnya dimuat di awal dan Beranda menampilkan rekomendasi YouTube Music. Sekali sehari Beranda juga menanyakan lagu yang cocok dengan tiga lagu yang kamu putar, dan playlist dari dua genre; mix-nya sendiri dibuat di PC ini. GitHub ditanya sekali sehari apakah ada yt-dlp yang lebih baru, yaitu program pengunduh lagunya. Yang lain hanya dihubungi saat fiturnya kamu pakai.
 
 | Layanan | Untuk | Yang diterimanya |
 |---|---|---|

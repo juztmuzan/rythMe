@@ -40,6 +40,7 @@ const P = {
   prev: 'M20.5 6.2v11.6c0 .8-.9 1.3-1.6.8l-6.9-5v4.2c0 .8-.9 1.3-1.6.8l-8-5.8c-.5-.4-.5-1.2 0-1.6l8-5.8c.7-.5 1.6 0 1.6.8v4.2l6.9-5c.7-.5 1.6 0 1.6.8z',
   shuffle: 'M3 7h3.5c2 0 3 1 4.5 3.5l2 3c1.5 2.5 2.5 3.5 4.5 3.5H21m0 0-3-3m3 3-3 3M3 17h3.5c1.2 0 2-.4 2.8-1.2M21 7h-3.5c-1.2 0-2 .4-2.8 1.2M21 7l-3-3m3 3-3 3',
   repeat: 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4',
+  'repeat-one': 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4M10.4 10l2.2-1.6v7.2',
   heart: 'M12 20s-7.5-4.6-9.3-9.3C1.4 7.3 3.6 4 7 4c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.7C19.5 15.4 12 20 12 20z',
   plus: 'M12 5v14M5 12h14',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
@@ -94,6 +95,8 @@ const P = {
   sticker: 'M4 4h16v9l-7 7H4zM20 13h-7v7',
   resize: 'M8 3h8v18H8zM3 8v8M21 8v8',
   expand: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
+  shrink: 'M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7',
+  ambient: 'M6.5 14a5.5 5.5 0 0 1 11 0M12 3.5v2.2M4.4 7L6 8.4M19.6 7L18 8.4M3 18.5c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0', // the sun over water
   full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   unfull: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
   phone: 'M7 2h10v20H7zM11 18h2',
@@ -115,6 +118,10 @@ const P = {
   refresh: 'M20 11a8 8 0 0 0-14.3-4L3.5 9.3M3.5 4.5v4.8h4.8M4 13a8 8 0 0 0 14.3 4l2.2-2.3M20.5 19.5v-4.8h-4.8',
   offline: 'M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-3.6-2.3M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01',
   picks: 'M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17',
+  leaf: 'M5.5 18.5C4 10 10 4.5 20 4c.5 10-5.5 16-14.5 14.5zM4 20.5c2.5-5.5 5.5-8.5 9.5-11',
+  rain: 'M7 15.5a4.3 4.3 0 0 1-.5-8.56 6 6 0 0 1 11.5 1.46 3.6 3.6 0 0 1-.5 7.1zM8.5 18.5l-1 2.5M12.5 18.5l-1 2.5M16.5 18.5l-1 2.5',
+  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 11.9v.2',
+  car: 'M4 16.5v-4l2-5.2A2 2 0 0 1 7.9 6h8.2A2 2 0 0 1 18 7.3l2 5.2v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4.5 12h15M7 17.5V19M17 17.5V19M7.5 14.7h.01M16.5 14.7h.01',
   lock: 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v9H5zM12 15v2',
 };
 const FILLED = new Set(['play', 'pause', 'next', 'prev']);
@@ -168,7 +175,10 @@ export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /** Marks `node` with a class while nobody touches the mouse or the keyboard, unless `busy()` says something still needs it. Returns stop(). */
 export function restClass(node, cls, busy, ms = 3500) {
   let timer = 0;
-  const wake = () => {
+  let at = '';
+  const wake = e => {
+    // Windows also reports a mouse that lies still, for example when the window changes.
+    if (e?.type === 'pointermove') { const now = e.screenX + ',' + e.screenY; if (now === at) return; at = now; }
     node.classList.remove(cls);
     clearTimeout(timer);
     timer = setTimeout(() => { if (busy()) wake(); else node.classList.add(cls); }, ms);
@@ -230,6 +240,7 @@ export function menu(anchor, items, head) {
   const open = document.querySelector('body > .menu:not([inert])');
   if (open) { open.shut(); if (open.anchor === anchor) return; }
   const close = () => {
+    anchor.setAttribute('aria-expanded', 'false');
     document.removeEventListener('mousedown', off, true);
     document.removeEventListener('keydown', esc, true);
     if (!moves()) { m.remove(); return; }
@@ -243,6 +254,7 @@ export function menu(anchor, items, head) {
   const m = el('div.menu.glass', { attrs: { role: 'menu' } }, head, items.filter(Boolean).filter((it, i, all) => it !== '-' || (i && all[i + 1] && all[i + 1] !== '-')).map(it => it === '-' ? el('hr') : it instanceof Node ? it : Array.isArray(it) ? el('div.menu-quick', {}, it.map(entry)) : entry(it)));
   m.anchor = anchor;
   m.shut = close;
+  anchor.setAttribute('aria-expanded', 'true');
   document.body.append(m);
   growFrom(m, anchor);
   setTimeout(() => document.addEventListener('mousedown', off, true));
@@ -296,6 +308,19 @@ export function popover(anchor, label, body, { edge } = {}) {
   document.addEventListener('keydown', esc);
   addEventListener('resize', close);
   p.focus({ preventScroll: true });
+}
+
+/** Opens or closes a part of the page by its height. Pressed again on the way, it turns round from where it is. */
+export function fold(part, open) {
+  const from = part.hidden ? 0 : part.offsetHeight;
+  part.getAnimations().forEach(a => a.cancel());
+  part.hidden = false;
+  part.inert = !open;
+  const end = () => { part.hidden = !open; };
+  if (!moves()) { end(); return; }
+  const to = open ? part.offsetHeight : 0;
+  part.animate([{ height: from + 'px', opacity: from ? 1 : 0, overflow: 'clip' }, { height: to + 'px', opacity: open ? 1 : 0, overflow: 'clip' }],
+    { duration: open ? 360 : 240, easing: GLIDE }).finished.then(end, () => {});
 }
 
 // ---- Form bits --------------------------------------------------------------

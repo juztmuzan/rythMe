@@ -1,13 +1,14 @@
-// The Beranda page, from top to bottom: streak, "Lagu jam segini", "Selera kamu", what you left
-// unfinished, your own lists, then YouTube's recommendations. The personal sections are worked out
+// The Beranda page, from top to bottom: streak, the day's picks (picks.js), "Lagu jam segini", "Selera kamu", what you left
+// unfinished, your own lists, songs for one tap and new ones (picks.js), then YouTube's recommendations. The personal sections are worked out
 // here from this PC's play history.
 import { state } from './state.js';
 import { playList, shuffled, playable } from './player.js';
 import { offline, checkNet } from './net.js';
-import { el, icon, iconBtn, cover, fmt, fill, menu, toast } from './ui.js';
-import { registerPage, head, section, go, row, trackList, trackMenu } from './views.js';
+import { el, icon, cover, fmt, fill, fold, menu, toast } from './ui.js';
+import { registerPage, head, section, seeAll, go, row, trackList, trackMenu } from './views.js';
 import { songsOf } from './groups.js';
 import { mosaic, usablePlaylists } from './library.js';
+import { topPicks, songShelves } from './picks.js';
 import { streakSlot } from './streak.js';
 import { offlineCard } from './downloads.js';
 import { slideLens } from './glasstabs.js';
@@ -17,8 +18,8 @@ import { say, locale } from './i18n.js';
 const api = window.api;
 const songCount = n => say`${n.toLocaleString(locale)} lagu`;
 
-export const MOODS = [[say('Mengisi energi'), say('lagu semangat energik'), '#d9480f'], [say('Senang'), say('lagu senang ceria'), '#b7791f'], [say('Bersantai'), say('lagu santai akustik'), '#2b8a3e'], [say('Sedih'), say('lagu sedih galau'), '#1971c2'],
-  [say('Fokus'), say('musik fokus belajar'), '#0b7285'], [say('Romantis'), say('lagu romantis'), '#c2255c'], [say('Perjalanan'), say('lagu perjalanan road trip'), '#5f3dc4'], [say('Tidur'), say('musik tidur tenang'), '#364fc7']];
+export const MOODS = [[say('Mengisi energi'), say('lagu semangat energik'), '#d9480f', 'flame'], [say('Senang'), say('lagu senang ceria'), '#b7791f', 'sun'], [say('Bersantai'), say('lagu santai akustik'), '#2b8a3e', 'leaf'], [say('Sedih'), say('lagu sedih galau'), '#1971c2', 'rain'],
+  [say('Fokus'), say('musik fokus belajar'), '#0b7285', 'target'], [say('Romantis'), say('lagu romantis'), '#c2255c', 'heart'], [say('Perjalanan'), say('lagu perjalanan road trip'), '#5f3dc4', 'car'], [say('Tidur'), say('musik tidur tenang'), '#364fc7', 'moon']];
 
 /** Every song the app can still play, by id; plays only keep a title and artist. */
 function songIndex() {
@@ -80,15 +81,20 @@ function tasteSection(index) {
   if (!all.some(s => s[2].length)) return null;
   if (!all[picked][2].length) picked = all.findIndex(s => s[2].length);
   const box = el('div.surface.taste-list');
-  let open = false;
   const draw = () => {
-    const [name, line, songs] = all[picked];
+    const [name, line, songs] = all[picked], rows = part => part.map(t => songRow(t, songs, say`Selera kamu · ${name}`));
+    const rest = el('div', { hidden: true }), all30 = say`Lihat semua ${songs.length} lagu`, label = el('span', { textContent: all30 });
+    const more = el('button.more-row', { attrs: { 'aria-expanded': 'false' }, on: { click: () => {
+      const open = rest.hidden || rest.inert;
+      if (!rest.firstChild) rest.append(...rows(songs.slice(5, 30)));
+      label.textContent = open ? say('Tampilkan lebih sedikit') : all30;
+      more.setAttribute('aria-expanded', String(open));
+      fold(rest, open);
+    } } }, label, icon('chevron-down', { size: 18, cls: 'chev' }));
     fill(box,
       el('div.taste-head', {}, mosaic(songs), el('span.lib-text', {}, el('strong', { textContent: line }), el('small', { textContent: songCount(songs.length) })),
         playBtn(say`Putar ${name}`, () => playList(songs, 0, say`Selera kamu · ${name}`))),
-      ...songs.slice(0, open ? 30 : 5).map(t => songRow(t, songs, say`Selera kamu · ${name}`)),
-      songs.length > 5 ? el('button.more-row' + (open ? '.open' : ''), { on: { click: () => { open = !open; draw(); } } },
-        el('span', { textContent: open ? say('Tampilkan lebih sedikit') : say`Lihat semua ${songs.length} lagu` }), icon('chevron-down', { size: 18 })) : null);
+      ...rows(songs.slice(0, 5)), songs.length > 5 ? rest : null, songs.length > 5 ? more : null);
   };
   const tiles = all.map(([name, , songs], i) => el('button.taste' + (i === picked ? '.on' : ''), {
     disabled: !songs.length, attrs: { 'aria-pressed': String(i === picked) },
@@ -172,17 +178,19 @@ registerPage('home', () => {
   return [
     head(say('Beranda'), el('button.pill', { on: { click: e => shuffleMenu(e.currentTarget) } }, icon('shuffle', { size: 16 }), say('Acak')), today),
     streakSlot(),
+    topPicks(),
     nowSection(index), tasteSection(index), resumeSection(index),
     offlineCard(),
-    lists.length ? [section(say('Milik kamu'), say('Playlist buatanmu'), iconBtn('chevron-right', say('Buka Pustaka'), () => go('library'))),
+    lists.length ? [section(say('Milik kamu'), say('Playlist buatanmu'), seeAll(say('Buka Pustaka'), () => go('library'))),
       row(lists.map(p => ({ type: 'local-playlist', id: p.id, title: p.title, thumb: p.thumb || p.tracks[0]?.thumb, artist: say`${playable(p.tracks).length} lagu` })))] : null,
-    recent.length ? [section(say('Terakhir diputar'), say('Riwayat'), iconBtn('chevron-right', say('Buka riwayat'), () => go('history'))), row(recent)] : null,
+    recent.length ? [section(say('Terakhir diputar'), say('Riwayat'), seeAll(say('Buka riwayat'), () => go('history'))), row(recent)] : null,
+    songShelves(),
     offline() ? null : feedSection(),
-  ].flat();
+  ].flat(2);
 });
 
-const moodTile = ([label, q, color]) => el('button.tile', { style: `--c:${color}`, on: { click: () => go('mood', { label, q }) } }, el('strong', { textContent: label }), icon('disc', { size: 74 }));
-registerPage('moods', () => [head(say('Suasana dan gaya musik')), el('div.tiles', {}, ...MOODS.map(moodTile))]);
+/** A coloured tile per mood. */
+export const moodTiles = () => el('div.tiles.moods', {}, ...MOODS.map(([label, q, color, ic]) => el('button.tile', { style: `--c:${color}`, on: { click: () => go('mood', { label, q }) } }, el('strong', { textContent: label }), icon(ic, { size: 58 }))));
 registerPage('mood', async ({ label, q }) => {
   const m = await moodRows(label, q);
   return [head(label), section(say('Playlist##many')), row(m.lists), section(say('Lagu')), trackList(m.songs, { source: label })];

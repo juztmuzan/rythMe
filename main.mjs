@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as YT from './lib/youtube.mjs';
 import * as Lyrics from './lib/lyrics.mjs';
+import { romanize } from './lib/latin.mjs';
 import * as Import from './lib/importers.mjs';
 import * as Local from './lib/local.mjs';
 import * as Remote from './lib/remote.mjs';
@@ -176,6 +177,9 @@ function createMain() {
   const seen = () => mainWin?.webContents.send('app:away', !mainWin.isVisible() || mainWin.isMinimized());
   for (const e of ['show', 'hide', 'minimize', 'restore']) mainWin.on(e, seen);
   mainWin.webContents.on('did-finish-load', seen);
+  const full = () => mainWin?.webContents.send('app:full', mainWin.isFullScreen());
+  for (const e of ['enter-full-screen', 'leave-full-screen']) mainWin.on(e, full);
+  mainWin.webContents.on('did-finish-load', full);
   mainWin.webContents.once('did-finish-load', () => YT.warmUp());
   mainWin.webContents.on('render-process-gone', (e, { reason }) => revive(reason));
   mainWin.on('closed', () => { mainWin = null; app.quit(); });
@@ -345,7 +349,7 @@ handle('lyrics:custom', raw => {
   return Lyrics.toLyrics({ key: 'custom', source: say('Tulisan kamu'), label: say('Tulisan kamu'), synced, raw: text });
 });
 handle('lyrics:translate', (lines, lang) => Lyrics.translate((Array.isArray(lines) ? lines : []).slice(0, 300).map(l => str(l, 300)), str(lang, 8) || 'id'));
-handle('lyrics:romanize', lines => Lyrics.romanize((Array.isArray(lines) ? lines : []).slice(0, 400).map(l => str(l, 300))));
+handle('lyrics:romanize', lines => romanize((Array.isArray(lines) ? lines : []).slice(0, 400).map(l => str(l, 300))));
 
 // Songs on this PC that the library refers to (scanned, liked, history, playlists) can be served.
 function rememberLocalFiles() {

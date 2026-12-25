@@ -21,8 +21,9 @@ Cara melakukan sesuatu di rythMe. Daftar lengkap kemampuannya ada di [Fitur](FEA
 ![Halaman Pustaka, dengan panel lagu di kanan dan bilah pemutar di bawah](images/library.jpg)
 
 - **Di kiri:** Beranda, Cari, Pustaka, dan Kamu. **Pengaturan** dibuka dari ikon gerigi di halaman Kamu. Kotak cari di atas Pengaturan menemukan setelan dari namanya.
+- **Di Beranda:** kartu berwarna adalah mix yang dibuat rythMe untukmu setiap hari. Klik untuk melihat lagunya, atau klik tombol putarnya untuk langsung mendengarkan. Tombol **+** di halamannya menyimpannya sebagai playlist. Dekatkan kursor ke sebuah deretan untuk memunculkan panah penggesernya.
 - **Di kanan:** panel lagu, dengan tab **Sampul**, **Lirik**, dan **Antrean**.
-- **Di bawah:** bilah pemutar. Tombol bulat berwarna membuka **Panel kontrol** (suara, timer tidur, mode video); tombol bergambar panah membuka **Mode ambient**.
+- **Di bawah:** bilah pemutar. Tombol bulat berwarna membuka **Panel kontrol** (suara, timer tidur, mode video); tombol bergambar matahari di atas air membuka **Mode ambient**, dan tombol bergambar panah membuat rythMe memenuhi layar, atau kembali.
 - **Di lagu mana pun:** tombol ⋯ atau klik kanan membuka menunya, untuk memasukkannya ke antrean, ke playlist, memulai radio, mengunduhnya, melihat info dan sampulnya, atau membuka album atau artisnya. Tombol yang sama menutup menunya lagi.
 - **Beberapa lagu:** pilih **Pilih beberapa lagu** di menu itu, atau tahan Ctrl dan klik lagunya. Klik lagu lain, atau tahan Shift untuk mengambil semua lagu di antaranya, lalu pakai bilah di bawah: **Antrean**, **Playlist**, atau **Unduh**. Escape mengakhirinya.
 
@@ -36,7 +37,7 @@ Pintasan keyboard ada di [Fitur](FEATURES.id.md#tombol).
 2. Pilih **Tambah folder**. Folder di dalamnya ikut dibaca.
 3. Setelah menambah atau mengubah file, pilih **Pindai ulang**.
 
-Menghapus folder dari daftar, atau **Reset folder**, tidak pernah menghapus file.
+Menghapus folder dari daftar, atau **Reset folder**, tidak pernah menghapus file. Folder tempat rythMe menyimpan unduhan selalu tinggal di daftar.
 
 ### Pustaka YouTube Music
 
@@ -54,7 +55,7 @@ Untuk menyalin lagu disukai dan playlist ke pustaka rythMe sendiri, buka **Penga
 2. Lagu itu sekarang bertanda **PC** di semua daftar, dan sejak itu diputar dari filenya.
 3. Kartu **Unduh** di Beranda membuka semua unduhan beserta foldernya.
 
-Filenya ada di `Musik\rythMe`. Untuk memakai folder lain, pilih **Pengaturan → Data → Folder unduhan → Ganti…**; lagu yang sudah ada ikut dipindah. **Hapus unduhan** di menu lagu hanya menghapus filenya: lagunya tetap ada di Disukai dan playlist.
+Filenya ada di `Musik\rythMe`. Untuk memakai folder lain, pilih **Pengaturan → Data → Folder unduhan → Ganti…**; lagu unduhan yang sudah ada ikut dipindah, dan folder itu menggantikan yang lama di Pustaka. Folder lama hanya tinggal di daftar kalau masih ada lagu lain di dalamnya. **Hapus unduhan** di menu lagu hanya menghapus filenya: lagunya tetap ada di Disukai dan playlist.
 
 Unduh hanya yang memang boleh kamu simpan. Ketentuan YouTube tidak mengizinkan semua unduhan.
 
@@ -123,7 +124,7 @@ Rutinitas bisa ditulis sebagai kalimat, misalnya *tiap jam 10 malam putar lagu s
 
 ## Berbagi
 
-- **Lirik:** di tab Sampul atau Lirik, pilih tombol bagikan. Pilih paling banyak delapan baris, atur tampilannya, lalu **Simpan gambar** atau **Buat video**. Video memerlukan lirik yang tersinkron.
+- **Lirik:** di tab Lirik, pilih tombol bagikan. Pilih paling banyak delapan baris, atur tampilannya, lalu **Simpan gambar** atau **Buat video**. Video memerlukan lirik yang tersinkron.
 - **Poster:** buka menu ⋯ lagu yang sedang diputar dan pilih **Buat poster**. Muat sampai delapan lagu, dan latarnya bisa foto atau videomu sendiri.
 
 Video direkam selama lagunya diputar, jadi biarkan lagunya berjalan sampai videonya selesai.

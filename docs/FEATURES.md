@@ -14,8 +14,10 @@ Everything rythMe can do. Names in *italics* are what the English interface call
 - **Spotify account.** Shows playlists, saved albums and liked songs. The songs themselves play from YouTube Music.
 - ***Downloads*.** *Download* in a song's menu keeps a song from YouTube Music on this PC, to hear it without internet; albums and playlists from YouTube Music have a button for all their songs. The files are ordinary ones with tags and cover, in `Music\rythMe` or a folder you choose, and join *Music on this PC* by themselves. *Remove download* only deletes the file: the song stays in likes and playlists.
 - **Without internet**, rythMe shows only the songs it can still play: those on this PC, marked with *PC* in lists. Everything else comes back by itself with the connection.
+- ***Top picks for you*** on Home: up to twelve mixes of 20 to 40 songs, made on this PC from your library and what you play, new every day: favourites, genres, artists, decades, a year, new, forgotten and never played songs. Albums and playlists stand between them. It takes a library of at least 30 songs.
+- ***Quick play*, *Recently added* and *Recommended for you*** on Home: what you play most, your newest files, and songs you don't have yet that go with yours.
 - **Several songs at once.** *Select songs* in a song's menu, or Ctrl+click: then add them all to the queue or a playlist, or download them.
-- **The menu of a song** (⋯ or a right-click) also has *Song details* (from composer, ISRC, label and copyright to format and bit depth), *View cover* (the original picture alone on black, which you can save), *Go to album* and *Go to artist*.
+- **The menu of a song** (⋯ or a right-click) also has *Song details* (from composer, ISRC, label and copyright to format and bit depth), *View cover* (the original picture on black, with a Save button below), *Go to album* and *Go to artist*.
 - ***Import playlists*** from Spotify and Apple Music links, CSV and M3U files.
 
 ## Lyrics
@@ -45,7 +47,8 @@ Everything rythMe can do. Names in *italics* are what the English interface call
 ## Looking back
 
 - *Statistics* by day, week, month and year.
-- *Look back*, a story of a month, quarter, year or everything.
+- *Look back*, a story of a month, quarter, year or everything: minutes, top songs and artists, your favourite hour. Space pauses it, the arrow keys turn the slides.
+- *Your character* in Look back: rythMe measures eleven habits in what you played (time of day, variety, repeats, new songs, length, regularity, weekends, songs you keep or skip) and shows the strongest with its numbers. Read on this PC only.
 - A streak for each day with at least 15 minutes of music, with four *Recoveries* a month and a flame that grows.
 
 ## Look and extras
@@ -69,11 +72,12 @@ Everything rythMe can do. Names in *italics* are what the English interface call
 | Ctrl + F | Search |
 | Ctrl + L | Like the song, or take the like back |
 | Ctrl + click, Shift + click | Select a song in a list; select every song in between |
-| Esc | Leave full screen, video mode or ambient mode; close a menu or window |
+| F11 | Fill the screen with rythMe, or go back; the button with the arrows in the player bar does the same |
+| Esc | Leave full-screen video, video mode or ambient mode; close a menu or window |
 
 ## Services it talks to
 
-YouTube is contacted whenever rythMe runs, because its player loads at start and Home shows YouTube Music's recommendations. GitHub is asked once a day for a newer yt-dlp, the program that downloads songs. The others are only contacted when you use the feature.
+YouTube is contacted whenever rythMe runs, because its player loads at start and Home shows YouTube Music's recommendations. Once a day Home also asks it for songs that go with three songs you play, and for playlists of two genres; the mixes themselves are made on this PC. GitHub is asked once a day for a newer yt-dlp, the program that downloads songs. The others are only contacted when you use the feature.
 
 | Service | For | What it gets |
 |---|---|---|

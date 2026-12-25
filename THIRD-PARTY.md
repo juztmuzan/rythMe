@@ -17,7 +17,7 @@
 | [electron-builder](https://github.com/electron-userland/electron-builder) | the installer | MIT |
 | [youtubei.js](https://github.com/LuanRT/YouTube.js) | YouTube Music | MIT |
 | [music-metadata](https://github.com/Borewit/music-metadata) | tags and covers of files | MIT |
-| [kuroshiro](https://github.com/hexenq/kuroshiro), [kuroshiro-analyzer-kuromoji](https://github.com/hexenq/kuroshiro-analyzer-kuromoji) | Japanese in Latin letters | MIT (kuromoji is Apache-2.0; see `NOTICE.md` in that package for its dictionary) |
+| [kuromoji](https://github.com/takuyaa/kuromoji.js) | cuts Japanese lyrics into words | Apache-2.0 (see `NOTICE.md` in that package for its dictionary) |
 | [pinyin-pro](https://github.com/zh-lx/pinyin-pro) | Chinese in Latin letters | MIT |
 | [any-ascii](https://github.com/anyascii/anyascii) | other scripts in Latin letters | ISC |
 | [qrcode](https://github.com/soldair/node-qrcode) | the phone remote's QR code | MIT |
@@ -33,3 +33,7 @@
 Headphone corrections are read from [AutoEq](https://github.com/jaakkopasanen/AutoEq) (MIT) when you look for a model.
 
 The data and cover of a song you download, and part of its details, come from Deezer's public API when its catalogue has the song, else from YouTube. Deezer's [terms](https://developers.deezer.com/termsofuse) allow personal, non-commercial use only.
+
+## Trademarks
+
+The Spotify and YouTube Music names and logos belong to their owners. rythMe shows them only to say which service an account or a list comes from, and is not made or endorsed by either.

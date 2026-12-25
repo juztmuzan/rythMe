@@ -1,9 +1,11 @@
-// The Cari page: a search field, colour tiles to browse, and your past searches.
+// The Cari page: a search field, your past searches, and places and moods to browse.
 // Result filters appear once there is something to filter.
 import { state, save } from './state.js';
 import { el, icon, iconBtn, debounce, fill } from './ui.js';
 import { registerPage, head, section, go, card, trackList } from './views.js';
 import { songsOf, matches } from './groups.js';
+import { fan } from './library.js';
+import { moodTiles } from './home.js';
 import { offline, checkNet } from './net.js';
 import { slideLens } from './glasstabs.js';
 import { moves, GLIDE } from './motion.js';
@@ -11,11 +13,6 @@ import { say } from './i18n.js';
 
 const api = window.api;
 const FILTERS = [['song', say('Lagu')], ['video', say('Video##many')], ['album', say('Album##many')], ['artist', say('Artis##many')], ['playlist', say('Playlist##many')], ['podcast', say('Podcast##many')]];
-const BROWSE = [ // label, colour, icon, where to, from the internet
-  [say('Suasana dan gaya musik'), '#2f7d4f', 'palette', () => go('moods'), true],
-  [say('Podcast##many'), '#6d3fc0', 'podcast', () => go('podcasts'), true],
-  [say('Yang sudah kamu dengar'), '#2a63b8', 'clock', () => go('history')],
-];
 let last = { q: '', type: 'song', results: null };
 
 registerPage('search', () => {
@@ -70,24 +67,27 @@ registerPage('search', () => {
     if (moves()) results.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: GLIDE });
   };
 
-  const forget = (row, s) => {
+  const forget = (pill, s) => {
     state.searches = state.searches.filter(x => x !== s); save('searches');
-    const done = () => { if (state.searches.length) row.remove(); else showBrowse(); };
+    const done = () => { if (state.searches.length) pill.remove(); else showBrowse(); };
     if (!moves()) { done(); return; }
-    row.style.overflow = 'hidden';
-    row.animate([{ height: `${row.offsetHeight}px`, opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-60px)', offset: .55 }, { height: '0px', opacity: 0, transform: 'translateX(-60px)' }], { duration: 300, easing: 'ease-in-out', fill: 'forwards' }).finished.then(done);
+    pill.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.8)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished.then(done);
   };
+  const place = (label, color, art, page) => el('button.tile.pic', { style: `--c:${color}`, on: { click: () => go(page) } }, el('strong', { textContent: label }), art);
   const showBrowse = () => {
     searching(false);
     fill(results,
-      section(say('Jelajahi')),
-      el('div.tiles.three', {}, ...BROWSE.filter(b => !b[4] || !offline()).map(([label, color, ic, go]) => el('button.tile', { style: `--c:${color}`, on: { click: go } }, el('strong', { textContent: label }), icon(ic, { size: 74 })))),
       state.searches.length ? section(say('Pencarian kamu'), null, el('button.link', { textContent: say('Hapus semua'), on: { click: () => { state.searches = []; save('searches'); showBrowse(); } } })) : null,
-      state.searches.length ? el('div.surface.rows', {}, ...state.searches.map(s => {
-        const row = el('div.past-row', {}, el('button.past-q', { on: { click: () => { input.value = s; run(); } } }, icon('clock', { size: 18 }), el('span', { textContent: s })),
-          iconBtn('x', say`Hapus pencarian ${s}`, () => forget(row, s), { size: 16 }));
-        return row;
-      })) : null);
+      state.searches.length ? el('div.past', {}, ...state.searches.map(s => {
+        const pill = el('span.past-pill', {}, el('button.past-q', { title: s, on: { click: () => { input.value = s; run(); } } }, icon('clock', { size: 16 }), el('span', { textContent: s })),
+          iconBtn('x', say`Hapus pencarian ${s}`, () => forget(pill, s), { size: 14 }));
+        return pill;
+      })) : null,
+      section(say('Jelajahi')),
+      el('div.tiles.two', {}, place(say('Yang sudah kamu dengar'), '#2a63b8', fan(songsOf('history'), 'clock'), 'history'),
+        offline() ? null : place(say('Podcast##many'), '#6d3fc0', fan(state.podcasts, 'podcast'), 'podcasts')),
+      offline() ? null : section(say('Suasana dan gaya musik')),
+      offline() ? null : moodTiles());
   };
 
   let sel = -1;

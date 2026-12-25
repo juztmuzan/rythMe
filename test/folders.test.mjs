@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { songsIn, countIn } from '../renderer/js/folders.js';
+import { songsIn, countIn, replaceFolder } from '../renderer/js/folders.js';
 import { scan } from '../lib/local.mjs';
 
 const paths = (files, folders) => songsIn(files.map(path => ({ path })), folders).map(t => t.path);
@@ -16,6 +16,16 @@ test('removing a folder keeps songs that another folder still covers', () => {
   assert.deepEqual(paths(files, []), []);
   assert.deepEqual(countIn(files.map(path => ({ path })), ['D:\\Music', 'D:\\Music\\Rock', 'E:\\']), [2, 1, 0]);
   assert.deepEqual(songsIn([{ title: 'no path' }], ['D:\\']), []);
+});
+
+test('a new download folder takes the place of the old one', () => {
+  const at = (...files) => files.map(path => ({ path })), old = 'C:\\Music\\rythMe', next = 'E:\\Lagu';
+  assert.deepEqual(replaceFolder(['D:\\Rock', old], at('E:\\Lagu\\a.mp3'), old, next), ['D:\\Rock', next]);
+  assert.deepEqual(replaceFolder([old, 'D:\\Rock', next], at('E:\\Lagu\\a.mp3'), old, next), ['D:\\Rock', next]); // already listed
+  assert.deepEqual(replaceFolder([old, next], at(`${old}\\mine.mp3`), old, next), [old, next]); // other songs stay in sight
+  assert.deepEqual(replaceFolder(['C:\\Music', old], at('C:\\Music\\b.mp3'), old, 'C:\\Music\\New'), ['C:\\Music']); // inside a listed one
+  assert.deepEqual(replaceFolder([old], at(`${old}\\In\\a.mp3`), old, `${old}\\In`), [`${old}\\In`]); // a folder inside the old one
+  assert.deepEqual(replaceFolder(['c:/music/rythme/'], [], old, next), [next]);
 });
 
 test('a song in two chosen folders is listed once', async t => {

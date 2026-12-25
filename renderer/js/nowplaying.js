@@ -70,7 +70,8 @@ on('track', async t => {
   drawNext();
   $('#barTitle').textContent = $('#videoHead strong').textContent = t.title;
   $('#npArtist').textContent = $('#barArtist').textContent = $('#videoHead small').textContent = t.artist;
-  $('#barCover').replaceChildren(t.thumb ? el('img', { src: t.thumb, alt: '' }) : icon('disc'));
+  $('#barCover').replaceChildren(el('span.disc', {}, t.thumb ? el('img', { src: t.thumb, alt: '' }) : icon('disc')));
+  turned = 0;
   document.title = `${t.title} · ${t.artist} — rythMe`;
   document.body.classList.add('has-track'); // lights the player bar's flowing art-colour glow
   updateLike();
@@ -221,7 +222,7 @@ export function seekBar(pos, cur, left) {
   pos.addEventListener('input', () => { dragging = true; cur.textContent = fmt(pos.value); paintRange(pos); });
   pos.addEventListener('change', () => { dragging = false; at = null; seek(Number(pos.value)); });
   pos.addEventListener('pointermove', e => {
-    const r = pos.getBoundingClientRect(), t = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * d;
+    const r = pos.getBoundingClientRect(), t = Math.min(1, Math.max(0, (e.clientX - r.left - 7.5) / (r.width - 15))) * d; // 7.5px: half the dot, where the scale starts
     pos.title = (state.settings.reffMarks && reffs().some(s => t >= s.start && t <= s.end) ? say('Reff') + ' · ' : '') + fmt(t);
   });
   return (t, duration) => {
@@ -250,8 +251,9 @@ function buildBar() {
   const updateModes = () => {
     shuffle.classList.toggle('on', player.shuffle);
     repeat.classList.toggle('on', player.repeat !== 'off');
-    repeat.classList.toggle('mode-one', player.repeat === 'one');
+    repeat.replaceChildren(icon(player.repeat === 'one' ? 'repeat-one' : 'repeat'));
     repeat.title = { off: say('Ulangi: mati'), all: say('Ulangi semua'), one: say('Ulangi satu lagu') }[player.repeat];
+    repeat.setAttribute('aria-label', repeat.title);
   };
   on('modes', updateModes);
   updateModes();
@@ -270,17 +272,37 @@ function buildBar() {
   }, 250);
 
   const vol = el('input.vol', { type: 'range', min: 0, max: 1, step: 0.01, value: state.volume, attrs: { 'aria-label': 'Volume' }, on: { input: e => { setVolume(Number(e.target.value)); } } });
-  paintRange(vol);
+  const volNum = el('output.vol-num', { attrs: { 'aria-hidden': 'true' } });
+  const drawVol = v => {
+    vol.value = v; paintRange(vol);
+    volNum.textContent = `${Math.round(v * 100)}%`;
+    volNum.style.setProperty('--at', v);
+    vol.setAttribute('aria-valuetext', volNum.textContent);
+  };
+  drawVol(state.volume);
   const volIcon = iconBtn(state.volume ? 'volume' : 'mute', say('Bisukan'), () => { const v = state.volume ? 0 : (lastVol || 0.8); if (state.volume) lastVol = state.volume; setVolume(v); });
   let lastVol = state.volume;
-  on('volume', v => { volIcon.replaceChildren(icon(v ? 'volume' : 'mute')); vol.value = v; paintRange(vol); }); // also from the phone and the control panel
+  // The window over the whole screen, like F11.
+  let full = false;
+  const fullBtn = iconBtn('expand', say('Layar penuh'), () => { if (videoFull()) setVideoFull(false); else api.app.fullscreen(!full); });
+  const drawFull = () => {
+    const label = full ? say('Keluar dari layar penuh') : say('Layar penuh');
+    fullBtn.replaceChildren(icon(full ? 'shrink' : 'expand'));
+    fullBtn.title = `${label} (F11)`;
+    fullBtn.setAttribute('aria-label', label);
+    document.body.classList.toggle('full', full);
+    document.body.style.setProperty('--taskbar', `${screen.height - screen.availHeight}px`);
+  };
+  api.app.onFull(on => { full = on; drawFull(); });
+  drawFull();
+  on('volume', v => { volIcon.replaceChildren(icon(v ? 'volume' : 'mute')); drawVol(v); }); // also from the phone and the control panel
   $('#barRight').replaceChildren(
     // Only while the song panel is away: its own tabs and heart do this otherwise.
     iconBtn('lyrics', say('Lirik'), () => { toggleNp(true); setTab('lyrics'); }, { cls: 'np-twin' }),
     iconBtn('queue', say('Antrean'), () => { toggleNp(true); setTab('queue'); }, { cls: 'np-twin' }),
     iconBtn('sliders', say('Panel kontrol'), e => { const b = e.currentTarget; import('./controls.js').then(m => m.controlPanel(b)); }, { cls: 'cp-open' }),
-    iconBtn('expand', say('Mode ambient'), () => import('./ambient.js').then(m => m.ambient(true))),
-    volIcon, vol);
+    iconBtn('ambient', say('Mode ambient'), () => import('./ambient.js').then(m => m.ambient(true))),
+    fullBtn, el('div.vol-box', {}, volIcon, el('div.vol-line', {}, vol, volNum)));
   $('#barCover').addEventListener('click', () => toggleNp());
 }
 
@@ -359,8 +381,8 @@ function renderTools() {
   }
   fill(tools,
     tab === 'lyrics' ? iconBtn('text', say('Opsi lirik'), lyricOptions) : null,
-    tab === 'queue' ? iconBtn('trash', say('Kosongkan antrean berikutnya'), () => { player.queue.splice(player.index + 1); emit('queue'); })
-      : iconBtn('share', say('Bagikan lirik'), () => import('./share.js').then(m => m.openShare())),
+    tab === 'lyrics' ? iconBtn('share', say('Bagikan lirik'), () => import('./share.js').then(m => m.openShare())) : null, // beside a cover it would seem to share the song
+    tab === 'queue' ? iconBtn('trash', say('Kosongkan antrean berikutnya'), () => { player.queue.splice(player.index + 1); emit('queue'); }) : null,
     iconBtn('more', say('Pilihan lain'), e => player.current() && trackMenu(e.currentTarget, player.current())));
 }
 on('chordView', renderTools);
@@ -420,12 +442,19 @@ function frame(now) {
   strip?.update();
 }
 
-// ---- What moves while music plays: the light around the player bar and the bars beside the song (beat.js) ----
-const GLOW_TURN = 7500, BARS_TURN = 1600;
+// ---- What moves while music plays: the light around the player bar, the record in it and the bars beside the song (beat.js) ----
+const GLOW_TURN = 7500, BARS_TURN = 1600, DISC_TURN = 8000;
+let turned = 0, beatAt = 0; // the record's angle: it stands where the music stopped and goes on from there
 onBeat(now => {
   if (!player.playing || !moves()) return;
   if (away) return false;
-  const covered = !!$('#ambient'), body = document.body.classList;
+  const covered = !!$('#ambient'), body = document.body.classList, passed = Math.min(now - beatAt, 100);
+  beatAt = now;
+  if (fx.moving && !covered) {
+    turned = (turned + passed / DISC_TURN * 360) % 360;
+    const disc = $('#barCover .disc');
+    if (disc) disc.style.transform = `rotate(${turned.toFixed(1)}deg)`;
+  }
   if (fx.moving && !covered && body.contains('glass-on')) $('#barGlow').style.setProperty('--glow-ang', `${(now % GLOW_TURN / GLOW_TURN * 360).toFixed(1)}deg`);
   if (!covered) for (const bars of document.querySelectorAll('.trow.playing .eqb')) bars.style.setProperty('--beat', (now % BARS_TURN / BARS_TURN).toFixed(3));
   return !covered;

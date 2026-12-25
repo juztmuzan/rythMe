@@ -6,7 +6,7 @@
 // lens slides instead of being rebuilt on every tap.
 import { state, streak } from './state.js';
 import { playList, playTrack } from './player.js';
-import { el, icon, iconBtn, cover, segmented, menu } from './ui.js';
+import { el, icon, iconBtn, cover, segmented, menu, fold } from './ui.js';
 import { go, head, registerPage } from './views.js';
 import { span, lastDays } from './spans.mjs';
 import { say, point, colon, locale } from './i18n.js';
@@ -102,13 +102,20 @@ function ranked(items, { sub, limit, round = false, from = '' }) {
     const how = { style: `--w:${it.sec / max * 100}%` };
     return el('li', {}, from ? el('button.st-row', { ...how, on: { click: () => playTrack(resolveTrack(it), from) } }, inside) : el('div.st-row', how, inside));
   };
-  function fill() {
-    const more = items.length - limit;
-    box.replaceChildren(...[el('ol.st-list' + (round ? '.round' : ''), {}, ...(open ? items : items.slice(0, limit)).map(row)),
-      more > 0 ? el('button.kilas-link.ks-more', { attrs: { 'aria-expanded': String(open) }, on: { click: () => { open = !open; fill(); box.querySelector('.ks-more').focus({ preventScroll: true }); } } },
-        open ? say('Tutup daftar') : say`Lihat ${more} lagi`, icon(open ? 'chevron-up' : 'chevron-down', { size: 16 })) : null].filter(Boolean));
+  const list = (part, start) => el('ol.st-list' + (round ? '.round' : ''), { start: start + 1 }, ...part.map((it, i) => row(it, start + i)));
+  box.append(list(items.slice(0, limit), 0));
+  const more = items.length - limit;
+  if (more > 0) {
+    const rest = el('div.st-rest', { hidden: true }), label = el('span', { textContent: say`Lihat ${more} lagi` });
+    const btn = el('button.kilas-link.ks-more', { attrs: { 'aria-expanded': 'false' }, on: { click: () => {
+      open = !open;
+      if (!rest.firstChild) rest.append(list(items.slice(limit), limit));
+      label.textContent = open ? say('Tutup daftar') : say`Lihat ${more} lagi`;
+      btn.setAttribute('aria-expanded', String(open));
+      fold(rest, open);
+    } } }, label, icon('chevron-down', { size: 16, cls: 'chev' }));
+    box.append(rest, btn);
   }
-  fill();
   return box;
 }
 const playAll = (songs, from) => el('button.round-play', { attrs: { 'aria-label': say('Putar semua'), title: say('Putar semua') },
@@ -135,7 +142,7 @@ function mainCard(p, c, first) {
 function palingSection(c, p) {
   const listBox = el('div'), sortLabel = el('span'), oneDay = p.days === 1, sorts = oneDay ? SORTS.slice(1) : SORTS;
   const sort = () => (oneDay && palingSort === 'hari' ? 'putar' : palingSort);
-  const sortBtn = el('button.st-sort', { attrs: { 'aria-haspopup': 'menu' }, on: { click: () => menu(sortBtn, sorts.map(([v, label]) => ({ label, icon: v === sort() ? 'check' : '', run: () => { palingSort = v; fill(); } }))) } }, sortLabel, icon('chevron-down', { size: 15 }));
+  const sortBtn = el('button.st-sort', { attrs: { 'aria-haspopup': 'menu' }, on: { click: () => menu(sortBtn, sorts.map(([v, label]) => ({ label, icon: v === sort() ? 'check' : '', run: () => { palingSort = v; fill(); } }))) } }, sortLabel, icon('chevron-down', { size: 15, cls: 'chev' }));
   const toggle = segmented([['lagu', say('Lagu')], ['artis', say('Artis##many')]], palingTab, v => { palingTab = v; fill(); }, { cls: 'ks-toggle' });
   function fill() {
     const songs = palingTab === 'lagu';

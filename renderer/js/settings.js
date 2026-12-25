@@ -71,7 +71,7 @@ function parts() {
       rowEl('sun', say('Tema'), null, segmented([['dark', say('Gelap')], ['light', say('Terang')], ['auto', say('Ikuti Windows')]], s.theme, v => { setSetting('theme', v); applyTheme(); })),
       rowEl('sparkles', say('Gaya'), say('Kaca memakai efek tembus pandang Liquid Glass'), segmented([['glass', say('Kaca')], ['flat', say('Datar')]], s.glass ? 'glass' : 'flat', v => { setSetting('glass', v === 'glass'); applyTheme(); })),
       rowEl('image', say('Latar pemutar'), say('Kabut: sampul yang diburamkan. Polos: satu warna dari sampul.'), segmented([['smoke', say('Kabut sampul')], ['plain', say('Warna polos')]], s.playerBackdrop, v => setSetting('playerBackdrop', v))),
-      linkRow('expand', say('Mode ambient'), say('Sampul, lirik, latar, dan jam di layar penuh'), async () => { const { ambientOptions } = await import('./ambient.js'); sheet(say('Mode ambient'), el('div.stack', {}, ...ambientOptions())); }),
+      linkRow('ambient', say('Mode ambient'), say('Sampul, lirik, latar, dan jam di layar penuh'), async () => { const { ambientOptions } = await import('./ambient.js'); sheet(say('Mode ambient'), el('div.stack', {}, ...ambientOptions())); }),
       el('div.setting-row.set-wide', {},
         el('span', {}, el('strong', { textContent: say('Ikon aplikasi') }), el('small', { textContent: say('Mengganti ikon di taskbar, tray, dan pintasan Desktop/Start.') })),
         iconGrid()))],
@@ -94,7 +94,7 @@ function parts() {
       rowEl('download', say('Cadangkan'), say('Simpan semua pustaka, playlist, dan pengaturan ke satu berkas.'), el('button.pill', { textContent: say('Simpan cadangan'), on: { click: async () => { if (await api.backup.export()) toast(say('Cadangan disimpan.')); } } })),
       rowEl('upload', say('Pulihkan'), say('Ganti data sekarang dengan isi berkas cadangan.'), el('button.pill', { textContent: say('Pulihkan…'), on: { click: restore } })),
       rowEl('trash', say('Hapus riwayat dengar'), say('Riwayat, statistik, dan recap dimulai dari awal.'), el('button.pill', { textContent: say('Hapus'), on: { click: clearHistory } })),
-      rowEl('folder', say('Reset folder lagu'), say('Kosongkan daftar folder musik di PC. File lagunya tidak dihapus.'), el('button.pill', { textContent: say('Reset folder'), on: { click: resetFolders } })),
+      rowEl('folder', say('Reset folder lagu'), say('Keluarkan semua folder musik kecuali folder unduhan. File lagunya tidak dihapus.'), el('button.pill', { textContent: say('Reset folder'), on: { click: resetFolders } })),
       rowEl('repeat', say('Atur ulang preferensi'), say('Kembalikan tampilan, lirik, suara, dan ikon ke bawaan.'), el('button.pill', { textContent: say('Atur ulang…'), on: { click: resetPrefs } })))]],
   };
 }

@@ -44,7 +44,7 @@ contextBridge.exposeInMainWorld('api', {
     onSnapshot: listen('downloads:snapshot'),
   },
   app: { setLang: invoke('app:setLang'), icon: invoke('app:icon'), theme: invoke('app:theme'), specs: invoke('app:specs'), online: invoke('app:online'), fullscreen: invoke('window:fullscreen'), focusMain: invoke('window:focusMain'),
-    onClosing: listen('app:closing'), onAway: listen('app:away'), saved: () => ipcRenderer.send('app:saved') },
+    onClosing: listen('app:closing'), onAway: listen('app:away'), onFull: listen('app:full'), saved: () => ipcRenderer.send('app:saved') },
   remote: { start: invoke('remote:start'), stop: invoke('remote:stop'), info: invoke('remote:info'), onPhones: listen('remote:phones') },
   // now-playing state broadcast and remote commands
   sendState: state => ipcRenderer.send('np', state),

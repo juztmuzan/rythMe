@@ -149,7 +149,7 @@ export function performanceRows() {
 
   // ---- Effects: built once, so that the switch under the finger keeps its focus and its motion.
   const HINTS = { frost: say('Yang ada di belakang panel terlihat buram'), lens: say('Tepi bar pemutar membiaskan halaman di belakangnya'), lyricBlur: say('Tanpa ini, baris lain cukup dibuat pudar'),
-    moving: say('Cahaya di bar pemutar dan latar mode ambient'), motion: say('Perpindahan halaman, tombol, dan lirik'), highRefresh: say('Lirik digambar mengikuti layar, bukan sekitar 60 kali per detik'),
+    moving: say('Cahaya dan piringan di bar pemutar, dan latar mode ambient'), motion: say('Perpindahan halaman, tombol, dan lirik'), highRefresh: say('Lirik digambar mengikuti layar, bukan sekitar 60 kali per detik'),
     pictures: say('Hemat memakai sampul yang lebih kecil, jadi RAM lebih ringan'), video: say('Untuk kartu lirik dan poster') };
   const PAIRS = { pictures: [say('Normal'), say('Hemat')], video: ['1080p', '720p'] };
   const effects = EFFECTS.map(k => {

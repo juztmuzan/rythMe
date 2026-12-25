@@ -74,6 +74,8 @@ flowchart LR
 | `spotify.mjs`, `spotify-auth.mjs` | Spotify library (the web player's own queries) and its session |
 | `browser-login.mjs` | sign-in to both through the user's own Chrome or Edge |
 | `lyrics.mjs`, `lyric-sources.mjs`, `lyric-match.mjs` | choosing lyrics, the sources, and whether a lyric belongs to a song |
+| `latin.mjs`, `scripts.mjs` | lyrics in Latin letters: cuts a line by script and reads Korean, Chinese, Thai, Indian scripts, Arabic, Cyrillic and Greek |
+| `japanese.mjs` | Japanese in Latin letters: which endings belong to a word, and readings that differ in songs |
 | `romaji.mjs`, `romaji-worker.mjs` | Japanese lyrics in the Latin alphabet, in a process of its own that closes after use because its dictionary is large |
 | `image-cache.mjs`, `covers.mjs` | covers kept in memory, up to a fixed size; small copies for lists, and clearing out unused ones |
 | `local.mjs`, `decode.mjs`, `facts.mjs` | scanning files, decoding with ffmpeg, loudness and silence of a song |
@@ -100,6 +102,7 @@ flowchart LR
 | `lyric-stage.js`, `verse.mjs` | the Dynamic and Typewriter lyric styles, and the arithmetic behind them |
 | `ambient.js`, `backdrop.js` | ambient mode and its layouts, and the WebGL background made of the cover |
 | `home.js`, `search.js`, `library.js`, `groups.js`, `profile.js`, `settings.js`, `playback.js`, `spotify.js`, `ytmusic.js` | pages |
+| `picks.js`, `mixes.mjs`, `mix-art.js` | the recommendations on Home: the shelves and their pages, how the day's mixes are made, and the pictures on their cards |
 | `folders.js`, `imports.js`, `routine-text.js` | music folders, playlist import, routines from a sentence |
 | `quality.js`, `inspect.js`, `sound-check.mjs`, `tap-worklet.js` | *This song's quality*: the sheet, its checks and pictures, the arithmetic, and the sound of what plays |
 | `net.js` | whether the internet can be reached; pages list what `playable()` in `player.js` lets through |
@@ -107,7 +110,7 @@ flowchart LR
 | `downloads.js`, `download-ui.js` | the Downloads page and its folder; the download row and button, and their states |
 | `twins.js` | makes a downloaded song and its file one song in the library |
 | `song.js` | what a song's menu opens: details, cover, its album and artist |
-| `statistik.js` (its periods in `spans.mjs`), `recap.js`, `streak.js`, `flame.js` | statistics, look back, streak and its burning flame |
+| `statistik.js` (its periods in `spans.mjs`), `recap.js` (its habits in `character.mjs`), `streak.js`, `flame.js` | statistics, look back with the listener's character, streak and its burning flame |
 | `beat.js` | the one clock, 20 times a second, for everything small that moves without end |
 | `studio.js` | shared by both share editors: window, fonts, colours, saving images and video |
 | `share.js`, `lyriccard.js` | lyric card editor, and the card's drawing |

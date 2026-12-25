@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createImageCache } from '../lib/image-cache.mjs';
-import { romanize } from '../lib/lyrics.mjs';
+import { romanize } from '../lib/latin.mjs';
 import { romajiLoaded } from '../lib/romaji.mjs';
 import { Parser } from 'youtubei.js';
 import { stampIn, warmUp } from '../lib/youtube.mjs';

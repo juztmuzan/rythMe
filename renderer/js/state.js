@@ -108,6 +108,7 @@ export const state = {
   sounds: [],               // Suara tersimpan: { id, name, tone, treble, turn, reverb, style }
   session: null,            // the queue as it was, to go on with next time
   playAt: 0,                // seconds into its current song
+  picks: null,              // what YouTube Music gave for the day's recommendations: { day, songs, albums, lists }
   alarm: null,              // one alarm, from before Musik pagi; moved into `wakes` on load
   volume: 0.8,
   profile: { name: '', bio: '', photo: '' }, // local profile only, no online account
@@ -117,7 +118,7 @@ export const state = {
 // Each key also needs its shape in lib/store.mjs.
 const PERSIST = ['liked', 'history', 'plays', 'playlists', 'podcasts', 'positions', 'localFolders', 'localTracks',
   'searches', 'lyricChoice', 'lyricOffset', 'lyricCustom', 'chords', 'chordOffset', 'streakSaves', 'alarm', 'volume', 'profile',
-  'wakes', 'routines', 'sounds', 'session', 'playAt'];
+  'wakes', 'routines', 'sounds', 'session', 'playAt', 'picks'];
 
 export async function loadState() {
   const vals = await Promise.all(['settings', ...PERSIST].map(k => api.store.get(k)));

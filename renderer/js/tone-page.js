@@ -1,7 +1,7 @@
 // Bentuk suara: sound styles, saved sounds, headphone correction, the feel pad, bass, room, speed and the curve.
 import { state, save, setSetting, newId, on, whileShown } from './state.js';
 import { applyRate, outputNow, outputName, isHeadset } from './player.js';
-import { el, icon, iconBtn, fill, sheet, slider, toast, debounce } from './ui.js';
+import { el, icon, iconBtn, fill, fold as foldPart, sheet, slider, toast, debounce } from './ui.js';
 import { SHELF, bandsOf, shelvesOf, turnOf } from './styles.mjs';
 import { registerPage, head, prompt2 } from './views.js';
 import { group, linkRow } from './rows.js';
@@ -178,8 +178,8 @@ registerPage('tone', () => {
   plot.addEventListener('dblclick', e => setBand(bandAt(e)[0], 0));
   const flat = el('button.link', { textContent: say('Ratakan'), on: { click: () => setTone([...FLAT]) } });
   const inner = el('div.c-open', { hidden: true }, el('div.tone-line', {}, el('small.muted', { textContent: say('Geser titik untuk mengubah, klik dua kali untuk 0 dB.') }), read, flat), plot, el('div.tone-freq', {}, ...LABELS.map(l => el('span', { textContent: l }))), el('div.sr-bands', {}, ...bands));
-  const fold = el('button.c-head', { attrs: { 'aria-expanded': 'false' }, on: { click: () => { inner.hidden = !inner.hidden; fold.setAttribute('aria-expanded', String(!inner.hidden)); } } },
-    el('span', {}, el('strong', { textContent: say('Kurva nada') }), trim), small, icon('chevron-down', { size: 18 }));
+  const fold = el('button.c-head', { attrs: { 'aria-expanded': 'false' }, on: { click: () => { const open = inner.hidden || inner.inert; foldPart(inner, open); fold.setAttribute('aria-expanded', String(open)); } } },
+    el('span', {}, el('strong', { textContent: say('Kurva nada') }), trim), small, icon('chevron-down', { size: 18, cls: 'chev' }));
 
   const note = el('p.st-note', { hidden: true, textContent: say('Bentuk suara butuh mesin audio, yang belum aktif di PC ini.') });
   function draw() {

@@ -90,6 +90,9 @@ function groupSongs(songs, kind) {
   return out.sort((a, b) => (!a.key) - (!b.key) || (kind === 'year' ? Number(b.key) - Number(a.key) : byText(a.name, b.name)));
 }
 
+/** The albums of the whole library. */
+export const albumsOf = () => groupSongs(songsOf('all'), 'album');
+
 export const matches = (t, q) => [t.title, t.artist, t.album, ...(t.genre ?? [])].some(s => (s || '').toLowerCase().includes(q));
 
 /** The library's page for a song's (first) artist or its album, if it has one. */
@@ -129,20 +132,27 @@ export function rescanLocal(onStatus = () => {}, { quiet = false } = {}) {
 }
 
 // ---- Music folders -------------------------------------------------------------------------------
-/** Keep only these folders and their songs. Files stay on the PC; likes, playlists and history stay too. */
+/** Where rythMe puts downloads. It always belongs to the library: no reset or removal takes it out. */
+const ownFolder = () => state.downloadsLive?.dir ?? '';
+/** Is this folder in the library, itself or inside another one? */
+export const hasFolder = (dir, folders = state.localFolders) => songsIn([{ path: `${dir}\\x` }], folders).length > 0;
+const otherFolders = () => state.localFolders.filter(f => f !== ownFolder());
+
+/** Keep only these folders and rythMe's own, with their songs. Files stay on the PC; likes, playlists and history stay too. */
 function keepFolders(folders, message) {
+  if (ownFolder() && !hasFolder(ownFolder(), folders)) folders = [...folders, ownFolder()];
   const before = [state.localFolders, state.localTracks];
   const set = (f, t) => { state.localFolders = f; state.localTracks = t; save('localFolders'); save('localTracks'); rerender(); };
   set(folders, songsIn(state.localTracks, folders));
   toast(message, { ms: 8000, action: { label: say('Urungkan'), run: () => set([...new Set([...before[0], ...state.localFolders])], uniqueById([...before[1], ...state.localTracks])) } });
 }
-export const resetFolders = () => state.localFolders.length
-  ? keepFolders([], say('Folder lagu direset. File lagunya tetap ada di PC.')) : toast(say('Belum ada folder musik.'));
+export const resetFolders = () => otherFolders().length
+  ? keepFolders([], say('Folder lagu direset. Folder unduhan dan semua file lagu tetap ada.')) : toast(say('Tidak ada folder lain untuk direset.'));
 
 let folderScroll = 0; // stay in place while folders are removed one after another
 function folderList() {
   const counts = countIn(state.localTracks, state.localFolders);
-  const list = el('div.folder-list', {}, ...group(say('Folder lagu'), ...state.localFolders.map((f, i) => rowEl('folder', baseOf(f.replace(/[\\/]+$/, '')), `${f} · ${say`${counts[i]} lagu`}`, el('button.pill', {
+  const list = el('div.folder-list', {}, ...group(say('Folder lagu'), ...state.localFolders.map((f, i) => rowEl('folder', baseOf(f.replace(/[\\/]+$/, '')), [f === ownFolder() ? say('Folder unduhan') : '', f, say`${counts[i]} lagu`].filter(Boolean).join(' · '), f === ownFolder() ? null : el('button.pill', {
     textContent: say('Hapus'), attrs: { 'aria-label': say`Hapus folder ${f} dari daftar` },
     on: { click: () => keepFolders(state.localFolders.filter(x => x !== f), say('Folder dihapus dari daftar. File lagunya tetap ada di PC.')) },
   })))));
@@ -240,7 +250,7 @@ registerPage('local', () => {
       state.localFolders.length ? null : el('span.muted', { textContent: say('Belum ada folder musik.') }),
       el('button.pill', { on: { click: addFolder } }, icon('folder', { size: 16 }), say('Tambah folder')),
       state.localFolders.length ? el('button.pill', { textContent: say('Pindai ulang'), on: { click: () => rescanLocal(s => { status.textContent = s; }) } }) : null,
-      state.localFolders.length ? el('button.pill', { on: { click: resetFolders } }, icon('trash', { size: 16 }), say('Reset folder')) : null,
+      otherFolders().length ? el('button.pill', { on: { click: resetFolders } }, icon('trash', { size: 16 }), say('Reset folder')) : null,
       status),
     state.localFolders.length ? folderList() : null,
     ...(state.localTracks.length ? groupedSongs('local')

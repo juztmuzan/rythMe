@@ -99,7 +99,7 @@ function soundControls() {
   };
   const send = () => { applyRate(); pushEngine(); draw(); };
   const set = (k, v) => { setSetting(k, v); send(); };
-  const styleBtn = el('button.pill.cp-pick', { attrs: { 'aria-haspopup': 'menu' }, on: { click: e => menu(e.currentTarget, STYLES.map(([k, label]) => ({ icon: k === s.style ? 'check' : '', label, run: () => { setStyle(k); draw(); } }))) } }, styleName, icon('chevron-down', { size: 15 }));
+  const styleBtn = el('button.pill.cp-pick', { attrs: { 'aria-haspopup': 'menu' }, on: { click: e => menu(e.currentTarget, STYLES.map(([k, label]) => ({ icon: k === s.style ? 'check' : '', label, run: () => { setStyle(k); draw(); } }))) } }, styleName, icon('chevron-down', { size: 15, cls: 'chev' }));
   const speed = ruler(say('Kecepatan'), { min: -12, max: 12, major: 4, value: 12 * Math.log2(s.tempo), name: i => num(speedAt(i)) + '×', format: i => num(Number.isInteger(i) ? speedAt(i) : s.tempo) + '×', onInput: i => set('tempo', speedAt(i)) });
   const tone = ruler(say('Nada'), { min: -6, max: 6, major: 3, value: s.pitch, name: i => (i > 0 ? '+' : '') + i, format: v => (v ? say`${v > 0 ? '+' : ''}${v} semiton` : say('Asli')), onInput: v => set('pitch', v) });
   const room = slider(say('Ruang'), { min: 0, max: 1, step: 0.05, value: s.reverb, format: roomLabel, onInput: v => set('reverb', v) });

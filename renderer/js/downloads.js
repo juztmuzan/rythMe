@@ -4,8 +4,8 @@ import { state, emit, on, save } from './state.js';
 import { el, icon, iconBtn, cover, toast } from './ui.js';
 import { registerPage, head, section, go, trackList, rerender, route } from './views.js';
 import { confirmRemove, howFar } from './download-ui.js';
-import { rescanLocal } from './groups.js';
-import { songsIn } from './folders.js';
+import { rescanLocal, hasFolder } from './groups.js';
+import { replaceFolder } from './folders.js';
 import { joinTwins } from './twins.js';
 import { group, rowEl } from './rows.js';
 import { say } from './i18n.js';
@@ -55,7 +55,7 @@ const folderButtons = () => el('div.conn-ctl', {},
 /** Pengaturan > Data > Unduhan. */
 export const downloadSettings = () => group(say('Unduhan'),
   rowEl('folder', say('Folder unduhan'), state.downloadsLive.dir, folderButtons()),
-  state.downloadsLive.ownDir ? rowEl('repeat', say('Folder bawaan'), say('Simpan unduhan di folder Musik lagi. Unduhan yang ada ikut dipindah.'), el('button.pill', { textContent: say('Kembalikan'), on: { click: () => changeDir(api.downloads.resetDir) } })) : null);
+  state.downloadsLive.ownDir ? rowEl('repeat', say('Folder awal'), say('Simpan unduhan di Musik\\rythMe lagi. Lagu unduhan ikut dipindah.'), el('button.pill', { textContent: say('Kembalikan'), on: { click: () => changeDir(api.downloads.resetDir) } })) : null);
 
 /** The "Unduh" card for Home. */
 export function offlineCard() {
@@ -80,13 +80,28 @@ function apply(snap) {
   emit('downloads');
   keepInLibrary(snap, prev);
 }
-/** The download folder is a music folder too. `prev` is missing for the first snapshot after opening. */
+const former = new Set(); // earlier download folders, until their songs have moved
+/** The download folder is a music folder too, and a new one takes the place of the old one. `prev` is missing for the
+ *  first snapshot after opening. */
 function keepInLibrary(snap, prev) {
-  const listed = () => songsIn([{ path: `${snap.dir}\\x` }], state.localFolders).length > 0; // itself, or a folder around it
+  const moved = !!prev?.dir && prev.dir !== snap.dir;
+  if (moved) former.add(prev.dir);
+  former.delete(snap.dir);
+  const listed = () => hasFolder(snap.dir);
   const added = snap.dir && snap.dir !== prev?.dir && !listed();
   if (added) { state.localFolders = [...state.localFolders, snap.dir]; save('localFolders'); }
   const paths = s => s.done.map(d => d.path).join('\n');
-  if (added || (prev && listed() && paths(prev) !== paths(snap))) rescanLocal(undefined, { quiet: true });
+  if (added || moved || (prev && listed() && paths(prev) !== paths(snap))) rescanLocal(undefined, { quiet: true }).then(leaveFormer);
+}
+/** A folder that downloads have left goes out of the list, unless it holds other songs or its drive is not there now. */
+function leaveFormer() {
+  const { dir, unplugged = [] } = state.downloadsLive, before = state.localFolders;
+  for (const old of former) {
+    if (unplugged.includes(old)) continue;
+    state.localFolders = replaceFolder(state.localFolders, state.localTracks, old, dir);
+    if (!state.localFolders.includes(old)) former.delete(old);
+  }
+  if (state.localFolders.join('|') !== before.join('|')) { save('localFolders'); rerender(); }
 }
 /** Boot: load the current snapshot, keep it current with live events. */
 export async function startDownloads() {

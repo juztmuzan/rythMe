@@ -44,7 +44,7 @@ function render(dir) {
   const top = dir ? (dir === 'pop' ? currentRoute.scroll ?? 0 : 0) : v.scrollTop;
   const { name, params } = currentRoute;
   emit('route', name);
-  const out = offline() && NEEDS_NET(currentRoute) ? [head(params.label ?? params.title ?? params.item?.title ?? { spotify: 'Spotify', ytmusic: 'YouTube Music', podcasts: say('Podcast##many'), moods: say('Suasana dan gaya musik') }[name] ?? ''), waitForNet()] : pages[name]?.(params);
+  const out = offline() && NEEDS_NET(currentRoute) ? [head(params.label ?? params.title ?? params.item?.title ?? { spotify: 'Spotify', ytmusic: 'YouTube Music', podcasts: say('Podcast##many') }[name] ?? ''), waitForNet()] : pages[name]?.(params);
   const show = (nodes, how) => {
     if (how) leavePage(v, how);
     v.replaceChildren(...present(nodes));
@@ -64,8 +64,8 @@ function render(dir) {
 
 // ---- Without internet ------------------------------------------------------------------
 // Pages with songs show the ones on this PC (playable in player.js); pages that come from the internet wait for it.
-const SHOWS_LESS = ['home', 'search', 'library', 'songs', 'liked', 'history', 'group', 'collection'];
-const NEEDS_NET = r => ['artist', 'mood', 'moods', 'podcasts', 'spotify', 'ytmusic'].includes(r.name) || (r.name === 'collection' && r.params.item.type !== 'local-playlist');
+const SHOWS_LESS = ['home', 'search', 'library', 'songs', 'liked', 'history', 'group', 'collection', 'mix', 'picks'];
+const NEEDS_NET = r => ['artist', 'recommended', 'mood', 'podcasts', 'spotify', 'ytmusic'].includes(r.name) || (r.name === 'collection' && r.params.item.type !== 'local-playlist');
 const offlineNote = () => el('div.net-note.surface', { attrs: { role: 'status' } }, icon('offline', { size: 20 }), el('span', {}, el('strong', { textContent: say('Tidak ada internet') }), el('small', { textContent: say('Yang ditampilkan hanya lagu yang ada di PC ini.') })));
 const waitForNet = () => el('div.net-wait', { attrs: { role: 'status' } }, icon('offline', { size: 40 }), el('strong', { textContent: say('Halaman ini perlu internet') }), el('p.muted', { textContent: say('Halaman terbuka sendiri begitu internet kembali.') }),
   el('button.pill.primary', { textContent: say('Lihat lagu di PC'), on: { click: () => go('songs') } }));
@@ -97,6 +97,9 @@ function head(title, extra, eyebrow) {
 export function section(title, eyebrow, extra) {
   return el('div.sec-head', {}, el('div', {}, eyebrow ? el('div.eyebrow', { textContent: eyebrow }) : null, el('h2', { textContent: title })), extra ?? null);
 }
+
+/** The way to the whole list, at the end of a section's title. In words: an arrow there would look like the next page. */
+export const seeAll = (label, run) => el('button.see-all', { textContent: say('Lihat semua'), attrs: { 'aria-label': label }, on: { click: run } });
 
 // ---- Shared bits --------------------------------------------------------------------
 export function openItem(item) {
@@ -239,7 +242,7 @@ const LISTS = {
   'spotify-album': id => api.spotify.album(id),
   'spotify-liked': () => api.spotify.liked().then(tracks => ({ title: say('Disukai di Spotify'), tracks })),
 };
-async function playItem(item) {
+export async function playItem(item) {
   try {
     const { tracks } = await LISTS[item.type](item.id);
     if (tracks.length) playList(tracks.map(t => ({ ...t, artist: t.artist || item.title })), 0, item.title);
@@ -278,20 +281,38 @@ function hero({ kind, title, sub, thumb, actions }) {
 }
 
 // ---- Collections ---------------------------------------------------------------------
+/** Keeps a podcast in the Library, or takes it out again. While it is kept, pointing at the button says what a click does. */
+function keepPodcast(podcast) {
+  const at = () => state.podcasts.findIndex(p => p.id === podcast.id);
+  const now = el('span.keep-now'), then = el('span.keep-then', {}, icon('trash', { size: 17 }), say('Hapus'));
+  const put = (i, p) => { if (at() < 0) state.podcasts.splice(i, 0, p); save('podcasts'); draw(); };
+  const btn = el('button.pill.keep', { on: { click: () => {
+    const i = at();
+    if (i < 0) { put(0, podcast); return; }
+    const [gone] = state.podcasts.splice(i, 1);
+    save('podcasts'); draw();
+    toast(say`Dihapus dari podcast tersimpan: ${podcast.title}`, { ms: 6000, action: { label: say('Urungkan'), run: () => put(i, gone) } });
+  } } }, now, then);
+  function draw() {
+    const kept = at() >= 0;
+    btn.classList.toggle('kept', kept);
+    now.replaceChildren(...(kept ? [icon('check', { size: 17 }), say('Tersimpan')] : [icon('plus', { size: 17 }), say('Simpan podcast')]));
+    btn.setAttribute('aria-label', kept ? say('Hapus dari podcast tersimpan') : say('Simpan podcast'));
+  }
+  draw();
+  return btn;
+}
+
 pages.collection = async ({ item }) => {
   if (item.type === 'local-playlist') return localPlaylistPage(item.id);
   const data = await (LISTS[item.type] ?? LISTS.playlist)(item.id);
   const title = data.title || item.title;
   const thumb = data.thumb || item.thumb;
   const tracks = data.tracks.map(t => ({ ...t, artist: t.artist || item.title }));
-  const saved = state.podcasts.some(p => p.id === item.id);
   const extra = [
     iconBtn('plus', say('Simpan sebagai playlist'), () => { newPlaylist(title, tracks, thumb); toast(say`Disimpan ke Pustaka: ${title}`); }),
     downloadAll(() => tracks, title),
-    item.type === 'podcast' ? el('button.pill', {
-      textContent: saved ? say('Tersimpan') : say('Simpan podcast'),
-      on: { click: e => { if (saved) return; state.podcasts.unshift({ type: 'podcast', id: item.id, title, thumb }); save('podcasts'); e.currentTarget.textContent = say('Tersimpan'); } },
-    }) : null,
+    item.type === 'podcast' ? keepPodcast({ type: 'podcast', id: item.id, title, thumb }) : null,
   ];
   const album = ['album', 'spotify-album', 'ext-album'].includes(item.type);
   const list = trackList(tracks, { source: title });

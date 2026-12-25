@@ -8,8 +8,11 @@
 - Downloading uses yt-dlp, which ships with rythMe. YouTube changes its player often, so rythMe checks GitHub for a newer yt-dlp once a day.
 - "This song's quality" now reads the whole file of a song on this PC: whether it is intact, how many bits are really in use, how far up the sound reaches, traces of MP3, AAC or Vorbis in a lossless file, signs of raised quality, loudness, true peak, dynamic range and clipping, with a spectrogram and the average spectrum. The result can be copied and the spectrogram saved.
 - "This song's quality" for songs from YouTube also looks at 30 seconds of the sound while the song plays: spectrogram, how far up it reaches, dynamic range, and how much YouTube turns it down. Nothing of the sound is kept.
-- New in a song's menu: Song details (from title, composer, ISRC, label and copyright to format, bit depth and where the file lies; what a YouTube song doesn't carry is looked up), View cover (the original picture alone on black, with a button that saves it where you choose), Go to album and Go to artist, also for songs on this PC.
+- New in a song's menu: Song details (from title, composer, ISRC, label and copyright to format, bit depth and where the file lies; what a YouTube song doesn't carry is looked up), View cover (the original picture on black, with its names and a button that saves it where you choose in one capsule below), Go to album and Go to artist, also for songs on this PC.
 - New: without internet rythMe shows only what it can play. Home, Library, playlists, history and Search list the songs on this PC, and pages that need the internet say so and open by themselves once it is back. A Wi-Fi network without a working connection counts as no internet too.
+- New on Home: *Top picks for you*, a shelf of up to twelve mixes that rythMe makes itself from your library and what you play: favourites, genres, artists, decades, new, forgotten and never played songs. Between them stand albums and playlists. The mixes change every day, and one you like can be saved as a playlist. Each mix has a picture made of the covers of its own songs.
+- Everything that scrolls sideways has buttons at both ends. They come out when the pointer is over the row or the keyboard reaches them, and stay away otherwise.
+- New on Home: *Quick play*, *Recently added*, and *Recommended for you* with songs you don't have yet.
 - New: select several songs in a list and add them to the queue or a playlist, or download them, in one go. "Select songs" is in a song's menu; Ctrl+click starts it too, and Shift+click takes every song in between.
 - Dynamic lyrics in ambient mode are exactly as tall as the cover beside them: the top row touches its upper edge, the bottom row its lower edge, and nothing passes either. Two long words, or a single one, stand in between.
 - rythMe takes about 120 MB less room on the disk: it carries a build of ffmpeg half the size, which reads the same formats.
@@ -18,8 +21,21 @@
 - The streak flame is drawn anew: it really burns, with tongues, sparks and a look of its own for each of the ten levels. It catches fire when the streak page opens and flares up when you click it.
 - The Performance page is new: a ring with one part per effect, each mode as a card that shows how many effects it draws, and a live graph during the test. Each effect can be switched at any time; that moves the mode to Custom, with Undo.
 - rythMe rests when nothing plays: the sound engine sleeps half a minute after the music stops, and the player bar is only redrawn when something on it changes. The light bending at the edge of the player bar takes about a third less work and looks the same.
+- The Library page is new: your favourites and all your songs as two large picture cards, each with a play button, music on this PC, history and podcasts beside each other, and playlists as cover cards. Spotify and YouTube Music show their real logos.
+- The Search page is new: past searches are small pills, and the eight moods, each with a picture of its own, are on the page itself instead of behind a tile.
+- The large picture on an album, playlist, mix, artist or podcast page has no hard edge any more: towards both sides it blurs and melts into the page.
+- A saved podcast can be taken out of the Library again, with the same button that saved it, and with Undo.
+- Lists to choose from (sorting, translation language and more) have the look of the other menus. The small arrow of every button that opens something turns with it, and what it opens unfolds and folds.
+- *Repeat one song* has the 1 in the middle of its icon, where it can be seen.
+- The seek bar and the volume show a round handle when the pointer comes near; the volume also shows its number.
+- *Reset folders* keeps the folder with rythMe's downloads. It always stays in the Library and has no Remove button. When you choose another folder for downloads, that one takes its place.
+- The button for sharing lyrics is only in the Lyrics tab. Beside the cover it looked as if it shared the song.
+- Your profile page shows who you are as a listener: photo and name in the colours of your song, four numbers, your character, the streak with its flame, minutes for every day of this week, and your artists and songs. The shortcuts to sound shape and YouTube Music are gone from it; both are where they always were, in the sound panel and in Settings.
+- *Look back* is new, page and story. The story has a layout for every slide: the covers of the period, a wall of covers behind your minutes, a record coming out of its sleeve, the sky of your favourite hour. It can be paused now, with the button, the space bar or by holding the mouse down, and stays on its last slide.
+- *Your character* in Look back now really reads how you listen, from eleven habits instead of three guesses: when, how many artists, what you repeat, what is new to you, how long you sit, on which days, what you keep and what you skip. It shows the numbers behind it, draws your own mark from the hours you listen, and says so when there is too little to go by.
 - The Statistics page is new: bars in the colour of the song that plays, the time of each bar under the pointer or with the arrow keys, and lists that show how long you listened to every song and artist.
 - The logo in the sidebar is clear glass now, without its dark tile, and takes on the colour of the song that plays. The name beside it is drawn with the same round strokes, its M is the logo's, and it is written letter by letter when rythMe opens.
+- Lyrics in Latin letters are read far better. Japanese keeps endings on their word (aitakute, no longer ai taku te), reads words the way they are sung (hitori, not ichi nin) and follows readings given in brackets. Korean is written as it is pronounced (saranghaeyo). Traditional Chinese, Thai and the scripts of India are readable too.
 - Lighter while music plays: the small movements share one clock, and the page rests between sung words and while the lyrics are out of sight. Nothing looks different.
 - The library is written once when several things change together, not once for each.
 - Small grey texts, such as the numbers in a list, are easier to read in both themes.
@@ -29,6 +45,11 @@
 - Fixed: a click on the artist's name in the song panel did nothing for songs on this PC, from Spotify and downloads.
 - Fixed: pages with a list of songs stayed in memory after you left them.
 - Fixed: Statistics held a week, month or year that had only begun against the whole one before it, and could count 29 of 28 days.
+- The cover in the player bar is a record now: it turns while the song plays, stops where it is when you pause, and goes on from there. It stands still when "Moving light and background" is off in Performance.
+- New in the player bar: a button that fills the screen with rythMe, like F11, and goes back again. There the song panel uses the room of the missing window buttons. Ambient mode has an icon of its own now, the sun over water.
+- Fixed: what scrolled away on a page was cut off in a straight line below the window's upper edge, and stayed sharp at both sides of the small title.
+- Fixed: in ambient mode the mouse pointer stayed visible over lyrics and buttons; now it hides everywhere after a few seconds without movement.
+- Fixed: Japanese lines with a sign such as … were read in Chinese when shown in Latin letters.
 - Fixed: covers in the "Add to playlist" window were far too large.
 - Fixed: the phone remote showed no cover for songs on this PC, and Settings forgot that the remote was on, so it could not be turned off there.
 - Fixed: the volume slider on the PC did not follow when the volume was changed from the phone.
