@@ -219,7 +219,13 @@ body:not(.glass-on) #barGlow { display: none; }
 /* ---- Sidebar ---- */
 #side { grid-area: side; display: flex; flex-direction: column; padding: 14px 10px; min-height: 0; z-index: 2; margin-bottom: calc(var(--bar-h) + 10px); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; padding: 2px 8px 14px; -webkit-app-region: drag; }
-.brand svg { width: 34px; height: 27px; flex: none; fill: color-mix(in srgb, var(--accent-text) 14%, transparent); stroke: url(#brandEdge); stroke-width: 30; }
+.brand svg:first-child { width: 34px; height: 27px; flex: none; fill: color-mix(in srgb, var(--accent-text) 14%, transparent); stroke: url(#brandEdge); stroke-width: 30; }
+.brand .wordmark { width: 113px; height: 35.4px; margin: 4px 0 -5.4px; flex: none; overflow: visible; fill: none; stroke: url(#brandInk); stroke-width: 7.6; stroke-linecap: round; stroke-linejoin: round; }
+/* Written once, letter by letter, when the app opens. */
+.wordmark path { animation: inkIn .55s cubic-bezier(.4, 0, .2, 1) backwards; }
+.wordmark path:nth-of-type(2) { animation-delay: .12s; } .wordmark path:nth-of-type(3) { animation-delay: .26s; } .wordmark path:nth-of-type(4) { animation-delay: .4s; }
+.wordmark path:nth-of-type(5) { animation-delay: .42s; } .wordmark path:nth-of-type(6) { animation-delay: .56s; } .wordmark path:nth-of-type(7) { animation-delay: .78s; }
+@keyframes inkIn { from { stroke-dasharray: 0 2; opacity: 0; } 8% { opacity: 1; } to { stroke-dasharray: 1 2; } }
 .brand stop { stop-color: color-mix(in srgb, var(--text) 80%, var(--accent-text)); transition: stop-color .8s; }
 .brand stop + stop { stop-color: var(--accent-text); stop-opacity: .8; }
 #nav { display: flex; flex-direction: column; gap: 2px; }

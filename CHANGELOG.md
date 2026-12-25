@@ -19,7 +19,7 @@
 - The Performance page is new: a ring with one part per effect, each mode as a card that shows how many effects it draws, and a live graph during the test. Each effect can be switched at any time; that moves the mode to Custom, with Undo.
 - rythMe rests when nothing plays: the sound engine sleeps half a minute after the music stops, and the player bar is only redrawn when something on it changes. The light bending at the edge of the player bar takes about a third less work and looks the same.
 - The Statistics page is new: bars in the colour of the song that plays, the time of each bar under the pointer or with the arrow keys, and lists that show how long you listened to every song and artist.
-- The logo in the sidebar is clear glass now, without its dark tile, and takes on the colour of the song that plays.
+- The logo in the sidebar is clear glass now, without its dark tile, and takes on the colour of the song that plays. The name beside it is drawn with the same round strokes, its M is the logo's, and it is written letter by letter when rythMe opens.
 - Lighter while music plays: the small movements share one clock, and the page rests between sung words and while the lyrics are out of sight. Nothing looks different.
 - The library is written once when several things change together, not once for each.
 - Small grey texts, such as the numbers in a list, are easier to read in both themes.
