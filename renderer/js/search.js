@@ -3,15 +3,17 @@
 import { state, save } from './state.js';
 import { el, icon, iconBtn, debounce, fill } from './ui.js';
 import { registerPage, head, section, go, card, trackList } from './views.js';
+import { songsOf, matches } from './groups.js';
+import { offline, checkNet } from './net.js';
 import { slideLens } from './glasstabs.js';
 import { moves, GLIDE } from './motion.js';
 import { say } from './i18n.js';
 
 const api = window.api;
 const FILTERS = [['song', say('Lagu')], ['video', say('Video##many')], ['album', say('Album##many')], ['artist', say('Artis##many')], ['playlist', say('Playlist##many')], ['podcast', say('Podcast##many')]];
-const BROWSE = [
-  [say('Suasana dan gaya musik'), '#2f7d4f', 'palette', () => go('moods')],
-  [say('Podcast##many'), '#6d3fc0', 'podcast', () => go('podcasts')],
+const BROWSE = [ // label, colour, icon, where to, from the internet
+  [say('Suasana dan gaya musik'), '#2f7d4f', 'palette', () => go('moods'), true],
+  [say('Podcast##many'), '#6d3fc0', 'podcast', () => go('podcasts'), true],
   [say('Yang sudah kamu dengar'), '#2a63b8', 'clock', () => go('history')],
 ];
 let last = { q: '', type: 'song', results: null };
@@ -44,6 +46,7 @@ registerPage('search', () => {
     last.q = q;
     state.searches = [q, ...state.searches.filter(s => s !== q)].slice(0, 12); save('searches');
     const my = ++token;
+    if (offline()) { last.results = null; showResults(songsOf('all').filter(t => matches(t, q.toLowerCase())).slice(0, 100)); return; } // the songs on this PC
     searching(true);
     fill(results, el('div.skeleton', { attrs: { role: 'status', 'aria-label': say('Mencari') } }, ...Array.from({ length: 8 }, () => el('div.sk-row', {}, el('i'), el('span', {}, el('i'), el('i'))))));
     try {
@@ -52,10 +55,11 @@ registerPage('search', () => {
       last.results = items;
       showResults(items);
     } catch {
+      checkNet();
       if (my === token) fill(results, el('p.empty', { textContent: say('Pencarian gagal. Periksa koneksi internet lalu coba lagi.') }));
     }
   };
-  const searching = on => { chips.hidden = !on; cancel.hidden = !on; if (on) requestAnimationFrame(() => lens?.sync(false)); };
+  const searching = on => { chips.hidden = !on || offline(); cancel.hidden = !on; if (on) requestAnimationFrame(() => lens?.sync(false)); };
   const showResults = items => {
     searching(true);
     const tracks = items.filter(i => i.type === 'track'), others = items.filter(i => i.type !== 'track');
@@ -77,7 +81,7 @@ registerPage('search', () => {
     searching(false);
     fill(results,
       section(say('Jelajahi')),
-      el('div.tiles.three', {}, ...BROWSE.map(([label, color, ic, go]) => el('button.tile', { style: `--c:${color}`, on: { click: go } }, el('strong', { textContent: label }), icon(ic, { size: 74 })))),
+      el('div.tiles.three', {}, ...BROWSE.filter(b => !b[4] || !offline()).map(([label, color, ic, go]) => el('button.tile', { style: `--c:${color}`, on: { click: go } }, el('strong', { textContent: label }), icon(ic, { size: 74 })))),
       state.searches.length ? section(say('Pencarian kamu'), null, el('button.link', { textContent: say('Hapus semua'), on: { click: () => { state.searches = []; save('searches'); showBrowse(); } } })) : null,
       state.searches.length ? el('div.surface.rows', {}, ...state.searches.map(s => {
         const row = el('div.past-row', {}, el('button.past-q', { on: { click: () => { input.value = s; run(); } } }, icon('clock', { size: 18 }), el('span', { textContent: s })),
@@ -89,7 +93,7 @@ registerPage('search', () => {
   let sel = -1;
   const suggest = debounce(async () => {
     const q = input.value.trim();
-    if (!q || q === last.q || document.activeElement !== input) { sugg.hidden = true; return; }
+    if (!q || offline() || q === last.q || document.activeElement !== input) { sugg.hidden = true; return; }
     try {
       const list = await api.yt.suggest(q);
       if (input.value.trim() !== q || document.activeElement !== input) return;
@@ -109,7 +113,7 @@ registerPage('search', () => {
     opts.forEach((b, i) => b.classList.toggle('sel', i === sel));
   });
 
-  if (last.results && last.q) showResults(last.results); else showBrowse();
+  if (last.q && offline()) run(); else if (last.results && last.q) showResults(last.results); else if (last.q) run(); else showBrowse();
   setTimeout(() => input.focus({ preventScroll: true }), 30);
   return [head(say('Cari')), el('div.search-top', {}, el('div.searchbox', {}, icon('search'), input), cancel, sugg), chips, results];
 });

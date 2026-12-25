@@ -1,8 +1,9 @@
 // Entry point for the main window.
 import { state, loadState, saveNow, emit, on, toggleLike } from './state.js';
-import { player, toggle, play, pause, next, prev, seek, setVolume, playList, applyVolume, restoreQueue, beforeClose } from './player.js';
+import { player, toggle, play, pause, next, prev, seek, setVolume, playList, jump, applyVolume, restoreQueue, beforeClose } from './player.js';
 import { el, $, icon, toast } from './ui.js';
 import { go, route } from './views.js';
+import { checkNet } from './net.js';
 import { mountNowPlaying } from './nowplaying.js';
 import { pushEngine } from './controls.js';
 import { startAutomation } from './automation.js';
@@ -66,6 +67,7 @@ async function boot() {
 
   // Load the YouTube player API only now that our handler is in place.
   loadYouTube();
+  checkNet();
 
   state.engineOk = await api.engine.get();
   applyVolume();
@@ -84,16 +86,27 @@ async function boot() {
       case 'prev': prev(); break;
       case 'seek': seek(arg); break;
       case 'volume': setVolume(Number(arg)); break;
-      case 'like': if (player.current()) toggleLike(player.current()); break;
-      case 'playTrack': if (arg?.id) playList([arg], 0, 'HP'); break;
+      case 'like': if (player.current()?.id === arg) toggleLike(player.current()); break;
+      case 'playTrack': playList([arg], 0, 'HP'); break;
+      case 'jump': { // the queue may have moved on since the phone drew it
+        const at = player.queue[arg.at]?.id === arg.id ? arg.at : player.queue.findIndex((t, i) => i > player.index && t.id === arg.id);
+        if (at >= 0) jump(at);
+        break;
+      }
       case 'open': api.app.focusMain(); break;
     }
   });
 
+  let tabbed = false; // the focus was moved with the Tab key; :focus-visible also turns on at a key press after a click
+  document.addEventListener('pointerdown', () => { tabbed = false; }, true);
   document.addEventListener('keydown', e => {
+    if (e.key === 'Tab') tabbed = true;
     const target = e.target instanceof Element ? e.target : null;
     if (target?.closest('input, textarea, select, [contenteditable]') || document.querySelector('.overlay')) return;
-    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    if (e.code === 'Space') { // plays or pauses, except on a button reached with the keyboard, which it presses
+      if (tabbed && target?.closest('button, a, [role=button]')) return;
+      e.preventDefault(); toggle();
+    }
     else if (e.ctrlKey && e.key.toLowerCase() === 'f') { e.preventDefault(); go('search'); }
     else if (e.ctrlKey && e.key === 'ArrowRight') next();
     else if (e.ctrlKey && e.key === 'ArrowLeft') prev();

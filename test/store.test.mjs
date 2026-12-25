@@ -36,6 +36,19 @@ test('everything the app saves is still there after a restart', async t => {
   assert.deepEqual(state.streakSaves, ['Mon Dec 21 2026']);
 });
 
+test('changes that come close together are written once, and none is lost', async t => {
+  const dir = await temp(t), { s } = await open(dir), file = path.join(dir, 'library.json');
+  const first = s.set('volume', 0.1), all = [s.set('volume', 0.2), s.set('liked', [{ id: 'a' }]), s.set('volume', 0.3)];
+  await Promise.all([first, ...all]);
+  assert.equal(new Set(all).size, 1);
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), { volume: 0.3, liked: [{ id: 'a' }] });
+  const during = s.set('volume', 0.4);
+  await new Promise(r => setTimeout(r, 0)); // that write is on its way now
+  s.set('volume', 0.5);
+  await during; await s.flush();
+  assert.equal(JSON.parse(await readFile(file, 'utf8')).volume, 0.5);
+});
+
 test('first run starts empty without a warning', async t => {
   const { s, problem } = await open(await temp(t));
   assert.equal(problem, null);

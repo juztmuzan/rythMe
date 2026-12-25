@@ -2,14 +2,38 @@
 
 ## Unreleased
 
-- Downloaded songs carry their title, artist, album, track number, date, genre, label and cover inside the file, and for official songs also the composer, lyricist, producer and copyright. A song that is only on YouTube gets what YouTube knows about it, with its thumbnail as the cover. Opus songs are now saved as .opus instead of .webm.
-- The download folder is part of Music on this PC by itself, and songs show up there as soon as they are downloaded.
-- Every YouTube song downloads, popular ones too. yt-dlp keeps up with YouTube's player, and rythMe checks GitHub for a newer yt-dlp once a day so a song that stops downloading one week keeps working the next. It borrows rythMe's own JavaScript engine, without which YouTube refused about every other download.
+- New: download songs from YouTube Music and hear them without internet. "Download" is in a song's menu and shows how far it is; an album or playlist has a button for all its songs, and the Download card on Home opens the list. Up to three songs come in at a time.
+- Downloads are ordinary files in `Music\rythMe`, or in the folder you choose in Settings, Data. They carry title, artist, album, track number, date, genre, label and cover, and for official songs also composer, lyricist, producer and copyright. A song that is only on YouTube gets what YouTube knows about it, with its thumbnail as the cover.
+- A downloaded song and its file are one song: it shows up in Music on this PC by itself, plays from the file, and keeps its likes, playlists, history and lyrics. "Remove download" deletes only the file. Every song with a file on this PC says PC in lists.
+- Downloading uses yt-dlp, which ships with rythMe. YouTube changes its player often, so rythMe checks GitHub for a newer yt-dlp once a day.
 - "This song's quality" now reads the whole file of a song on this PC: whether it is intact, how many bits are really in use, how far up the sound reaches, traces of MP3, AAC or Vorbis in a lossless file, signs of raised quality, loudness, true peak, dynamic range and clipping, with a spectrogram and the average spectrum. The result can be copied and the spectrogram saved.
 - "This song's quality" for songs from YouTube also looks at 30 seconds of the sound while the song plays: spectrogram, how far up it reaches, dynamic range, and how much YouTube turns it down. Nothing of the sound is kept.
 - New in a song's menu: Song details (from title, composer, ISRC, label and copyright to format, bit depth and where the file lies; what a YouTube song doesn't carry is looked up), View cover (the original picture alone on black, with a button that saves it where you choose), Go to album and Go to artist, also for songs on this PC.
+- New: without internet rythMe shows only what it can play. Home, Library, playlists, history and Search list the songs on this PC, and pages that need the internet say so and open by themselves once it is back. A Wi-Fi network without a working connection counts as no internet too.
+- New: select several songs in a list and add them to the queue or a playlist, or download them, in one go. "Select songs" is in a song's menu; Ctrl+click starts it too, and Shift+click takes every song in between.
+- Dynamic lyrics in ambient mode are exactly as tall as the cover beside them: the top row touches its upper edge, the bottom row its lower edge, and nothing passes either. Two long words, or a single one, stand in between.
+- rythMe takes about 120 MB less room on the disk: it carries a build of ffmpeg half the size, which reads the same formats.
+- Control from your phone looks like rythMe now: a large cover with its colours behind it, the line being sung with the next one, bigger buttons, and a search page of its own. New there: a heart to like the song, and the queue, where a tap plays a song. It fits small phones and a phone held sideways. Lyrics and buttons follow the PC at once instead of up to a second later. Settings shows whether a phone is connected.
 - Chat lyrics: the newest bubble has a tail, like in a messenger, and hands it on when the next one arrives. In ambient mode the newest message stands level with the lower edge of the cover instead of at the bottom of the screen.
-- Fixed: a downloaded song was in the library twice, once from YouTube and once as a file. It is one song now, also in libraries that already had both: likes, playlists, history, plays and lyric choices are joined. Removing a download deletes only the file, the song stays liked and in its playlists.
+- The streak flame is drawn anew: it really burns, with tongues, sparks and a look of its own for each of the ten levels. It catches fire when the streak page opens and flares up when you click it.
+- The Performance page is new: a ring with one part per effect, each mode as a card that shows how many effects it draws, and a live graph during the test. Each effect can be switched at any time; that moves the mode to Custom, with Undo.
+- rythMe rests when nothing plays: the sound engine sleeps half a minute after the music stops, and the player bar is only redrawn when something on it changes. The light bending at the edge of the player bar takes about a third less work and looks the same.
+- The Statistics page is new: bars in the colour of the song that plays, the time of each bar under the pointer or with the arrow keys, and lists that show how long you listened to every song and artist.
+- The logo in the sidebar is clear glass now, without its dark tile, and takes on the colour of the song that plays.
+- Lighter while music plays: the small movements share one clock, and the page rests between sung words and while the lyrics are out of sight. Nothing looks different.
+- The library is written once when several things change together, not once for each.
+- Small grey texts, such as the numbers in a list, are easier to read in both themes.
+- In a narrow window the settings and the Performance page no longer run out of their cards.
+- The keyboard reaches the artist's name and the small cover in the player, and the space bar presses a button that was reached with the keyboard.
+- Fixed: rythMe started playing by itself when it opened and the file of the last song was gone.
+- Fixed: a click on the artist's name in the song panel did nothing for songs on this PC, from Spotify and downloads.
+- Fixed: pages with a list of songs stayed in memory after you left them.
+- Fixed: Statistics held a week, month or year that had only begun against the whole one before it, and could count 29 of 28 days.
+- Fixed: covers in the "Add to playlist" window were far too large.
+- Fixed: the phone remote showed no cover for songs on this PC, and Settings forgot that the remote was on, so it could not be turned off there.
+- Fixed: the volume slider on the PC did not follow when the volume was changed from the phone.
+- Fixed: a page's title could stay invisible when the page got shorter while scrolled.
+- Fixed: a server that didn't answer could keep a page loading forever.
 - Fixed: pressing the button of an open menu again closes the menu instead of opening it anew.
 - Fixed: for some YouTube songs the quality sheet named AAC although the player plays Opus.
 - Long song lists open at once and scroll smoothly: only the rows near the screen are drawn, with small covers.
@@ -18,7 +42,7 @@
 - The songs of an album share one cover file, and covers no song uses any more are cleared out. Press "Rescan" once to free the space in an older library.
 - Without internet, songs on this PC later in the queue play instead of YouTube songs; with none, the song starts once the connection is back. YouTube also works when rythMe was opened offline.
 - If the window's page crashes, it loads again by itself with the queue.
-- Fixed: the switches "Show the streak on Home" and "Streak animation" now show their effect at once, also on the Home page behind the window, and the flame moves clearly instead of barely.
+- Fixed: the switches "Show the streak on Home" and "Streak animation" now show their effect at once, also on the Home page behind the window.
 
 ## 1.3.1 (2026-12-24)
 

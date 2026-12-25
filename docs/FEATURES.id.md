@@ -12,13 +12,16 @@ Semua yang bisa dilakukan rythMe. Nama yang *miring* adalah sebutannya di menu b
 - **YouTube Music.** Cari lagu, video, album, artis, playlist, dan podcast. Pemutarannya memakai pemutar sematan milik YouTube sendiri.
 - **Akun YouTube Music.** Menampilkan playlist dan lagu yang kamu sukai. Masuknya lewat Chrome atau Edge milikmu.
 - **Akun Spotify.** Menampilkan playlist, album tersimpan, dan lagu yang disukai. Lagunya diputar dari YouTube Music.
-- **Menu lagu** (⋯ atau klik kanan) juga berisi *Lihat info*, *Lihat sampul*, *Ke album*, dan *Ke artis*. *Hapus unduhan* hanya menghapus file di PC: lagunya tetap ada di Disukai dan playlist.
+- ***Unduhan*.** *Unduh* di menu lagu menyimpan lagu dari YouTube Music di PC ini, untuk didengar tanpa internet; album dan playlist dari YouTube Music punya tombol untuk semua lagunya. Hasilnya file biasa lengkap dengan tag dan sampul, di `Musik\rythMe` atau folder pilihanmu, dan otomatis masuk ke *Musik di PC*. *Hapus unduhan* hanya menghapus filenya: lagunya tetap ada di Disukai dan playlist.
+- **Tanpa internet**, rythMe hanya menampilkan lagu yang masih bisa diputar, yaitu yang ada di PC dan bertanda *PC* di daftar. Sisanya muncul lagi sendiri begitu tersambung.
+- **Banyak lagu sekaligus.** *Pilih beberapa lagu* di menu lagu, atau Ctrl+klik: lalu masukkan semuanya ke antrean atau playlist, atau unduh.
+- **Menu lagu** (⋯ atau klik kanan) juga berisi *Lihat info* (dari komposer, ISRC, label, dan hak cipta sampai format dan bit depth), *Lihat sampul* (gambar aslinya saja di layar hitam, dan bisa disimpan), *Ke album*, dan *Ke artis*.
 - ***Impor playlist*** dari tautan Spotify dan Apple Music, serta berkas CSV dan M3U.
 
 ## Lirik
 
 - Sumber: LRCLIB, BetterLyrics, Zarz-LRC, LyricsPlus, BiniLyrics, lrc.red, KuGou, Unison, Paxsenix, dan YouTube Music. Masing-masing bisa dimatikan. Lirik yang tersimpan di dalam file juga dipakai.
-- Empat gaya: daftar (*Baris*), *Dinamis* (beberapa kata sekaligus dalam ukuran berbeda), *Mesin tik* (huruf demi huruf mengikuti penyanyi), dan *Chat*. Lima jenis huruf, dua ketebalan, cahaya lembut yang bisa dinyalakan, dan baris yang sudah lewat meninggalkan jejak atau menghilang.
+- Empat gaya: daftar (*Baris*), *Dinamis* (beberapa kata sekaligus dalam ukuran berbeda, setinggi sampul di mode ambient), *Mesin tik* (huruf demi huruf mengikuti penyanyi), dan *Chat*. Lima jenis huruf, dua ketebalan, cahaya lembut yang bisa dinyalakan, dan baris yang sudah lewat meninggalkan jejak atau menghilang.
 - Penyorotan per kata atau per baris. Di *Chat*, gelembung muncul saat dinyanyikan, yang terbaru punya buntut, titik mengetik menandai yang berikutnya, dan penyanyi kedua serta suara latar ada di sisi seberang.
 - Terjemahan, dan huruf Latin untuk aksara Jepang, Mandarin, dan lainnya.
 - *Tulis lirik*, *Sinkronkan lirik* dengan mengetuk mengikuti lagu, dan geseran waktu untuk tiap lagu.
@@ -52,7 +55,7 @@ Semua yang bisa dilakukan rythMe. Nama yang *miring* adalah sebutannya di menu b
 - *Mode ambient*: jam, sampul, dan lirik di layar penuh, di atas latar berputar yang dibuat dari sampul, atau gelap polos. Sampulnya di kiri, tengah, atau kanan dalam lima ukuran dan tiga bentuk, atau memenuhi sisinya dari atas ke bawah lalu melebur ke latar. Bingkai, gerak, lirik dengan ukuran font sendiri, dan jam bisa diubah, kontrol lagunya bisa disembunyikan, dan semuanya bisa dikembalikan ke awal.
 - *Performa*: Otomatis, Hemat, Seimbang, Maksimal, atau Kustom, untuk PC yang lambat maupun kencang. Delapan efek bisa diatur satu per satu, dan tes 3 detik mencari mode yang cocok untuk PC ini.
 - *Poster lagu*: kartu lagu dari kaca di atas warna sampul, atau di sekelilingmu di foto atau videomu sendiri, dengan cahaya, efek film, tulisan, dan stiker; disimpan sebagai gambar, video dengan suara, atau foto bergerak.
-- *Kontrol dari HP*: pindai kode QR di Wi-Fi yang sama. Mati sampai kamu menyalakannya.
+- *Kontrol dari HP*: pindai kode QR di Wi-Fi yang sama, lalu putar, cari, sukai, lihat antrean, dan baca liriknya. Mati sampai kamu menyalakannya.
 - Bahasa Inggris dan Indonesia.
 - Cadangkan dan pulihkan pustaka sebagai satu berkas.
 
@@ -65,20 +68,22 @@ Semua yang bisa dilakukan rythMe. Nama yang *miring* adalah sebutannya di menu b
 | Ctrl + ← / → | Lagu sebelumnya atau berikutnya |
 | Ctrl + F | Cari |
 | Ctrl + L | Sukai lagu, atau batalkan |
+| Ctrl + klik, Shift + klik | Pilih lagu di daftar; pilih semua lagu di antaranya |
 | Esc | Keluar dari layar penuh, mode video, atau mode ambient; menutup menu atau jendela |
 
 ## Layanan yang dihubungi
 
-YouTube dihubungi setiap kali rythMe berjalan, karena pemutarnya dimuat di awal dan Beranda menampilkan rekomendasi YouTube Music. Yang lain hanya dihubungi saat fiturnya kamu pakai.
+YouTube dihubungi setiap kali rythMe berjalan, karena pemutarnya dimuat di awal dan Beranda menampilkan rekomendasi YouTube Music. GitHub ditanya sekali sehari apakah ada yt-dlp yang lebih baru, yaitu program pengunduh lagunya. Yang lain hanya dihubungi saat fiturnya kamu pakai.
 
 | Layanan | Untuk | Yang diterimanya |
 |---|---|---|
-| YouTube dan YouTube Music | pemutar, rekomendasi, pencarian, pustaka akun, sampul | pencarian, lagu yang kamu putar, sesi masukmu kalau dihubungkan |
+| YouTube dan YouTube Music | pemutar, rekomendasi, pencarian, unduhan, info lagu, pustaka akun, sampul | pencarian, lagu yang kamu putar atau unduh, sesi masukmu kalau dihubungkan |
 | Spotify | pustaka akun, tautan playlist, sampul | sesi masukmu kalau dihubungkan, pencarian di halaman Spotify, tautannya |
 | Apple Music, pencarian iTunes | tautan playlist, mengenali lagu untuk lirik | tautannya, atau judul dan artis |
 | Sumber lirik di atas | lirik | judul, artis, album, dan durasi |
-| Deezer | album, tanggal, genre, dan sampul lagu yang kamu unduh | judul dan artis |
+| Deezer | data dan sampul lagu yang kamu unduh, serta isi *Lihat info* yang tidak ada di filenya | judul dan artis |
 | MyMemory | terjemahan | baris liriknya |
 | GitHub (AutoEq) | koreksi headphone | model yang kamu pilih |
+| GitHub (yt-dlp) | yt-dlp yang lebih baru, sekali sehari | tidak ada tentang kamu atau musikmu |
 
 Seperti situs web mana pun, masing-masing juga melihat alamat internetmu.

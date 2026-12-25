@@ -1,5 +1,5 @@
 // Settings > Pemutaran, and its pages: Musik pagi, Rutinitas and Jam tidur.
-import { state, setSetting, on } from './state.js';
+import { state, setSetting, on, whileShown } from './state.js';
 import { player, outputNow, outputName } from './player.js';
 import { el, icon, fill, sheet, toggle, slider, segmented, toast } from './ui.js';
 import { registerPage, head, go, rerender, route } from './views.js';
@@ -26,7 +26,7 @@ export function playbackRows() {
   betweenRow.setValue(between(s.between));
 
   const out = linkRow('volume', say('Sekarang lewat'), null, openOutput, player.current() ? outputName() || say('Perangkat sistem') : say('Putar lagu untuk melihatnya'));
-  const off = on('output', () => { if (out.isConnected) out.setValue(outputName() || say('Perangkat sistem')); else off(); });
+  whileShown(out, ['output'], () => out.setValue(outputName() || say('Perangkat sistem')));
   const speaker = item('volume', toggle(say('Samakan juga di speaker PC'), s.loudnessOnSpeaker, set('loudnessOnSpeaker'), say('Matikan supaya speaker bawaan memakai kenyaringan asli lagu.')));
   speaker.hidden = s.loudness === 'off';
   const next = nextWake(), routines = state.routines.filter(r => r.on).length;

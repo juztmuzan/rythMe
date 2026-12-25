@@ -1,6 +1,6 @@
 // The download buttons: the row in a song's menu and the round button of an album or playlist. Both stay in
 // place and show every step: Unduh, how far it is, Coba lagi, Hapus unduhan. The Downloads page is downloads.js.
-import { state, on } from './state.js';
+import { state, whileShown } from './state.js';
 import { el, icon, sheet, toast } from './ui.js';
 import { moves, GLIDE } from './motion.js';
 import { say, point } from './i18n.js';
@@ -36,12 +36,7 @@ function sign(st, before, size) {
 }
 /** Keeps `node` current while it is on the page. */
 function follow(node, draw) {
-  let seen = false;
-  const step = () => {
-    seen ||= node.isConnected;
-    if (seen && !node.isConnected) off.forEach(f => f()); else draw();
-  };
-  const off = [on('downloads', step), on('downloading', step)];
+  whileShown(node, ['downloads', 'downloading'], draw);
   draw();
   return node;
 }

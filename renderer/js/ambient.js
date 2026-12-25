@@ -125,18 +125,18 @@ export function ambient(onOff) {
     const g = s.ambientRim / 100, w = cov.offsetWidth;
     return { radius: w * (.07 + .05 * g), bezel: Math.max(2, w * (.012 + .088 * g)), bend: Math.round(w * .085 * g), split: .02, shine: .25 + .75 * g, res: .4 };
   });
-  /** How far a point of the cover (0 its top, .5 its middle) lies under the top of the lyrics; gliding and the smaller paused cover aside. */
+  /** How far a point of the cover (0 its top, .5 its middle, 1 its bottom) lies under the top of the lyrics; gliding and the smaller paused cover aside. */
   const coverAt = part => {
     const y = n => { let sum = 0; for (; n && n !== box; n = n.offsetParent) sum += n.offsetTop; return sum; };
     return y(cov) + cov.offsetHeight * part - y($('#lyrics'));
   };
-  /** When sung lines disappear, the clock begins level with the top of a cover beside it, and the sung line stands at the cover's middle. */
+  /** When sung lines disappear, and with Dynamic, the clock begins level with the top of a cover beside it; the sung line stands at the cover's middle. */
   const level = () => {
-    const next = s.ambientCover === 'left' || s.ambientCover === 'right', on = next && s.lyricPast === 'fade' && ['lines', 'type'].includes(s.lyricStyle) && s.ambientLyrics && clockBox.parentNode === right;
+    const next = s.ambientCover === 'left' || s.ambientCover === 'right', on = next && (s.lyricStyle === 'story' || s.lyricPast === 'fade' && ['lines', 'type'].includes(s.lyricStyle)) && s.ambientLyrics && clockBox.parentNode === right;
     clockBox.style.marginTop = '';
     if (on) clockBox.style.marginTop = `${Math.max(0, coverAt(0) + $('#lyrics').offsetTop - clockBox.offsetTop)}px`;
     const below = s.ambientCover === 'center';
-    alignLyrics(() => (below ? 0 : coverAt(.5)), below); // under a cover the sung line hangs from the top of the lyrics
+    alignLyrics(part => (below ? 0 : coverAt(part)), below); // under a cover the sung line hangs from the top of the lyrics
   };
   const sized = new ResizeObserver(() => level());
   sized.observe(pic);

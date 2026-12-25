@@ -4,6 +4,7 @@
 import { rateOf, turnOf } from './styles.mjs';
 import { state, save, emit, on, slim } from './state.js';
 import { toast } from './ui.js';
+import { offline, checkNet } from './net.js';
 import { smartOrder, withoutWaiting, levelGain, MAX_BOOST } from './timing.js';
 import { say, relabel } from './i18n.js';
 
@@ -44,6 +45,7 @@ class Deck {
     this.cancelFade();
     this.track = t; this.file = onDisk(t); this.startAt = at; this.fresh = hold; this.gain = 1;
     this.setLevel();
+    if (!hold) this.wakeEngine();
     if (this.isLocal()) {
       if (this.ready) this.yt.stopVideo();
       this.pending = null;
@@ -56,6 +58,8 @@ class Deck {
     this.applyVolume();
     this.applyRate();
   }
+  /** The sound engine sleeps while nothing plays (engine.js); it has to be up before the first sound. */
+  wakeEngine() { if (state.engineOk) api.engine.set({ play: true }); }
   loadFile(at, hold) {
     this.audio.src = localSrc(this.track);
     this.audio.currentTime = at;
@@ -67,12 +71,14 @@ class Deck {
     if (!this.isLocal() || !this.audio.error) return;
     if (!needsDecode.has(t.id)) { needsDecode.add(t.id); this.loadFile(this.audio.currentTime || this.startAt, this.fresh); return; }
     if (this !== cur) { this.stop(); return; }
+    if (this.fresh) return; // the queue from last time, still waiting: nobody asked for music yet. play() tries again
     toast(say`"${t.title}" tidak bisa dibaca: filenya rusak, terkunci, atau formatnya tidak dikenal. Lanjut ke berikutnya.`);
     next();
   }
   play() {
+    this.wakeEngine();
     this.fresh = this.fresh && !this.isLocal(); // YouTube tells when it really starts
-    if (this.isLocal()) this.audio.play().catch(() => {}); else if (this.ready) this.yt.playVideo(); else if (this.pending) this.pending.hold = false;
+    if (this.isLocal()) { if (this.audio.error) this.loadFile(this.startAt); else this.audio.play().catch(() => {}); } else if (this.ready) this.yt.playVideo(); else if (this.pending) this.pending.hold = false;
   }
   pause() { if (this.isLocal()) this.audio.pause(); else if (this.ready) this.yt.pauseVideo(); else if (this.pending) this.pending.hold = true; }
   stop() {
@@ -183,6 +189,8 @@ class Deck {
 
 /** A song that needs no internet: a file on this PC, or a YouTube song that was downloaded (served under its video id). */
 export const onDisk = t => t?.kind === 'local' || !!state.downloads?.has(t?.id);
+/** The songs of a list that can be played now: without internet only those on this PC. */
+export const playable = list => (offline() ? list.filter(onDisk) : list);
 // Files Chromium refuses are asked for again as a decoded copy (lib/decode.mjs).
 const needsDecode = new Set();
 const localSrc = t => `/local/${encodeURIComponent(t.id)}${needsDecode.has(t.id) ? '?decode' : ''}`;
@@ -226,7 +234,8 @@ function noInternet(t, at) {
   announce(t);
   toast(say('Tidak ada internet. Lagu ini diputar begitu tersambung lagi.'));
 }
-addEventListener('online', () => {
+on('net', ok => {
+  if (!ok) return;
   for (const d of [cur, other]) d?.remakeYt();
   const w = waiting;
   waiting = null;
@@ -303,7 +312,9 @@ let fallback = { track: null, ids: [] };
 async function playAlternative(e) {
   const t = player.current();
   if (!t || player.isLocal()) return;
-  if (!navigator.onLine) { noInternet(t, Math.floor(player.time())); return; } // not the song's fault
+  await checkNet();
+  if (player.current() !== t) return;
+  if (offline()) { noInternet(t, Math.floor(player.time())); return; } // not the song's fault
   if (fallback.track !== t) {
     fallback = { track: t, ids: [] };
     fallback.ids = await api.yt.alternatives(t).catch(() => []);
@@ -400,7 +411,7 @@ function start(resumeAt, { hold = false } = {}) {
   const t = player.current();
   if (!t) return;
   waiting = null;
-  if (!onDisk(t) && !hold && !navigator.onLine) { noInternet(t, resumeAt); return; }
+  if (!onDisk(t) && !hold && offline()) { noInternet(t, resumeAt); return; }
   if (unmatched(t)) { startSpotify(t, resumeAt); return; }
   fallback = { track: null, ids: [] };
   const saved = state.positions[t.id];

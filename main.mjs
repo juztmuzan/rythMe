@@ -1,6 +1,6 @@
 import {
   app, BrowserWindow, ipcMain, shell, session, Tray, Menu,
-  dialog, safeStorage, screen, nativeImage,
+  dialog, safeStorage, screen, nativeImage, net,
 } from 'electron';
 import { cpus, totalmem } from 'node:os';
 import { createServer } from 'node:http';
@@ -19,6 +19,7 @@ import { findTags, tagFile } from './lib/song-tags.mjs';
 import * as SongFile from './lib/song-file.mjs';
 import { createStore } from './lib/store.mjs';
 import { createImageCache } from './lib/image-cache.mjs';
+import { fetch as fetchWithin } from './lib/net.mjs';
 import { smallCover, tidyCovers, SMALL } from './lib/covers.mjs';
 import { homeFor } from './lib/home.mjs';
 import { createFacts } from './lib/facts.mjs';
@@ -67,6 +68,7 @@ let origin = '';
 // Exact match: a prefix test would also accept localhost:<port><more digits>.
 const isOurs = url => { try { return new URL(url).origin === origin; } catch { return false; } };
 let lastState = {}; // latest now-playing state from the main window
+let lastQueue = {}; // and the songs after it
 
 // ---- Local web server -------------------------------------------------------
 // The YouTube embedded player refuses to play in file:// pages, so the UI is served
@@ -102,7 +104,7 @@ async function proxyImage(raw, res) {
   try {
     let hit = imageCache.get(u.href);
     if (!hit) {
-      const r = await fetch(u.href);
+      const r = await fetchWithin(u.href);
       if (!r.ok) throw new Error(String(r.status));
       hit = { type: r.headers.get('content-type') ?? 'image/jpeg', body: Buffer.from(await r.arrayBuffer()) };
       if (!hit.type.startsWith('image/')) throw new Error('not an image');
@@ -518,6 +520,8 @@ handle('app:specs', () => ({
   ram: Math.round(totalmem() / 1048576), cores: cpus().length, software: app.getGPUFeatureStatus().gpu_compositing !== 'enabled',
   hz: Math.round((mainWin ? screen.getDisplayMatching(mainWin.getBounds()) : screen.getPrimaryDisplay()).displayFrequency) || 60,
 }));
+// Any answer will do. The same way out as the YouTube player, so through the same proxy.
+handle('app:online', () => net.fetch('https://www.youtube.com/generate_204', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(6000) }).then(() => true, () => false));
 handle('window:focusMain', () => { mainWin?.show(); mainWin?.focus(); });
 handle('window:fullscreen', on => mainWin?.setFullScreen(!!on));
 
@@ -530,8 +534,10 @@ listen('watch:set', want => watch.set({ sound: !!want?.sound, screen: !!want?.sc
 // Main window -> everyone that shows now-playing info.
 listen('np', state => {
   lastState = state;
+  Remote.push(state);
   engineWin?.webContents.send('np', state);
 });
+listen('queue', songs => { lastQueue = songs; Remote.pushQueue(songs); });
 // Tray, phone remote, engine (Windows media controls) -> main window.
 listen('command', (cmd, arg) => sendCommand(cmd, arg));
 // Main window -> engine (equalizer, effects, volume).
@@ -550,33 +556,39 @@ listen('engine:quiet', q => mainWin?.webContents.send('engine:quiet', !!q));
 // Windows media session the engine window keeps (see renderer/js/engine.js).
 
 // Commands that may reach the main window, with their argument cleaned up. Anything else is dropped.
+const songFromPhone = a => (/^[\w-]{11}$/.test(a?.id ?? '') ? {
+  type: 'track', kind: 'song', id: a.id, title: str(a.title, 200), artist: str(a.artist, 200), album: str(a.album, 200),
+  duration: Math.max(0, Number(a.duration) || 0), thumb: /^https:\/\//.test(a.thumb ?? '') ? str(a.thumb, 500) : '',
+} : null);
 const COMMANDS = {
   toggle: () => undefined, play: () => undefined, pause: () => undefined, next: () => undefined, prev: () => undefined,
-  like: () => undefined, open: () => undefined,
+  open: () => undefined,
+  like: id => str(id, 200), // the song that is shown there, in case the PC has moved on
   seek: a => Math.max(0, Number(a) || 0),
   volume: a => Math.min(1, Math.max(0, Number(a) || 0)),
-  // A song picked on the phone: only a YouTube song id plus display text.
-  playTrack: a => (/^[\w-]{11}$/.test(a?.id ?? '') ? {
-    type: 'track', kind: 'song', id: a.id, title: str(a.title, 200), artist: str(a.artist, 200), album: str(a.album, 200),
-    duration: Math.max(0, Number(a.duration) || 0), thumb: /^https:\/\//.test(a.thumb ?? '') ? str(a.thumb, 500) : '',
-  } : null),
+  playTrack: songFromPhone,
+  jump: a => ({ at: Math.trunc(Number(a?.at)) || 0, id: str(a?.id, 200) }),
 };
 function sendCommand(cmd, arg) {
   const clean = Object.hasOwn(COMMANDS, cmd) ? COMMANDS[cmd](arg) : null;
-  if (!Object.hasOwn(COMMANDS, cmd) || (cmd === 'playTrack' && !clean)) return false;
+  if (clean === null) return false;
   mainWin?.webContents.send('command', cmd, clean);
   return true;
 }
 
 // Phone remote
 handle('remote:start', () => Remote.start({
-  pagePath: path.join(rendererDir, 'remote.html'),
-  getState: () => lastState,
+  dir: rendererDir,
+  state: lastState,
+  songs: lastQueue,
+  coverFile: async (name, small) => (!/^[\w-]+\.(jpg|png)$/.test(name) ? null : small ? smallCover(coverDir(), name, makeSmall) : path.join(coverDir(), name)),
+  onCount: n => mainWin?.webContents.send('remote:phones', n),
   onCommand: async (cmd, arg) => {
     if (cmd === 'search') return YT.search(str(arg, 200), 'song');
     return { ok: sendCommand(cmd, arg) };
   },
 }));
+handle('remote:info', () => Remote.info());
 handle('remote:stop', () => Remote.stop());
 
 // ---- App --------------------------------------------------------------------

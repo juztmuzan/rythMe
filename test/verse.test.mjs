@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { timed, verses, typed, lamp, rowSizes } from '../renderer/js/verse.mjs';
+import { timed, verses, fillRows, typed, lamp, rowSizes } from '../renderer/js/verse.mjs';
 
 const line = (text, time, end) => { const w = text.split(' '), step = (end - time) / w.length; return { text, time, end, words: w.map((t, i) => ({ text: t, time: time + i * step })) }; };
 const song = ['How can you stand and watch', 'And I\'ve been waiting for the sunset', 'But you\'re never sorry', 'Oh', '', 'I could have told you every single thing that you wanted to hear, but you walked away', 'How can you stand and watch', 'Stay with me tonight'].map((t, i) => (t ? line(t, i * 5, i * 5 + 4) : { text: '', time: i * 5, end: i * 5, words: [] }));
@@ -15,6 +15,18 @@ test('dynamic: every word stays, in order, on at most three rows', () => {
       assert.equal(Math.max(...v.rows.map(r => r.scale)), 1, 'one row is the largest');
     }
   }
+});
+
+test('dynamic: rows reach from the top of the area to its bottom and never past an edge', () => {
+  const row = (letters, scale) => ({ scale, wide: letters * .62 * scale, tall: .76 * scale });
+  for (const rows of [[row(3, .6), row(3, 1), row(5, .6)], [row(11, .5), row(4, 1), row(9, .5)], [row(6, 1), row(11, .7)], [row(2, 1)], [row(15, 1), row(13, .7)]]) for (const [W, H] of [[700, 505], [380, 280], [900, 230]]) {
+    const { sizes, gap, height } = fillRows(rows, W, H);
+    rows.forEach((r, i) => assert.ok(sizes[i] * r.wide <= W + 1e-6, 'inside the width'));
+    assert.ok(Math.abs(sizes.reduce((a, s, i) => a + s * rows[i].tall, 0) + gap * (rows.length - 1) - height) < 1e-6);
+    assert.ok(height <= H + 1e-6, 'inside the height');
+  }
+  assert.ok(Math.abs(fillRows([row(3, .6), row(3, 1), row(5, .6)], 700, 505).height - 505) < 1e-6);
+  assert.ok(fillRows([row(15, 1), row(13, .7)], 700, 505).height < 300, 'two long words stay together');
 });
 
 test('dynamic: neighbours never share an arrangement, and the same song always looks the same', () => {

@@ -12,13 +12,16 @@ Everything rythMe can do. Names in *italics* are what the English interface call
 - **YouTube Music.** Search songs, videos, albums, artists, playlists and podcasts. Playback uses YouTube's own embedded player.
 - **YouTube Music account.** Shows your playlists and liked songs. Sign-in opens your own Chrome or Edge.
 - **Spotify account.** Shows playlists, saved albums and liked songs. The songs themselves play from YouTube Music.
-- **The menu of a song** (⋯ or a right-click) also has *Song details*, *View cover*, *Go to album* and *Go to artist*. *Remove download* only deletes the file on the PC: the song stays in likes and playlists.
+- ***Downloads*.** *Download* in a song's menu keeps a song from YouTube Music on this PC, to hear it without internet; albums and playlists from YouTube Music have a button for all their songs. The files are ordinary ones with tags and cover, in `Music\rythMe` or a folder you choose, and join *Music on this PC* by themselves. *Remove download* only deletes the file: the song stays in likes and playlists.
+- **Without internet**, rythMe shows only the songs it can still play: those on this PC, marked with *PC* in lists. Everything else comes back by itself with the connection.
+- **Several songs at once.** *Select songs* in a song's menu, or Ctrl+click: then add them all to the queue or a playlist, or download them.
+- **The menu of a song** (⋯ or a right-click) also has *Song details* (from composer, ISRC, label and copyright to format and bit depth), *View cover* (the original picture alone on black, which you can save), *Go to album* and *Go to artist*.
 - ***Import playlists*** from Spotify and Apple Music links, CSV and M3U files.
 
 ## Lyrics
 
 - Sources: LRCLIB, BetterLyrics, Zarz-LRC, LyricsPlus, BiniLyrics, lrc.red, KuGou, Unison, Paxsenix and YouTube Music. Any of them can be muted. Lyrics stored inside the file work too.
-- Four styles: a list (*Lines*), *Dynamic* (a few words at a time in different sizes), *Typewriter* (letter by letter with the singer) and *Chat*. Five typefaces, two weights, an optional soft glow, and sung lines leave a trail or disappear.
+- Four styles: a list (*Lines*), *Dynamic* (a few words at a time in different sizes, as tall as the cover in ambient mode), *Typewriter* (letter by letter with the singer) and *Chat*. Five typefaces, two weights, an optional soft glow, and sung lines leave a trail or disappear.
 - Highlighting per word or per line. In *Chat*, bubbles arrive as they are sung, the newest one has a tail, typing dots announce the next one, and the second singer and backing vocals sit on the other side.
 - Translation, and Latin letters for Japanese, Chinese and other scripts.
 - *Write lyrics*, *Sync lyrics* by tapping along, and a timing offset for each song.
@@ -52,7 +55,7 @@ Everything rythMe can do. Names in *italics* are what the English interface call
 - *Ambient mode*: clock, cover and lyrics on the whole screen, over a swirling background made of the cover, or a plain dark one. The cover stands left, in the middle or right in five sizes and three shapes, or fills its side from top to bottom and melts into the background. Frames, motion, lyrics with their own font size and the clock can be changed, the song controls hidden, and everything reset.
 - *Performance*: Automatic, Light, Balanced, Maximum or Custom, for slow and fast PCs. Eight effects can be switched one by one, and a 3-second test finds the mode for this PC.
 - *Song poster*: glass song cards on the cover's colours or around you in your own photo or video, with light, film effects, texts and stickers; saves an image, a video with sound or a moving photo.
-- *Control from your phone*: scan a QR code on the same Wi-Fi. Off until you turn it on.
+- *Control from your phone*: scan a QR code on the same Wi-Fi, then play, search, like, see the queue and read along. Off until you turn it on.
 - English and Indonesian.
 - Back up and restore the library as one file.
 
@@ -65,20 +68,22 @@ Everything rythMe can do. Names in *italics* are what the English interface call
 | Ctrl + ← / → | Previous or next song |
 | Ctrl + F | Search |
 | Ctrl + L | Like the song, or take the like back |
+| Ctrl + click, Shift + click | Select a song in a list; select every song in between |
 | Esc | Leave full screen, video mode or ambient mode; close a menu or window |
 
 ## Services it talks to
 
-YouTube is contacted whenever rythMe runs, because its player loads at start and Home shows YouTube Music's recommendations. The others are only contacted when you use the feature.
+YouTube is contacted whenever rythMe runs, because its player loads at start and Home shows YouTube Music's recommendations. GitHub is asked once a day for a newer yt-dlp, the program that downloads songs. The others are only contacted when you use the feature.
 
 | Service | For | What it gets |
 |---|---|---|
-| YouTube and YouTube Music | player, recommendations, search, account library, covers | searches, the songs you play, your sign-in if you connect |
+| YouTube and YouTube Music | player, recommendations, search, downloads, song details, account library, covers | searches, the songs you play or download, your sign-in if you connect |
 | Spotify | account library, playlist links, covers | your sign-in if you connect, searches on the Spotify page, the link |
 | Apple Music, iTunes search | playlist links, finding a song for lyrics | the link, or title and artist |
 | The lyric sources above | lyrics | title, artist, album and length |
-| Deezer | album, date, genre and cover of a song you download | title and artist |
+| Deezer | data and cover of a song you download, and what *Song details* can't find in the file | title and artist |
 | MyMemory | translation | the lyric lines |
 | GitHub (AutoEq) | headphone corrections | the model you choose |
+| GitHub (yt-dlp) | a newer yt-dlp, once a day | nothing about you or your music |
 
 Like any website, each of these also sees your internet address.

@@ -23,7 +23,8 @@ Cara melakukan sesuatu di rythMe. Daftar lengkap kemampuannya ada di [Fitur](FEA
 - **Di kiri:** Beranda, Cari, Pustaka, dan Kamu. **Pengaturan** dibuka dari ikon gerigi di halaman Kamu. Kotak cari di atas Pengaturan menemukan setelan dari namanya.
 - **Di kanan:** panel lagu, dengan tab **Sampul**, **Lirik**, dan **Antrean**.
 - **Di bawah:** bilah pemutar. Tombol bulat berwarna membuka **Panel kontrol** (suara, timer tidur, mode video); tombol bergambar panah membuka **Mode ambient**.
-- **Di lagu mana pun:** tombol ⋯ atau klik kanan membuka menunya, untuk memasukkannya ke antrean, ke playlist, memulai radio, melihat info dan sampulnya, atau membuka album atau artisnya.
+- **Di lagu mana pun:** tombol ⋯ atau klik kanan membuka menunya, untuk memasukkannya ke antrean, ke playlist, memulai radio, mengunduhnya, melihat info dan sampulnya, atau membuka album atau artisnya. Tombol yang sama menutup menunya lagi.
+- **Beberapa lagu:** pilih **Pilih beberapa lagu** di menu itu, atau tahan Ctrl dan klik lagunya. Klik lagu lain, atau tahan Shift untuk mengambil semua lagu di antaranya, lalu pakai bilah di bawah: **Antrean**, **Playlist**, atau **Unduh**. Escape mengakhirinya.
 
 Pintasan keyboard ada di [Fitur](FEATURES.id.md#tombol).
 
@@ -46,6 +47,16 @@ Mencari dan memutar lagu YouTube Music tidak perlu akun. Kalau akunmu dihubungka
 3. **Tutup jendela itu** setelah YouTube Music terbuka. Baru saat itu rythMe mengambil sesinya.
 
 Untuk menyalin lagu disukai dan playlist ke pustaka rythMe sendiri, buka **Pengaturan → YouTube Music** dan pilih **Ambil pustaka**.
+
+### Dengar tanpa internet
+
+1. Buka menu ⋯ lagu dari YouTube Music dan pilih **Unduh**. Barisnya menunjukkan sudah sampai mana; klik lagi untuk berhenti. Untuk satu album atau playlist, pakai tombol unduh di bagian atasnya.
+2. Lagu itu sekarang bertanda **PC** di semua daftar, dan sejak itu diputar dari filenya.
+3. Kartu **Unduh** di Beranda membuka semua unduhan beserta foldernya.
+
+Filenya ada di `Musik\rythMe`. Untuk memakai folder lain, pilih **Pengaturan → Data → Folder unduhan → Ganti…**; lagu yang sudah ada ikut dipindah. **Hapus unduhan** di menu lagu hanya menghapus filenya: lagunya tetap ada di Disukai dan playlist.
+
+Unduh hanya yang memang boleh kamu simpan. Ketentuan YouTube tidak mengizinkan semua unduhan.
 
 ### Pustaka Spotify
 
@@ -94,7 +105,7 @@ Geseran waktu, versi yang dipilih, dan lirik tulisanmu disimpan untuk lagu itu. 
 
 ## Di laptop yang lambat
 
-**Pengaturan → Performa** menentukan seberapa banyak efek yang digambar rythMe. **Otomatis** memilih mode dari RAM dan prosesor PC, dan pindah ke **Hemat** saat baterai tinggal sedikit. **Mulai tes** mengukur kelancaran rythMe selama tiga detik; setelah itu Otomatis mengikuti hasilnya. Dengan **Kustom**, tiap efek kamu atur sendiri.
+**Pengaturan → Performa** menentukan seberapa banyak efek yang digambar rythMe. **Otomatis** memilih mode dari RAM dan prosesor PC, dan pindah ke **Hemat** saat baterai tinggal sedikit. **Mulai tes** mengukur kelancaran rythMe selama tiga detik; setelah itu Otomatis mengikuti hasilnya. Tiap efek juga punya saklar sendiri: mengubah satu saja memindahkan mode ke **Kustom**, dan **Urungkan** mengembalikannya.
 
 ## Musik yang jalan sendiri
 
@@ -121,10 +132,10 @@ Video direkam selama lagunya diputar, jadi biarkan lagunya berjalan sampai video
 
 1. Sambungkan HP dan PC ke jaringan yang sama.
 2. Buka **Pengaturan → Kontrol dari HP → Tampilkan kode QR**.
-3. Kalau Windows bertanya soal firewall, izinkan jaringan privat.
+3. Kalau Windows bertanya soal firewall, pilih **Izinkan**. Windows menganggap kebanyakan Wi-Fi sebagai jaringan publik, jadi mengizinkan jaringan privat saja sering tidak cukup.
 4. Pindai kodenya dengan kamera HP.
 
-Dari HP kamu bisa memutar, melompati lagu, mengubah volume, mencari lagu, dan membaca lirik. Kodenya baru setiap kali remote dinyalakan, dan berhenti berlaku saat kamu memilih **Matikan** atau keluar dari rythMe. Siapa pun yang punya tautannya dan berada di jaringanmu bisa memakainya, jadi jangan dibagikan.
+Halaman di **Pengaturan** memberi tahu kalau HP sudah tersambung. Dari HP kamu bisa memutar, melompati lagu, mengubah volume, dan membaca lirik. Tombol hati menyukai lagunya, tombol daftar menampilkan antrean (ketuk lagu untuk memutarnya), dan kaca pembesar membuka pencarian. Kodenya baru setiap kali remote dinyalakan, dan berhenti berlaku saat kamu memilih **Matikan** atau keluar dari rythMe. Siapa pun yang punya tautannya dan berada di jaringanmu bisa memakainya, jadi jangan dibagikan.
 
 ## Datamu
 
@@ -134,7 +145,7 @@ Semuanya ada di `%APPDATA%\rythMe`. Tempel itu di bilah alamat File Explorer unt
 
 | Ada di cadangan | Tidak ada di cadangan |
 |---|---|
-| lagu disukai, playlist, podcast | file musiknya |
+| lagu disukai, playlist, podcast | file musiknya, termasuk unduhan |
 | riwayat dan statistik | sampul yang dibaca dari file: pindai ulang untuk mendapatkannya lagi |
 | pengaturan, suara tersimpan, profil | sesi masuk: hubungkan lagi akunmu |
 | lirik dan pengaturan waktu buatanmu | |
@@ -161,6 +172,8 @@ Semuanya ada di `%APPDATA%\rythMe`. Tempel itu di bilah alamat File Explorer unt
 | *tidak bisa diputar di sini (kode …)* | YouTube tidak mengizinkan unggahan itu di pemutar lain, dan unggahan lain juga tidak berhasil. Cari versi lain lagunya. |
 | *tidak bisa dibaca* | Filenya rusak, sedang dibuka program lain, atau formatnya tidak dikenal. |
 | Saat dijalankan dari kode, beberapa format tidak bersuara | ffmpeg belum ada: lihat [Building](BUILDING.md#ffmpeg). |
+| *YouTube menolak unduhan lagu ini*, atau *Gagal mengunduh* | Pilih **Coba lagi** di menu lagunya. Kalau tetap gagal, coba besok: rythMe memperbarui program pengunduhnya sekali sehari. |
+| *Folder unduhan tidak bisa dipakai* | Foldernya hilang, atau ada di drive yang tidak tersambung. Sambungkan, atau pilih folder lain di **Pengaturan → Data**. |
 | Gaya suara, nada, atau Bentuk suara tidak berpengaruh | Kalau tertulis mesin audionya belum aktif, keluar dari rythMe lewat tray lalu buka lagi. |
 | Suara terdengar tipis atau aneh | Buka **Bentuk suara** dan pilih **Semua asli**. Lalu periksa apakah ada koreksi headphone yang menyala. |
 

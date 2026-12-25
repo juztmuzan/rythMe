@@ -38,4 +38,4 @@ Don't attach `library.json` or `secrets.bin`: they hold your listening history a
 | a service rythMe contacts, or what it sends | the table in `docs/FEATURES.md` |
 | files, processes or saved data | `docs/ARCHITECTURE.md` |
 
-`README`, `FEATURES` and `GUIDE` exist in English and Indonesian (`.id.md`). Change both, and call things what the interface calls them in that language.
+`README`, `INSTALL`, `FEATURES` and `GUIDE` exist in English and Indonesian (`.id.md`). Change both, and call things what the interface calls them in that language.

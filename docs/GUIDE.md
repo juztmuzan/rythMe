@@ -23,7 +23,8 @@ How to do things in rythMe. For a complete list of what it can do, see [Features
 - **On the left:** Home, Search, Library and You. **Settings** opens from the gear on the You page. The search box at the top of Settings finds a setting by name.
 - **On the right:** the song panel, with the tabs **Cover**, **Lyrics** and **Queue**.
 - **Below:** the player bar. The coloured round button opens the **Control panel** (sound, sleep timer, video mode); the one with the arrows opens **Ambient mode**.
-- **On any song:** the ⋯ button or a right-click opens its menu, to queue it, add it to a playlist, start a radio, see its details and cover, or go to its album or artist.
+- **On any song:** the ⋯ button or a right-click opens its menu, to queue it, add it to a playlist, start a radio, download it, see its details and cover, or go to its album or artist. The same button closes the menu again.
+- **Several songs:** pick **Select songs** in that menu, or hold Ctrl and click a song. Click more songs, or hold Shift to take everything in between, then use the bar at the bottom: **Queue**, **Playlist** or **Download**. Escape ends it.
 
 The keyboard shortcuts are in [Features](FEATURES.md#keys).
 
@@ -46,6 +47,16 @@ You can search and play YouTube Music without an account. Connecting one adds yo
 3. **Close that window** once YouTube Music has opened. Only then does rythMe pick up the session.
 
 To copy your liked songs and playlists into rythMe's own library, go to **Settings → YouTube Music** and choose **Get library**.
+
+### Listen without internet
+
+1. Open the ⋯ menu of a song from YouTube Music and choose **Download**. The row shows how far it is; click it again to stop. For a whole album or playlist, use the download button at its top.
+2. The song now says **PC** in every list, and plays from the file from then on.
+3. The **Download** card on Home opens all downloads, with their folder.
+
+The files land in `Music\rythMe`. To use another folder, choose **Settings → Data → Download folder → Change…**; songs you already have move along. **Remove download** in the song's menu deletes only the file: the song stays in your likes and playlists.
+
+Download only what you have the right to keep. YouTube's terms do not allow every download.
 
 ### Your Spotify library
 
@@ -94,7 +105,7 @@ A shift in time, a chosen version and lyrics you wrote are kept for that song. I
 
 ## On a slow laptop
 
-**Settings → Performance** decides how many effects rythMe draws. **Automatic** picks a mode from the memory and processor of the PC, and turns to **Light** when the battery is low. **Start test** measures for three seconds how smoothly rythMe runs; Automatic follows the result from then on. With **Custom** you switch each effect yourself.
+**Settings → Performance** decides how many effects rythMe draws. **Automatic** picks a mode from the memory and processor of the PC, and turns to **Light** when the battery is low. **Start test** measures for three seconds how smoothly rythMe runs; Automatic follows the result from then on. Each effect also has a switch of its own: changing one moves the mode to **Custom**, and **Undo** takes that back.
 
 ## Music by itself
 
@@ -121,10 +132,10 @@ Videos are recorded while the song plays, so leave it playing until the video is
 
 1. Connect your phone and PC to the same network.
 2. Open **Settings → Control from your phone → Show QR code**.
-3. If Windows asks about the firewall, allow private networks.
+3. If Windows asks about the firewall, choose **Allow**. Windows treats most Wi-Fi networks as public, so allowing only private ones is often not enough.
 4. Scan the code with the phone's camera.
 
-You can play, skip, change the volume, search and read along. The code is new each time you turn the remote on, and stops working when you choose **Turn off** or quit rythMe. Anyone who has the link and is on your network can use it, so don't share it.
+The page in **Settings** says when a phone is connected. You can play, skip, change the volume and read along. The heart likes the song, the list button shows the queue (tap a song to play it), and the magnifying glass opens the search. The code is new each time you turn the remote on, and stops working when you choose **Turn off** or quit rythMe. Anyone who has the link and is on your network can use it, so don't share it.
 
 ## Your data
 
@@ -134,7 +145,7 @@ Everything is in `%APPDATA%\rythMe`. Paste that into the address bar of File Exp
 
 | In the backup | Not in the backup |
 |---|---|
-| liked songs, playlists, podcasts | the music files |
+| liked songs, playlists, podcasts | the music files, downloads too |
 | history and statistics | covers read from your files: rescan to get them back |
 | settings, saved sounds, your profile | sign-ins: connect your accounts again |
 | your own lyrics and timing | |
@@ -161,6 +172,8 @@ Everything is in `%APPDATA%\rythMe`. Paste that into the address bar of File Exp
 | *can't be played here (code …)* | YouTube won't play that upload in other players, and no other upload worked. Search for another version of the song. |
 | *can't be read* | The file is damaged, open in another program, or in an unknown format. |
 | When running from source, some formats stay silent | ffmpeg is missing: see [Building](BUILDING.md#ffmpeg). |
+| *YouTube doesn't allow this song to be downloaded*, or *Download failed* | Choose **Try again** in the song's menu. If it keeps failing, try the next day: rythMe renews its download program once a day. |
+| *The download folder can't be used* | The folder is gone, or on a drive that isn't connected. Connect it, or choose another folder in **Settings → Data**. |
 | Styles, pitch or Sound shape do nothing | If it says the audio engine isn't running, quit rythMe from the tray and open it again. |
 | Songs sound thin or wrong | Open **Sound shape** and choose **All original**. Then check whether a headphone correction is on. |
 

@@ -142,17 +142,30 @@ function iconGrid() {
   return wrap;
 }
 
+let showPhones = () => {}; // set by the page that is open
+api.remote.onPhones(n => showPhones(n));
 function remoteBlock() {
-  const box = el('div.stack');
-  const draw = info => box.replaceChildren(info
-    ? el('div.qr-box', {}, el('img', { src: info.qr, alt: say('Kode QR untuk kontrol dari HP') }), el('div.stack', {},
-      el('strong', { textContent: say('Pindai dengan kamera HP') }),
-      el('p.muted', { textContent: say('HP harus tersambung ke Wi-Fi yang sama. Dari HP kamu bisa memutar, menjeda, mencari lagu, dan melihat lirik.') }),
-      el('small.faint', { textContent: info.url.replace(/k=.*/, 'k=••••') }),
-      el('button.pill', { textContent: say('Matikan'), style: 'align-self:flex-start', on: { click: async () => { await api.remote.stop(); draw(null); } } })))
-    : rowEl('qr', say('Remote lewat kode QR'), say('Kendalikan rythMe dari HP di jaringan yang sama. Windows mungkin meminta izin firewall.'),
-      el('button.pill.primary', { textContent: say('Tampilkan kode QR'), on: { click: async () => { try { draw(await api.remote.start()); } catch (e) { toast(e.message); } } } })));
+  const box = el('div.remote');
+  const turn = work => async e => { e.currentTarget.disabled = true; try { draw(await work()); } catch (err) { draw(null); toast(err.message); } };
+  function draw(info) {
+    showPhones = () => {};
+    if (!info) {
+      fill(box, rowEl('phone', say('Remote lewat kode QR'), say('Kendalikan rythMe dari HP di jaringan yang sama. Windows mungkin meminta izin firewall.'),
+        el('button.pill.primary', { textContent: say('Tampilkan kode QR'), on: { click: turn(api.remote.start) } })));
+      return;
+    }
+    const status = el('p.remote-status', { attrs: { role: 'status' } });
+    showPhones = n => { status.classList.toggle('on', n > 0); status.textContent = n ? say`${n} HP tersambung` : say('Menunggu HP…'); };
+    showPhones(info.phones);
+    fill(box, el('div.qr-box', {},
+      el('img', { src: info.qr, alt: say('Kode QR untuk kontrol dari HP') }),
+      el('div.remote-how', {}, status,
+        el('ol', {}, ...[say('Sambungkan HP ke Wi-Fi yang sama dengan PC ini.'), say('Pindai kode ini dengan kamera HP.'), say('Kalau Windows bertanya soal firewall, pilih Izinkan.')].map(t => el('li', {}, el('span', { textContent: t })))),
+        el('p.muted', { textContent: say('Siapa pun di jaringan ini yang punya kodenya bisa mengendalikan rythMe. Kodenya baru setiap kali remote dinyalakan.') }),
+        el('button.pill', { textContent: say('Matikan'), on: { click: turn(async () => { await api.remote.stop(); return null; }) } }))));
+  }
   draw(null);
+  api.remote.info().then(info => info && draw(info));
   return box;
 }
 

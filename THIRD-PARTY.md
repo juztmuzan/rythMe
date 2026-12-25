@@ -26,10 +26,10 @@
 
 **[FFmpeg](https://ffmpeg.org)**, the Windows build by [gyan.dev](https://www.gyan.dev/ffmpeg/builds/), under the **GNU GPL v3**. rythMe runs it as a separate program. Its licence is in [build/ffmpeg/ffmpeg-LICENSE.txt](build/ffmpeg/ffmpeg-LICENSE.txt); the exact version and a link to its source code are in [build/ffmpeg/ffmpeg-README.txt](build/ffmpeg/ffmpeg-README.txt).
 
-**[yt-dlp](https://github.com/yt-dlp/yt-dlp)**, the Windows build from the project's own GitHub releases, under **The Unlicense**. rythMe runs it as a separate program to download the audio of a YouTube song.
+**[yt-dlp](https://github.com/yt-dlp/yt-dlp)**, the Windows build from the project's own [GitHub releases](https://github.com/yt-dlp/yt-dlp/releases), where the source code of each version is too. yt-dlp's own code is under The Unlicense, but the `.exe` contains GPL parts, so as a whole it is under the **GNU GPL v3 or later**; [its licences](https://github.com/yt-dlp/yt-dlp/blob/master/THIRD_PARTY_LICENSES.txt) are listed there, and the text of the GPL v3 is in the ffmpeg licence above. rythMe runs it as a separate program to download the audio of a YouTube song, and lets it update itself.
 
 ## Data
 
 Headphone corrections are read from [AutoEq](https://github.com/jaakkopasanen/AutoEq) (MIT) when you look for a model.
 
-The data and cover of a song you download come from Deezer's public API when its catalogue has the song, else from YouTube. Deezer's [terms](https://developers.deezer.com/termsofuse) allow personal, non-commercial use only.
+The data and cover of a song you download, and part of its details, come from Deezer's public API when its catalogue has the song, else from YouTube. Deezer's [terms](https://developers.deezer.com/termsofuse) allow personal, non-commercial use only.

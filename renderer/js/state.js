@@ -192,6 +192,16 @@ const handlers = {};
 export const on = (ev, fn) => { (handlers[ev] ??= new Set()).add(fn); return () => handlers[ev].delete(fn); };
 export const emit = (ev, ...args) => handlers[ev]?.forEach(fn => { try { fn(...args); } catch (e) { console.error(ev, e); } });
 
+/** Hears `events` for as long as `node` is on the page. Without this a page left behind stays in memory for good, with all its rows:
+ *  whatever listens holds on to it. A node that never made it onto the page is let go two pages later. */
+export function whileShown(node, events, fn) {
+  let seen = false, missed = 0;
+  const gone = () => { seen ||= node.isConnected; return seen && !node.isConnected; };
+  const end = () => offs.forEach(off => off());
+  const offs = events.map(ev => on(ev, (...args) => { if (gone()) end(); else fn(...args); }));
+  offs.push(on('route', () => { if (gone() || (!seen && ++missed > 1)) end(); }));
+}
+
 // ---- Library helpers ------------------------------------------------------------
 export const slim = t => ({
   type: 'track', kind: t.kind ?? 'song', id: t.id, title: t.title, artist: t.artist ?? '', artistId: t.artistId ?? '',

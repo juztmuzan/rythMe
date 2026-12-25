@@ -12,7 +12,7 @@ export const EN = {
   'Jam': 'Hour', 'Menit': 'Minute', 'Hari': 'Day', 'Pekan': 'Week', 'Bulan': 'Month', 'Kuartal': 'Quarter', 'Tahun': 'Year', 'Kualitas': 'Quality', 'Gaya': 'Style',
   'Tidak diketahui': 'Unknown', 'Perangkat sistem': 'System device', 'Perangkat keluaran': 'Output device',
   'Senin': 'Monday', 'Selasa': 'Tuesday', 'Rabu': 'Wednesday', 'Kamis': 'Thursday', 'Jumat': 'Friday', 'Sabtu': 'Saturday', 'Minggu': 'Sunday',
-  'Sen': 'Mon', 'Sel': 'Tue', 'Rab': 'Wed', 'Kam': 'Thu', 'Jum': 'Fri', 'Sab': 'Sat', 'Min': 'Sun', 'SSRKJSM': 'MTWTFSS',
+  'Sen': 'Mon', 'Sel': 'Tue', 'Rab': 'Wed', 'Kam': 'Thu', 'Jum': 'Fri', 'Sab': 'Sat', 'Min': 'Sun',
   'Januari': 'January', 'Februari': 'February', 'Maret': 'March', 'Mei': 'May', 'Juni': 'June', 'Juli': 'July', 'Agustus': 'August', 'Oktober': 'October', 'Desember': 'December',
   'Agu': 'Aug', 'Okt': 'Oct', 'Des': 'Dec',
   '{0} lagu': '{0} song|{0} songs', '{0} hari': '{0} day|{0} days', '{0} menit': '{0} min', '{0} mnt': '{0} min', '{0} jam': '{0} h', '{0} j': '{0} h', '{0} dtk': '{0} s', '{0} detik': '{0} s',
@@ -20,7 +20,7 @@ export const EN = {
   '{0} episode': '{0} episode|{0} episodes',
 
   // ---- The window's frame
-  'Navigasi utama': 'Main navigation', 'Sedang diputar': 'Now playing', 'Setelah ini': 'Up next', 'Pilih lagu untuk mulai': 'Pick a song to start', 'Kecilkan video': 'Shrink video', 'Keluar dari layar penuh': 'Exit full screen', 'Posisi lagu': 'Position in the song',
+  'Server tidak menjawab. Coba lagi nanti.': "The server isn't answering. Try again later.", 'Navigasi utama': 'Main navigation', 'Panel lagu': 'Song panel', 'Sedang diputar': 'Now playing', 'Setelah ini': 'Up next', 'Pilih lagu untuk mulai': 'Pick a song to start', 'Kecilkan video': 'Shrink video', 'Keluar dari layar penuh': 'Exit full screen', 'Posisi lagu': 'Position in the song',
   'Beranda': 'Home', 'Pustaka': 'Library', 'Kamu': 'You',
   'Perubahan terakhir gagal disimpan.': "The last change couldn't be saved.",
   'Gagal memulai: ': "Couldn't start: ",
@@ -62,9 +62,8 @@ export const EN = {
   'Kamu belum masuk. Coba lagi, dan tutup jendela browsernya setelah YouTube Music terbuka.': "You haven't signed in yet. Try again, and close the browser window once YouTube Music is open.",
 
   // ---- Phone remote
-  'Menghubungkan…': 'Connecting…', 'Posisi': 'Position', 'Putar atau jeda': 'Play or pause', 'Cari lagu untuk diputar': 'Search a song to play', 'Cari lagu': 'Search songs',
+  'Menghubungkan…': 'Connecting…', 'Posisi': 'Position', 'Cari lagu untuk diputar': 'Search a song to play', 'Cari lagu': 'Search songs',
   'Belum ada lagu diputar.': 'No song playing yet.', 'Pencarian gagal.': 'Search failed.',
-  'Tidak terhubung ke rythMe. Pastikan aplikasinya terbuka dan HP di Wi-Fi yang sama.': 'Not connected to rythMe. Make sure the app is open and your phone is on the same Wi-Fi.',
 
   // ---- Sleep, morning music, routines
   'Lagu selesai, musik berhenti sesuai timer tidur.': 'The song ended and the sleep timer stopped the music.', 'Musik dijeda oleh timer tidur. Selamat tidur.': 'The sleep timer paused the music. Good night.',
@@ -253,9 +252,10 @@ export const EN = {
   'lagu': 'songs', 'artis': 'artists', 'hari ada musik': 'days with music', 'Putar ceritanya': 'Play the story', 'Momen': 'Moments', 'KARAKTER KAMU': 'YOUR CHARACTER', 'Belum ada cukup lagu untuk kilas balik. Dengarkan beberapa lagu dulu.': 'Not enough songs for a look back yet. Listen to a few first.', '{0} kali putar · {1} lagu': '{0} plays · {1} songs', 'Kira-kira {0} menit tiap hari': 'About {0} minutes a day', 'Lagu andalan': 'Go-to song', 'Diputar {0} kali': 'Played {0} time|Played {0} times', 'Lima lagu teratas': 'Top five songs', 'Artis andalan': 'Go-to artist', 'Kamu paling sering dengar di': 'You listen most', 'sekitar pukul {0}.00': 'around {0}:00', 'hari beruntun': 'days in a row',
 
   // ---- Statistics
-  'Statistik': 'Statistics', 'Hari didengar': 'Days heard', 'Sering diputar': 'Plays', 'per jam': 'per hour', 'sehari': 'a day', 'per bulan': 'per month', 'Rata-rata {0} {1}': 'Average {0} {1}', 'Tutup daftar': 'Fold the list', 'Lihat {0} lagi': 'See {0} more', 'menit didengar': 'minutes heard', '{0} lebih lama dari biasanya': '{0} longer than usual', '{0} lebih singkat dari biasanya': '{0} shorter than usual',
-  'dibanding rata-rata 1 {0} sebelumnya': 'compared with the {0} before', 'hari##satuan': 'day', 'pekan##satuan': 'week', 'bulan##satuan': 'month', 'tahun##satuan': 'year', 'Paling ramai {0} · {1}': 'Busiest {0} · {1}', 'lagu baru': 'new songs', '{0} dari {1} hari · {2} kali': '{0} of {1} days · {2} plays', '{0} dari {1} hari': '{0} of {1} days', 'Sejak {0}': 'Since {0}', '28 hari terakhir': 'Last 28 days', '{0} dari 28 hari · {1} kali': '{0} of 28 days · {1} plays',
-  'Artis paling sering diputar': 'Most played artists', 'Lagu baru ditemukan': 'New songs found', 'Pertama {0} · {1} kali': 'First {0} · {1} plays', '{0} dari {1} hari ada musik': 'music on {0} of {1} days',
+  'Statistik': 'Statistics', 'Hari didengar': 'Days heard', 'Sering diputar': 'Plays', 'per jam': 'per hour', 'sehari': 'a day', 'per bulan': 'per month', 'Rata-rata {0} {1}': 'Average {0} {1}', 'Tutup daftar': 'Fold the list', 'Lihat {0} lagi': 'See {0} more', 'menit didengar': 'minutes heard',
+  'hari##satuan': 'day', 'pekan##satuan': 'week', 'bulan##satuan': 'month', 'tahun##satuan': 'year', 'lagu baru': 'new songs', '{0} dari {1} hari': '{0} of {1} days', 'Sejak {0}': 'Since {0}', '28 hari terakhir': 'Last 28 days',
+  'SSRKJSM': 'MTWTFSS', 'Hari ini': 'Today', '< {0} mnt': '< {0} min', '{0} lebih lama': '{0} longer', '{0} lebih singkat': '{0} shorter', 'dari {0} sebelumnya': 'than the {0} before', 'dari {0} sebelumnya di titik yang sama': 'than at this point the {0} before', 'Paling ramai {0}': 'Busiest: {0}', 'Pertama {0}': 'First {0}', 'Grafik waktu mendengar': 'Chart of listening time', 'Streak {0} hari': '{0}-day streak',
+  'Artis paling sering diputar': 'Most played artists', 'Lagu baru ditemukan': 'New songs found', '{0} dari {1} hari ada musik': 'music on {0} of {1} days',
 
   // ---- Streak
   'Redup': 'Dim', 'Lilin': 'Candle', 'Pelita': 'Oil lamp', 'Obor': 'Torch', 'Api unggun': 'Campfire', 'Suar': 'Flare', 'Api las': 'Blowtorch', 'Komet': 'Comet', 'Matahari': 'Sun', 'Galaksi': 'Galaxy',
@@ -281,7 +281,7 @@ export const EN = {
   'Hapus riwayat dengar': 'Clear listening history', 'Riwayat, statistik, dan recap dimulai dari awal.': 'History, statistics and your look back start over.', 'Atur ulang preferensi': 'Reset preferences', 'Kembalikan tampilan, lirik, suara, dan ikon ke bawaan.': 'Puts appearance, lyrics, sound and icon back to default.', 'Atur ulang…': 'Reset…', 'Tersambung': 'Connected', 'Masuk': 'Sign in', 'Playlist, album, dan lagu yang disukai': 'Playlists, albums and liked songs', 'Sambungkan': 'Connect',
   'Sambungan lagu, suara, musik pagi, jam tidur': 'Joins between songs, sound, morning music, bedtime', 'Gaya, terjemahan, layar kunci': 'Style, translation, lock screen', 'Bahasa, tema, pemutar, ikon aplikasi': 'Language, theme, player, app icon', 'Remote lewat kode QR': 'Remote with a QR code', 'Asal musik': 'Music sources', 'Belum ada folder': 'No folders yet', 'Tautan Spotify atau Apple Music, berkas CSV atau M3U': 'Spotify or Apple Music links, CSV or M3U files',
   'rythMe · lagu diputar lewat pemutar resmi YouTube · lirik dari LRCLIB, BetterLyrics, Zarz-LRC, LyricsPlus, BiniLyrics, lrc.red, KuGou, Unison, Paxsenix, dan YouTube Music': "rythMe · songs play through YouTube's official player · lyrics from LRCLIB, BetterLyrics, Zarz-LRC, LyricsPlus, BiniLyrics, lrc.red, KuGou, Unison, Paxsenix and YouTube Music",
-  'Cari di pengaturan': 'Find a setting', 'Tidak ada yang cocok dengan “{0}”': 'No setting matches “{0}”', 'Ikon diganti. {0} pintasan diperbarui.': 'Icon changed. {0} shortcut updated.|Icon changed. {0} shortcuts updated.', 'Ikon diganti.': 'Icon changed.', 'Kode QR untuk kontrol dari HP': 'QR code for phone control', 'Pindai dengan kamera HP': "Scan with your phone's camera", 'HP harus tersambung ke Wi-Fi yang sama. Dari HP kamu bisa memutar, menjeda, mencari lagu, dan melihat lirik.': 'Your phone must be on the same Wi-Fi. From it you can play, pause, search songs and read lyrics.',
+  'Cari di pengaturan': 'Find a setting', 'Tidak ada yang cocok dengan “{0}”': 'No setting matches “{0}”', 'Ikon diganti. {0} pintasan diperbarui.': 'Icon changed. {0} shortcut updated.|Icon changed. {0} shortcuts updated.', 'Ikon diganti.': 'Icon changed.', 'Kode QR untuk kontrol dari HP': 'QR code for phone control',
   'Kendalikan rythMe dari HP di jaringan yang sama. Windows mungkin meminta izin firewall.': 'Control rythMe from a phone on the same network. Windows may ask for firewall permission.', 'Tampilkan kode QR': 'Show QR code', 'Cadangan dipulihkan. Memuat ulang…': 'Backup restored. Reloading…', 'Hapus riwayat dengar?': 'Clear listening history?', 'Riwayat, statistik, rangkaian hari, dan recap akan hilang. Lagu disukai dan playlist tetap aman. Tindakan ini tidak bisa dibatalkan.': "History, statistics, your streak and look back will be gone. Liked songs and playlists stay. This can't be undone.", 'Riwayat dihapus.': 'History cleared.',
   'Atur ulang preferensi?': 'Reset preferences?', 'Tema, gaya kaca, ikon aplikasi, pengaturan lirik dan pemutaran, bentuk suara, gaya suara, tempo dan nada kembali ke bawaan.': 'Theme, glass style, app icon, lyrics and playback settings, sound shape, sound style, speed and pitch go back to default.', 'Lagu disukai, playlist, riwayat, musik di PC, musik pagi, rutinitas, suara tersimpan, profil, akun yang terhubung, dan bahasa menu tetap aman.': 'Liked songs, playlists, history, music on this PC, morning music, routines, saved sounds, your profile, connected accounts and the menu language stay.', 'Gagal mengatur ulang: ': "Couldn't reset: ", 'Preferensi dikembalikan ke bawaan. Memuat ulang…': 'Preferences are back to default. Reloading…',
 
@@ -421,24 +421,49 @@ export const EN = {
   'Normal': 'Normal',
   'Hasil tes': 'Test result',
   'Mode performa': 'Performance mode',
-  'Cocok untuk PC ini. {0}% frame lambat · RAM {1} GB · layar {2} Hz': 'Best for this PC. {0}% slow frames · {1} GB RAM · {2} Hz screen',
+  'Cocok untuk PC ini. {0}% frame lambat.': 'Best for this PC. {0}% slow frames.',
   'Baterai tinggal sedikit, jadi dibuat hemat.': 'The battery is low, so it is kept light.',
   'Disetel untuk PC ini.': 'Set for this PC.', 'Disetel dari hasil tes PC ini.': 'Set from the test of this PC.',
-  '/{0} efek': '/{0} effects',
+  'dari {0} efek': 'of {0} effects',
+  '{0} thread': '{0} threads',
   'Sedang dipakai': 'In use',
   'Pakai {0}': 'Use {0}',
   '{0} dari {1} efek aktif': '{0} of {1} effects on',
   'Tes lagi': 'Test again',
-  'Mulai tes': 'Start test',
   'Terakhir: cocok {0}, {1} fps': 'Last: suits {0}, {1} fps',
   'Uji kelancaran selama 3 detik': 'A 3-second smoothness test',
-  'Berlaku langsung.': 'Applies at once.',
-  'Pilih Kustom untuk mengubahnya satu per satu.': 'Pick Custom to change them one by one.',
+  'Mode menjadi Kustom.': 'The mode is now Custom.',
+  'Mengubah satu efek memindahkan mode ke Kustom.': 'Changing one effect moves the mode to Custom.',
   'Mengukur…': 'Measuring…',
   'Tetap di layar ini.': 'Stay on this screen.',
-  'Mengukur setiap frame dengan semua efek aktif': 'Timing every frame with every effect on',
   'Tesnya berhenti karena jendelanya ditutup.': 'The test stopped because the window was put away.',
   'Mode': 'Mode',
-  'Rincian': 'Details',
-
+  // Without internet
+  'Tidak ada internet': 'No internet',
+  'Yang ditampilkan hanya lagu yang ada di PC ini.': 'Only songs on this PC are shown.',
+  'Halaman ini perlu internet': 'This page needs the internet',
+  'Halaman terbuka sendiri begitu internet kembali.': 'It opens by itself once the internet is back.',
+  'Lihat lagu di PC': 'See songs on this PC',
+  'Belum ada lagu di sini yang tersimpan di PC.': 'None of the songs here are saved on this PC yet.',
+  'Lagu di PC dan lagu yang sudah diunduh.': 'Songs on this PC and songs you downloaded.',
+  // Picking several songs
+  'Pilih beberapa lagu': 'Select songs',
+  '{0} dipilih': '{0} selected',
+  'Pilih semua': 'Select all',
+  'Batalkan semua': 'Select none',
+  'Selesai memilih': 'Stop selecting',
+  'Lagu yang dipilih': 'Selected songs',
+  'Lagu yang dipilih sudah ada di PC.': 'The selected songs are already on this PC.',
+  '{0} lagu masuk daftar unduhan.': '{0} songs added to the downloads.',
+  // Phone remote
+  'Judul atau artis': 'Title or artist', 'Memutar di PC': 'Playing on your PC', 'Dijeda': 'Paused', 'Tidak terhubung': 'Not connected',
+  'Cari lagu untuk mulai mendengarkan.': 'Search a song to start listening.', 'Tidak ada hasil. Coba kata lain.': 'Nothing found. Try other words.',
+  'Pencarian gagal. Periksa internet di PC, lalu cari lagi.': 'Search failed. Check the internet on the PC, then search again.',
+  'Tidak terhubung ke rythMe': 'Not connected to rythMe',
+  'Pastikan rythMe terbuka dan HP di Wi-Fi yang sama. Kalau remote sempat dimatikan, pindai kode QR yang baru.': 'Make sure rythMe is open and your phone is on the same Wi-Fi. If the remote was turned off, scan the new QR code.',
+  '{0} HP tersambung': '{0} phone connected|{0} phones connected', 'Menunggu HP…': 'Waiting for a phone…',
+  'Sambungkan HP ke Wi-Fi yang sama dengan PC ini.': 'Connect your phone to the same Wi-Fi as this PC.',
+  'Pindai kode ini dengan kamera HP.': "Scan this code with your phone's camera.",
+  'Kalau Windows bertanya soal firewall, pilih Izinkan.': 'If Windows asks about the firewall, choose Allow.',
+  'Siapa pun di jaringan ini yang punya kodenya bisa mengendalikan rythMe. Kodenya baru setiap kali remote dinyalakan.': 'Anyone on this network who has the code can control rythMe. It is new each time you turn the remote on.',
 };

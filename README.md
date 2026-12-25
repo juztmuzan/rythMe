@@ -23,7 +23,7 @@ rythMe asks ten lyric sources, picks the version that fits the song, and lights 
 
 ### Your files and YouTube Music together
 
-MP3, FLAC, M4A, Opus, WMA, APE, DSD, Dolby and more play from your own folders, without internet. YouTube Music adds search, albums, artists, podcasts and radio. You can also open your YouTube Music and Spotify libraries, or import playlists from Spotify, Apple Music, CSV and M3U.
+MP3, FLAC, M4A, Opus, WMA, APE, DSD, Dolby and more play from your own folders, without internet. YouTube Music adds search, albums, artists, podcasts and radio, and you can download its songs to hear them offline. You can also open your YouTube Music and Spotify libraries, or import playlists from Spotify, Apple Music, CSV and M3U.
 
 | Your library | A song from YouTube Music, with its video |
 |---|---|
@@ -55,7 +55,7 @@ Statistics by day, week, month and year, a look back you can play like a story, 
 
 | Statistics | Streak |
 |---|---|
-| ![Minutes heard this week as a bar chart](docs/images/statistics.jpg) | ![A streak of 31 days with its flame](docs/images/streak.jpg) |
+| ![Minutes heard this week as a bar chart](docs/images/statistics.jpg) | ![A streak of 32 days with its flame](docs/images/streak.jpg) |
 
 ### And the small things
 
@@ -86,7 +86,7 @@ Some features need other services. To find lyrics, for example, the title, artis
 
 ## Good to know
 
-rythMe is an independent project. It is not made or approved by YouTube, Google, Spotify or Apple. It reaches YouTube Music and Spotify in unofficial ways: these can stop working at any time and may go against those services' terms. Use it with your own account, at your own risk.
+rythMe is an independent project. It is not made or approved by YouTube, Google, Spotify or Apple. It reaches YouTube Music and Spotify in unofficial ways: these can stop working at any time and may go against those services' terms. Use it with your own account, at your own risk, and download only what you have the right to keep.
 
 ## Run from source
 
@@ -110,4 +110,4 @@ npm test
 
 ## Licence
 
-[MIT](LICENSE). Third-party parts keep their own licences, listed in [THIRD-PARTY.md](THIRD-PARTY.md); the ffmpeg shipped with the installer is GPL v3.
+[MIT](LICENSE). Third-party parts keep their own licences, listed in [THIRD-PARTY.md](THIRD-PARTY.md); ffmpeg and yt-dlp, which ship with the installer, are GPL v3.

@@ -3,7 +3,7 @@
 // seeking and resuming always land on the right letters.
 import { el } from './ui.js';
 import { moves, GLIDE } from './motion.js';
-import { timed, typed, verses, lamp, rowSizes } from './verse.mjs';
+import { timed, typed, verses, fillRows, lamp, rowSizes } from './verse.mjs';
 
 const LEAD = 0.08;                                   // a word is there just before it is heard
 const CLEAR = 0.2;                                   // Dynamic: the old arrangement leaves this long before the next word
@@ -15,7 +15,7 @@ export const light = (node, t, from, to) => { const k = lamp(t, from, to); [...n
 const reached = (list, t, lead = LEAD) => { let n = -1; while (n + 1 < list.length && list[n + 1].start - lead <= t) n++; return n; };
 
 /** `lines`: synced lines with an `end`; `under(i)`: reading and translation of a line; `go(i)`: play from there;
- *  `look()`: the settings; `middle()`: the height the words gather around, or null for that of the area. Returns { sync(t), fit() }. */
+ *  `look()`: the settings; `span()`: the heights, from the top of `root`, that Dynamic reaches from and to. Returns { sync(t), fit() }. */
 export function stage(root, kind, opts) { return (kind === 'type' ? typewriter : dynamic)(root, opts); }
 
 /** The dots of an instrumental break, between two items. */
@@ -29,27 +29,44 @@ function breaks(root, look) {
   };
 }
 
-function dynamic(root, { lines, under, go, look, middle }) {
-  let all = [], n = -2, node = null, words = [], lit = -1, size = '', half = 0, mid = 0;
-  const now = () => `${root.clientWidth}x${root.clientHeight}@${middle()}*${look().scale}`;
+/** How far the letters of a row really reach above and below its middle, at size 1: a comma hangs lower than an A, an É stands higher. */
+const pen = document.createElement('canvas').getContext('2d');
+function ink(row) {
+  const s = getComputedStyle(row), px = 1000; // large: the numbers come rounded to whole pixels
+  pen.font = `${s.fontWeight} ${px}px ${s.fontFamily}`;
+  const m = pen.measureText(row.innerText), base = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2; // the baseline under the middle
+  return { up: (m.actualBoundingBoxAscent - base) / px, down: (m.actualBoundingBoxDescent + base) / px };
+}
+
+function dynamic(root, { lines, under, go, look, span }) {
+  let all = [], n = -2, node = null, words = [], lit = -1, size = '', top = 0, high = 0;
+  const now = () => `${root.clientWidth}x${root.clientHeight}@${span()}*${look().scale}`;
   const pause = breaks(root, look);
 
   const build = v => {
     words = [];
-    const rows = v.rows.map((r, k) => el('div.v-row', { style: `font-size:${r.scale}em;--k:${k}` }, ...r.words.flatMap((w, i) => {
+    const rows = v.rows.map((r, k) => el('div.v-row', { style: `--k:${k}` }, ...r.words.flatMap((w, i) => {
       const s = el('span.v-w', { textContent: w.text });
       words.push({ s, time: w.time });
       return w.space && i < r.words.length - 1 ? [s, ' '] : [s];
     })));
-    const set = el('div.v-set', {}, ...rows), box = el('div.verse', { style: `top:${mid - half}px;height:${2 * half}px`, on: { click: () => go(v.line) } }, set, ...under(v.line));
-    return { box, set, rows };
+    const set = el('div.v-set', {}, ...rows), box = el('div.verse', { style: `top:${top}px;height:${high}px`, on: { click: () => go(v.line) } }, set, ...under(v.line));
+    return { box, set, rows, scales: v.rows.map(r => r.scale) };
   };
-  /** As large as the area allows, without a word ever becoming a wall. */
-  const measure = ({ box, set, rows }) => {
-    const W = root.clientWidth - 24, more = [...box.children].reduce((sum, c) => sum + (c === set ? 0 : c.offsetHeight + 14), 0), H = 2 * half * .92 - more;
-    set.style.fontSize = '100px';
-    const wide = Math.max(...rows.map(r => r.offsetWidth)), px = Math.min(100 * W / wide, 100 * H / set.offsetHeight, H * .46, W * .34) * Math.min(1, look().scale); // it fills the area already, so it can only be made smaller
-    set.style.fontSize = px.toFixed(1) + 'px';
+  /** As large as the area allows: the letters of the first row touch its top, those of the last its bottom, and nothing passes them. */
+  const measure = ({ box, set, rows, scales }) => {
+    const W = root.clientWidth - 24, more = [...box.children].reduce((sum, c) => sum + (c === set ? 0 : c.offsetHeight + 14), 0), small = Math.min(1, look().scale); // it fills the area already, so it can only be made smaller
+    rows.forEach(r => { r.style.fontSize = '100px'; });
+    const reach = rows.map(ink), line = rows[0].offsetHeight / 100;
+    const { sizes, gap } = fillRows(rows.map((r, i) => ({ scale: scales[i], wide: r.offsetWidth / 100 * scales[i], tall: (reach[i].up + reach[i].down) * scales[i] })), W, high - more);
+    // Between the letters of two rows lies the gap; the free part of their line boxes is taken off again.
+    let below = 0;
+    rows.forEach((r, i) => {
+      const px = sizes[i] * scales[i] * small, above = (reach[i].up - line / 2) * px;
+      Object.assign(r.style, { fontSize: `${px}px`, marginTop: `${above + below + (i ? gap * small : 0)}px` });
+      below = (reach[i].down - line / 2) * px;
+    });
+    rows.at(-1).style.marginBottom = `${below}px`;
   };
   const show = (to, step) => {
     const old = node;
@@ -72,8 +89,9 @@ function dynamic(root, { lines, under, go, look, middle }) {
     fit() {
       const W = root.clientWidth, H = root.clientHeight;
       if (!W || !H) return;
-      mid = middle() ?? H / 2; half = Math.min(mid, H - mid); // the area reaches as far up as down
-      all = verses(lines, (W - 24) / (2 * half)); size = now();
+      const [from, to] = span();
+      top = from; high = Math.max(1, to - from);
+      all = verses(lines, (W - 24) / high); size = now();
       root.querySelectorAll('.verse').forEach(v => v.remove());
       node = null; n = -2;
     },

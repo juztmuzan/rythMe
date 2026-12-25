@@ -1,5 +1,5 @@
 // Bentuk suara: sound styles, saved sounds, headphone correction, the feel pad, bass, room, speed and the curve.
-import { state, save, setSetting, newId, on } from './state.js';
+import { state, save, setSetting, newId, on, whileShown } from './state.js';
 import { applyRate, outputNow, outputName, isHeadset } from './player.js';
 import { el, icon, iconBtn, fill, sheet, slider, toast, debounce } from './ui.js';
 import { SHELF, bandsOf, shelvesOf, turnOf } from './styles.mjs';
@@ -202,8 +202,6 @@ registerPage('tone', () => {
     for (const c of [small, big]) { c.children[0].setAttribute('d', sum); c.children[1].setAttribute('d', own); }
   }
   draw();
-  // The same settings can change elsewhere (Panel kontrol, another headphone) while this page is open.
-  const seen = [on('settings', k => { if (!page.isConnected) return seen.forEach(f => f()); if (['style', 'reverb', 'headphones', 'tempo', 'pitch'].includes(k)) later(); }), on('output', () => { if (page.isConnected) draw(); })];
   // Just after the app opens the engine may still be starting.
   setTimeout(() => { note.hidden = state.engineOk; }, state.engineOk ? 0 : 4000);
 
@@ -216,6 +214,9 @@ registerPage('tone', () => {
       el('div.tone-card.tone-sliders', {}, bass, treble),
       el('div.tone-card.tone-sliders', {}, room, turn, el('small.muted', { textContent: say('Laju mengubah kecepatan dan nada sekaligus, seperti piringan hitam.') })),
       el('div.tone-card', {}, fold, inner)));
+  // The same settings can change elsewhere (Panel kontrol, another headphone) while this page is open.
+  whileShown(page, ['settings'], k => { if (['style', 'reverb', 'headphones', 'tempo', 'pitch'].includes(k)) later(); });
+  whileShown(page, ['output'], draw);
   return [head(say('Bentuk suara')), page];
 });
 

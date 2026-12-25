@@ -34,7 +34,7 @@ export function rowSizes(widths, room, most, scale = 1) {
 
 // ---- Dynamic -----------------------------------------------------------------------------------
 const MOST = 7, LONG = 36; // words and letters in one arrangement
-const SCALES = { 1: [[1]], 2: [[1, .5], [.5, 1], [1, .36], [.36, 1], [1, .7], [.7, 1]], 3: [[.36, 1, .5], [.5, 1, .36], [.5, .36, 1], [.36, .6, 1], [1, .5, .36], [1, .36, .6], [.6, 1, .6]] };
+const SCALES = { 1: [[1]], 2: [[1, .5], [.5, 1], [1, .36], [.36, 1], [1, .7], [.7, 1]], 3: [[.36, 1, .5], [.5, 1, .36], [.5, .36, 1], [.36, .6, 1], [1, .5, .36], [1, .36, .6], [.6, 1, .6], [.6, .6, 1], [1, .6, .6]] };
 const letters = ws => ws.reduce((n, w) => n + w.text.length + (w.space ? 1 : 0), 0);
 
 /** Cuts a long line where the singer breathes, at a comma, or in the middle. */
@@ -57,6 +57,20 @@ function* cuts(n) {
 }
 const chance = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32; };
 
+/** Letter sizes that make rows reach from the top of an area of W x H to its bottom. `rows`: their `scale` (1 for the large
+ *  one), and how wide and tall that makes them at size 1. The large row decides; when it is as wide as the area, the others grow, and what is still free goes between
+ *  the rows, up to a point: two long words would drift apart. Returns { sizes, gap, height }. */
+export function fillRows(rows, W, H) {
+  const n = rows.length, tall = rows.reduce((sum, r) => sum + r.tall, 0);
+  const size = Math.min(W / Math.max(...rows.map(r => r.wide)), H / (tall + GAP * (n - 1)), H * .48, W * .36); // no word becomes a wall
+  const at = f => rows.map(r => Math.min(size * f, Math.max(size, Math.min(W / r.wide, H * .55 / r.scale)))), high = sizes => sizes.reduce((sum, s, i) => sum + s * rows[i].tall, 0);
+  let grow = 1;
+  if (n > 1) for (let step = .4; step > .01; step /= 2) while (grow + step <= 1.8 && high(at(grow + step)) + GAP * size * (n - 1) <= H) grow += step;
+  const sizes = at(grow), used = high(sizes), gap = n > 1 ? Math.min((H - used) / (n - 1), size * WIDE) : 0;
+  return { sizes, gap, height: used + gap * (n - 1) };
+}
+const GAP = .2, WIDE = .75; // between two rows, in letter sizes: usual and at most
+
 function arrange(ws, aspect, name, last) {
   // The word to stress: the longest that is not a little one; of equals the later.
   const key = ws.reduce((b, w) => { const n = plain(w.text).length - (SMALL.has(plain(w.text)) ? 20 : 0); return n >= b.n ? { n, w } : b; }, { n: -99, w: ws[0] }).w;
@@ -64,10 +78,10 @@ function arrange(ws, aspect, name, last) {
   for (const at of cuts(ws.length)) {
     const rows = at.map((from, i) => ws.slice(from, at[i + 1]));
     for (const scales of SCALES[rows.length]) {
-      const wide = rows.map((r, i) => letters(r) * .62 * scales[i]), tall = scales.reduce((a, b) => a + b, 0);
-      const size = Math.min(aspect / Math.max(...wide), .92 / tall, .5), look = scales.join('/');
-      const filled = rows.reduce((a, r, i) => a + wide[i] * scales[i], 0) * size * size / aspect, large = rows[scales.indexOf(1)];
-      const score = filled * 1.5 + (large.includes(key) ? .35 : 0) - (large.every(w => SMALL.has(plain(w.text))) ? .3 : 0) - (Math.min(...scales) * size < .07 ? .5 : 0)
+      const wide = rows.map((r, i) => letters(r) * .62 * scales[i]), look = scales.join('/'), large = rows[scales.indexOf(1)];
+      const { sizes, height, gap } = fillRows(rows.map((r, i) => ({ scale: scales[i], wide: wide[i], tall: .76 * scales[i] })), aspect, 1);
+      const filled = rows.reduce((a, r, i) => a + wide[i] * scales[i] * sizes[i] ** 2, 0) / aspect;
+      const score = filled * 1.5 + height * .9 - gap * 1.6 + (large.includes(key) ? .45 : 0) - (large.every(w => SMALL.has(plain(w.text))) ? .3 : 0) - (Math.min(...scales.map((s, i) => s * sizes[i])) < .07 ? .5 : 0)
         - (rows.length === 1 && ws.length > 2 ? .4 : 0) - (rows.some((r, i) => i && SMALL.has(plain(rows[i - 1].at(-1).text)) && rows[i - 1].length > 1) ? .06 : 0)
         - (look === last ? 2 : 0) + chance(name + look + at) * .3;
       if (!best || score > best.score) best = { score, look, rows: rows.map((words, i) => ({ scale: scales[i], words })) };

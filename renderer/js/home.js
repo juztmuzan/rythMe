@@ -2,11 +2,12 @@
 // unfinished, your own lists, then YouTube's recommendations. The personal sections are worked out
 // here from this PC's play history.
 import { state } from './state.js';
-import { playList, shuffled } from './player.js';
+import { playList, shuffled, playable } from './player.js';
+import { offline, checkNet } from './net.js';
 import { el, icon, iconBtn, cover, fmt, fill, menu, toast } from './ui.js';
 import { registerPage, head, section, go, row, trackList, trackMenu } from './views.js';
 import { songsOf } from './groups.js';
-import { mosaic } from './library.js';
+import { mosaic, usablePlaylists } from './library.js';
 import { streakSlot } from './streak.js';
 import { offlineCard } from './downloads.js';
 import { slideLens } from './glasstabs.js';
@@ -21,7 +22,7 @@ export const MOODS = [[say('Mengisi energi'), say('lagu semangat energik'), '#d9
 
 /** Every song the app can still play, by id; plays only keep a title and artist. */
 function songIndex() {
-  const m = new Map(state.history.map(t => [t.id, t]));
+  const m = new Map(playable(state.history).map(t => [t.id, t]));
   for (const t of songsOf('all')) m.set(t.id, t);
   return m;
 }
@@ -138,7 +139,7 @@ function feedSection() {
       if (mine !== current) return;
       fill(body, ...nodes);
       if (moves()) body.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: GLIDE });
-    } catch { if (mine === current) fill(body, el('p.muted', { textContent: say('Rekomendasi tidak bisa dimuat. Periksa koneksi internet.') })); }
+    } catch { checkNet(); if (mine === current) fill(body, el('p.muted', { textContent: say('Rekomendasi tidak bisa dimuat. Periksa koneksi internet.') })); }
   };
   const btns = ['Semua', ...MOODS.map(m => m[0])].map(name => el('button' + (name === current ? '.on' : ''), {
     textContent: say(name), attrs: { role: 'tab', 'aria-selected': String(name === current) },
@@ -166,17 +167,17 @@ function shuffleMenu(anchor) {
 }
 
 registerPage('home', () => {
-  const index = songIndex(), recent = state.history.slice(0, 12);
+  const index = songIndex(), recent = playable(state.history).slice(0, 12), lists = usablePlaylists();
   const today = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   return [
     head(say('Beranda'), el('button.pill', { on: { click: e => shuffleMenu(e.currentTarget) } }, icon('shuffle', { size: 16 }), say('Acak')), today),
     streakSlot(),
     nowSection(index), tasteSection(index), resumeSection(index),
     offlineCard(),
-    state.playlists.length ? [section(say('Milik kamu'), say('Playlist buatanmu'), iconBtn('chevron-right', say('Buka Pustaka'), () => go('library'))),
-      row(state.playlists.map(p => ({ type: 'local-playlist', id: p.id, title: p.title, thumb: p.thumb || p.tracks[0]?.thumb, artist: say`${p.tracks.length} lagu` })))] : null,
+    lists.length ? [section(say('Milik kamu'), say('Playlist buatanmu'), iconBtn('chevron-right', say('Buka Pustaka'), () => go('library'))),
+      row(lists.map(p => ({ type: 'local-playlist', id: p.id, title: p.title, thumb: p.thumb || p.tracks[0]?.thumb, artist: say`${playable(p.tracks).length} lagu` })))] : null,
     recent.length ? [section(say('Terakhir diputar'), say('Riwayat'), iconBtn('chevron-right', say('Buka riwayat'), () => go('history'))), row(recent)] : null,
-    feedSection(),
+    offline() ? null : feedSection(),
   ].flat();
 });
 

@@ -1,7 +1,8 @@
 // Song lists of the library (PC music, liked, history, all songs) with grouping by artist, album,
 // genre, year or folder.
 import { state, save, emit } from './state.js';
-import { player } from './player.js';
+import { player, playable } from './player.js';
+import { offline } from './net.js';
 import { el, icon, cover, fmt, fill, debounce, toast } from './ui.js';
 import { registerPage, head, hero, go, rerender, playButtons, trackList } from './views.js';
 import { slideLens } from './glasstabs.js';
@@ -23,10 +24,10 @@ const SOURCES = {
   history: { title: say('Riwayat'), list: () => state.history },
 };
 
-/** The source's songs; one saved elsewhere (liked, playlist) gets the tags of its file from the scan. */
+/** The source's songs, without internet those on this PC; one saved elsewhere (liked, playlist) gets the tags of its file from the scan. */
 export function songsOf(source) {
   const byId = new Map(state.localTracks.map(t => [t.id, t]));
-  return SOURCES[source].list().map(t => {
+  return playable(SOURCES[source].list()).map(t => {
     const full = byId.get(t.id);
     // A downloaded song is still the one from YouTube, with its pages there.
     return !full || full === t ? t : t.kind === 'local' ? full : { ...full, ...t, album: t.album || full.album, albumId: t.albumId || full.albumId, artistId: t.artistId || full.artistId };
@@ -89,7 +90,7 @@ function groupSongs(songs, kind) {
   return out.sort((a, b) => (!a.key) - (!b.key) || (kind === 'year' ? Number(b.key) - Number(a.key) : byText(a.name, b.name)));
 }
 
-const matches = (t, q) => [t.title, t.artist, t.album, ...(t.genre ?? [])].some(s => (s || '').toLowerCase().includes(q));
+export const matches = (t, q) => [t.title, t.artist, t.album, ...(t.genre ?? [])].some(s => (s || '').toLowerCase().includes(q));
 
 /** The library's page for a song's (first) artist or its album, if it has one. */
 export function libraryGroup(t, kind) {
@@ -186,7 +187,7 @@ function groupedSongs(source) {
     sortSel.hidden = v.kind !== 'song';
     const q = v.q.trim().toLowerCase();
     const list = q ? songs.filter(t => matches(t, q)) : songs;
-    if (!list.length) { fill(body, el('p.empty', { textContent: q ? say`Tidak ada lagu yang cocok dengan "${v.q.trim()}".` : say('Belum ada lagu.') })); return; }
+    if (!list.length) { fill(body, el('p.empty', { textContent: q ? say`Tidak ada lagu yang cocok dengan "${v.q.trim()}".` : offline() ? say('Belum ada lagu di sini yang tersimpan di PC.') : say('Belum ada lagu.') })); return; }
     if (v.kind === 'song') {
       const by = { title: (a, b) => byText(a.title, b.title), artist: (a, b) => byText(a.artist || '', b.artist || '') || byText(a.album || '', b.album || '') || inAlbumOrder(a, b),
         album: (a, b) => byText(a.album || '', b.album || '') || inAlbumOrder(a, b), duration: (a, b) => (b.duration || 0) - (a.duration || 0) }[v.sort];
@@ -215,11 +216,11 @@ function groupedSongs(source) {
 registerPage('songs', () => {
   const songs = songsOf('all');
   return [head(say('Semua lagu'), songs.length ? playButtons(songs, say('Semua lagu')) : null),
-    el('p.muted', { style: 'margin:-6px 0 14px', textContent: say('Lagu di PC, lagu yang disukai, dan lagu di playlist kamu.') }),
+    el('p.muted', { style: 'margin:-6px 0 14px', textContent: offline() ? say('Lagu di PC dan lagu yang sudah diunduh.') : say('Lagu di PC, lagu yang disukai, dan lagu di playlist kamu.') }),
     ...(songs.length ? groupedSongs('all') : [el('p.empty', { textContent: say('Belum ada lagu. Sukai lagu, buat playlist, atau tambahkan folder musik di PC.') })])];
 });
 
-registerPage('liked', () => [head(say('Lagu yang disukai'), state.liked.length ? playButtons(songsOf('liked'), say('Lagu yang disukai')) : null),
+registerPage('liked', () => [head(say('Lagu yang disukai'), songsOf('liked').length ? playButtons(songsOf('liked'), say('Lagu yang disukai')) : null),
   ...(state.liked.length ? groupedSongs('liked') : [el('p.empty', { textContent: say('Ketuk ♡ di lagu mana pun untuk menyimpannya di sini.') })])]);
 
 registerPage('history', () => [head(say('Riwayat'), state.history.length ? el('button.pill', { textContent: say('Hapus riwayat'), on: { click: () => { state.history = []; save('history'); rerender(); } } }) : null),
@@ -257,7 +258,7 @@ registerPage('group', ({ source, kind, key, name }) => {
   // An artist's page also lists that artist's albums from the same source.
   const albums = kind === 'artist' ? groupSongs(g.tracks, 'album').filter(a => a.key) : [];
   const yt = g.tracks.find(t => t.kind !== 'local' && (kind === 'artist' ? t.artistId : t.albumId));
-  const online = !yt ? null : kind === 'artist'
+  const online = !yt || offline() ? null : kind === 'artist'
     ? el('button.pill', { on: { click: () => go('artist', { item: { type: 'artist', id: yt.artistId, title: g.name } }) } }, icon('artist', { size: 16 }), say('Halaman artis'))
     : kind === 'album' ? el('button.pill', { on: { click: () => go('collection', { item: { type: 'album', id: yt.albumId, title: g.name } }) } }, icon('disc', { size: 16 }), say('Album lengkap')) : null;
   return [

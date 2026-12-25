@@ -9,12 +9,17 @@ const FIXES = 21; // filters kept ready: Treble and a headphone correction
 // 48 kHz is what the capture delivers; a faster device would only double the work.
 const ctx = new AudioContext({ latencyHint: 0.03, sampleRate: 48000 });
 let nodes = null;
-let wantSink = ''; // chosen output device, applied to the <audio id="out"> element
 let cfg = { volume: 0.8, boost: 1, tone: BANDS.map(() => 0), fix: null, plain: false, pitch: 0, own: 0, room: 0, early: -1, lofi: false, orbit: false, hush: false, listen: false };
 
 async function build(stream) {
   await Promise.all(['pitch', 'fx'].map(n => ctx.audioWorklet.addModule(`js/${n}-worklet.js`)));
-  const src = ctx.createMediaStreamSource(stream);
+  let src = null;
+  /** Takes the sound in afresh. An old source keeps what came in while the context slept, and would play everything that much later. */
+  const listen = () => {
+    src?.disconnect();
+    src = ctx.createMediaStreamSource(stream);
+    src.connect(pitch); src.connect(effects, 0, 1); src.connect(ear);
+  };
   const pitch = new AudioWorkletNode(ctx, 'pitch', { outputChannelCount: [2] });
   const effects = new AudioWorkletNode(ctx, 'effects', { numberOfInputs: 2, outputChannelCount: [2] });
   const fixes = Array.from({ length: FIXES }, () => Object.assign(ctx.createBiquadFilter(), { type: 'peaking' }));
@@ -25,22 +30,32 @@ async function build(stream) {
     return b;
   });
   const master = ctx.createGain();
-  const out = ctx.createMediaStreamDestination();
 
-  let chain = src;
-  for (const n of [pitch, ...fixes, ...bands, effects, master]) { chain.connect(n); chain = n; }
-  src.connect(effects, 0, 1);
-  master.connect(out);
+  // Straight to the device. Through an <audio> element with a MediaStream, Chromium would play some 10 % too slow or too fast
+  // for many seconds, to make up for the time the engine slept: a song changed its pitch and then went back.
+  [pitch, ...fixes, ...bands, effects, master, ctx.destination].reduce((a, b) => a.connect(b));
 
   const ear = Object.assign(ctx.createAnalyser(), { fftSize: 4096 }); // hears when a song has gone silent
-  src.connect(ear);
+  listen();
 
-  const audio = document.getElementById('out');
-  audio.srcObject = out.stream;
-  await audio.play();
-  if (wantSink && audio.setSinkId) { try { await audio.setSinkId(wantSink); } catch {} }
-  nodes = { pitch, fixes, bands, effects, ear, master, audio };
+  nodes = { listen, pitch, fixes, bands, effects, ear, master };
   apply();
+}
+
+// ---- Rest: working through silence takes a tenth of a processor core, so with nothing playing the engine sleeps after a while.
+const REST = 30000;
+let restTimer = 0, turn = Promise.resolve();
+const sleep = on => {
+  turn = turn.then(async () => {
+    if (!nodes || on === (ctx.state === 'suspended')) return;
+    if (on) await ctx.suspend(); else { nodes.listen(); await ctx.resume(); }
+  }).catch(e => console.error('audio engine rest', e));
+};
+/** Something plays, or is about to. */
+function stir() {
+  clearTimeout(restTimer);
+  restTimer = setTimeout(sleep, REST, true);
+  sleep(false);
 }
 
 let sent = '';
@@ -81,22 +96,20 @@ function listenForQuiet(on) {
   }, 80);
 }
 
-// Route the engine's output to a chosen device. The whole mix leaves through the
-// <audio id="out"> element, so its sink — not the AudioContext's — moves the sound.
+/** Sends the sound to a chosen device; '' is the one Windows uses. */
 async function setSink(id) {
-  wantSink = id || '';
-  const a = nodes?.audio;
-  if (a?.setSinkId) { try { await a.setSinkId(wantSink); } catch {} }
+  if (ctx.sinkId !== (id || '')) await ctx.setSinkId(id || '').catch(e => console.error('audio output', e));
 }
 
 api.engine.onSet(next => {
+  if (next.play) { stir(); return; }
   if (next.sinkId !== undefined) setSink(next.sinkId);
   cfg = { ...cfg, ...next }; apply();
 });
 
 // ---- Windows media controls (media widgets, keyboard media keys, volume flyout, lock screen)
-// Chromium only reports ordinary media elements to Windows, not the MediaStream
-// element above, so a silent looping "anchor" plays and pauses with the real player.
+// Chromium only reports ordinary media elements to Windows, not an AudioContext,
+// so a silent looping "anchor" plays and pauses with the real player.
 // That makes rythMe a media session Windows and other apps can see and control.
 function silentWav(seconds = 15, rate = 8000) {
   const n = seconds * rate;
@@ -114,6 +127,7 @@ anchor.loop = true;
 
 let lastMeta = '';
 api.onState(s => {
+  if (s?.playing) stir();
   if (!s?.track) { if (!anchor.paused) anchor.pause(); return; }
   if (s.playing && anchor.paused) anchor.play().catch(() => {});
   else if (!s.playing && !anchor.paused) anchor.pause();
@@ -149,6 +163,7 @@ navigator.mediaSession.setActionHandler('seekto', d => api.command('seek', d.see
     if (!stream.getAudioTracks().length) throw new Error('no audio track');
     await build(stream);
     if (ctx.state !== 'running') await ctx.resume();
+    stir();
     api.engine.status(true);
     stream.getAudioTracks()[0].addEventListener('ended', () => api.engine.status(false));
   } catch (e) {

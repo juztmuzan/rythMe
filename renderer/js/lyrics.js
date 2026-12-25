@@ -20,6 +20,8 @@ export const lyr = {
   loading: false,
   active: -1,
   currentText: '',
+  seen: true,  // the lyrics are on the screen; out of sight no word is coloured
+  sweptAt: 0,  // when a word was last coloured a bit further (performance.now)
 };
 
 let root = null;          // container element
@@ -231,7 +233,7 @@ function dress() {
 
 // Where the sung line stands. Beside a cover in ambient mode its middle is level with the middle of that cover. Elsewhere it is a
 // little above the middle, or, when sung lines disappear and would leave a hole there, right under the title of the song panel.
-let beside = null; // () => how far the middle of that cover lies under the top of the lyrics, or null
+let beside = null; // part => how far a point of that cover (0 its top, .5 its middle, 1 its bottom) lies under the top of the lyrics, or null
 let middle = null; // what it said last
 const TOP = 14;
 let resting = false; // level with a cover, the dots of a break take the place of the line before them, which has disappeared
@@ -248,7 +250,7 @@ const lineTop = line => line.offsetTop - (fades() ? stand(line) : root.clientHei
 
 function reframe() {
   if (!root?.clientHeight || root.classList.contains('chat')) return;
-  middle = beside?.() ?? null;
+  middle = beside?.(.5) ?? null;
   root.classList.toggle('level', level());
   if (middle === null) root.style.removeProperty('--middle'); else root.style.setProperty('--middle', `${Math.round(middle)}px`);
   root.style.setProperty('--lead', `${level() ? Math.max(TOP, Math.round(middle)) : TOP}px`);
@@ -291,7 +293,8 @@ export function render() {
       lines: d.synced.map((l, i) => ({ ...l, end: Math.max(l.time + 0.3, l.end ?? sungEnd(d.synced, i)) })),
       under: i => { const text = d.synced[i].text; return [rom?.[i] && !same(rom[i], text) ? el('p.rom', { textContent: rom[i] }) : null, tr?.[i] ? el('p.tr', { textContent: tr[i] }) : null].filter(Boolean); },
       go: i => seek(d.synced[i].time + (state.engineOk ? state.settings.lyricLatency : 0) - offsetFor(lyr.track.id)),
-      middle: () => middle,
+      // Dynamic is exactly as tall as the cover beside it; without one it fills the lyrics, all but a little.
+      span: () => { const H = root.clientHeight; if (!beside) return [H * .04, H * .96]; const from = beside(0), to = beside(1); return [from < TOP ? TOP : Math.ceil(from), to > H - TOP ? H - TOP : Math.floor(to)]; },
       look: () => { const s = state.settings; return { perWord: s.lyricMode === 'word', past: s.lyricPast, oneRow: under, scale: root.closest('#ambient') ? s.ambientTextSize / 100 : 1, typing: s.lyricTyping, pace: s.lyricTypePace, dots: s.lyricDots !== false }; },
     });
     reframe();
@@ -349,6 +352,20 @@ on('settings', k => {
 });
 
 // ---- Sync (called every animation frame) ---------------------------------------
+/** How much of a word is sung (0-1). Runs at every frame for a whole line, so only a word that moved on is written. */
+const sung = new WeakMap(), widths = new WeakMap();
+/** In how many steps a word fills up: half a point of the screen each. A long note moves slower than the screen draws, and a smaller step shows nothing new. */
+function stepsOf(word) {
+  if (!widths.has(word)) { const w = word.offsetWidth; if (!w) return 1000; widths.set(word, Math.max(20, Math.ceil(w * devicePixelRatio * 2))); }
+  return widths.get(word);
+}
+function fill(word, p) {
+  if (!lyr.seen) return;
+  const all = p > 0 && p < 1 ? stepsOf(word) : 1, v = (Math.round(Math.min(1, Math.max(0, p)) * all) / all).toFixed(4);
+  if (sung.get(word) !== v) { sung.set(word, v); word.style.setProperty('--p', v); lyr.sweptAt = performance.now(); }
+}
+const setBrowsing = on => { if (root.classList.contains('browsing') !== on) root.classList.toggle('browsing', on); };
+
 export function syncLyrics() {
   const L = lyr.data.synced;
   if (!L.length || !(view || lineEls.length)) { lyr.currentText = ''; return; }
@@ -385,7 +402,7 @@ export function syncLyrics() {
       reSnapped = true;
     }
   }
-  if (reSnapped) root.classList.remove('browsing');
+  if (reSnapped) setBrowsing(false);
   // Re-follow once the user has stopped scrolling for a moment, even without a line change.
   if (!reSnapped && state.settings.lyricFollow !== false && lyr.active >= 0 && performance.now() - userScrollAt > 3000) {
     const at = followed();
@@ -398,8 +415,7 @@ export function syncLyrics() {
     for (let k = 0; k < le.words.length; k++) {
       const w = ws[k];
       const end = ws[k + 1]?.time ?? le.data.end ?? w.time + 0.6;
-      const p = w ? Math.min(1, Math.max(0, (t - w.time) / Math.max(0.12, end - w.time))) : 1;
-      le.words[k].style.setProperty('--p', p.toFixed(3));
+      fill(le.words[k], w ? (t - w.time) / Math.max(0.12, end - w.time) : 1);
     }
   }
 }
@@ -451,7 +467,7 @@ function syncChat(t) {
   let n = 0;
   while (n < items.length && items[n].start - LEAD <= t) n++;
   const back = root.classList.contains('browsing') && !browsing; // done looking around: return to the newest message
-  root.classList.toggle('browsing', browsing);
+  setBrowsing(browsing);
   if (!browsing) reSnapped = true;
 
   // The next singer "types" for a moment, or through a whole instrumental break.
@@ -494,7 +510,7 @@ function syncChat(t) {
     if (lit !== it.lit) { it.lit = lit; [...it.ticks.children].forEach((b, k) => b.classList.toggle('on', k < lit)); }
     if (mood === 'active' && perWord) it.words.forEach((w, k) => {
       const at = it.data.words[k]?.time ?? it.start, end = it.data.words[k + 1]?.time ?? it.end;
-      w.style.setProperty('--p', Math.min(1, Math.max(0, (t - at) / Math.max(0.12, it.data.words[k + 1] ? end - at : Math.min(end - at, 0.6)))).toFixed(3));
+      fill(w, (t - at) / Math.max(0.12, it.data.words[k + 1] ? end - at : Math.min(end - at, 0.6)));
     });
   }
 }

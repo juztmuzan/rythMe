@@ -71,7 +71,7 @@ export function backdrop(canvas) {
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT], [gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   };
   let looks = [0, 1].map(() => { const tex = gl.createTexture(); upload(tex, black); return { tex, tint: [0, 0, 0] }; });
-  let raf = 0, last = 0, began = 0, fading = false, t = Math.random() * 60, rate = 0, kind = 'flow', on = true, shown = true, wanted = 0, over = false;
+  let raf = 0, pause = 0, last = 0, began = 0, fading = false, t = Math.random() * 60, rate = 0, kind = 'flow', on = true, shown = true, wanted = 0, over = false;
 
   const goal = () => (moves() && fx.moving && shown ? SPEED[kind] * (on ? 1 : 0.3) : 0);
   const frame = now => {
@@ -93,9 +93,9 @@ export function backdrop(canvas) {
     gl.uniform1f(where.mixed, mixed * mixed * (3 - 2 * mixed));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (mixed === 1) fading = false;
-    if (fading || rate || goal()) ask(); // a still background costs nothing
+    if (fading || rate || goal()) pause = setTimeout(() => { pause = 0; ask(); }, FRAME - 11); // a still background costs nothing, and between two pictures the page rests
   };
-  const ask = () => { if (!raf && !over) raf = requestAnimationFrame(frame); };
+  const ask = () => { if (!raf && !pause && !over) raf = requestAnimationFrame(frame); };
   const again = new ResizeObserver(ask);
   again.observe(canvas);
   canvas.addEventListener('webglcontextlost', () => { over = true; canvas.hidden = true; });
@@ -115,6 +115,6 @@ export function backdrop(canvas) {
     playing(p) { on = p; ask(); },
     /** Hidden, it costs nothing. */
     visible(v) { shown = v; ask(); },
-    stop() { over = true; cancelAnimationFrame(raf); again.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
+    stop() { over = true; cancelAnimationFrame(raf); clearTimeout(pause); again.disconnect(); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
   };
 }

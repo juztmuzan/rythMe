@@ -11,7 +11,17 @@
   <div id="titlebar"></div>
 
   <aside id="side" class="glass">
-    <div class="brand"><img src="icon.png" alt=""><span>rythMe</span></div>
+    <div class="brand">
+      <!-- The logo without its tile (build/make_icons.py): clear glass that takes the colour of what lies behind it. -->
+      <svg viewBox="66 102 348 276" aria-hidden="true">
+        <defs>
+          <linearGradient id="brandEdge" gradientUnits="userSpaceOnUse" x1="0" y1="108" x2="0" y2="372"><stop offset="0"/><stop offset="1"/></linearGradient>
+          <mask id="brandBehind"><path fill="#fff" d="M0 0h480v480H0z"/><rect x="169" y="108" width="142" height="178" rx="71"/></mask>
+        </defs>
+        <g mask="url(#brandBehind)"><rect x="87" y="123" width="112" height="234" rx="56"/><rect x="281" y="123" width="112" height="234" rx="56"/></g>
+        <rect x="184" y="123" width="112" height="148" rx="56"/>
+      </svg>
+      <span>rythMe</span></div>
     <nav id="nav" aria-label="Navigasi utama"></nav>
     <div class="side-section">
       <div class="side-head"><span data-say="Playlist##many">Playlist</span></div>
@@ -38,7 +48,7 @@
       <div id="queueView" class="queue-view" hidden></div>
     </div>
     <div class="np-meta">
-      <div class="np-text"><div id="npTitle" class="np-title"></div><div id="npArtist" class="np-artist"></div></div>
+      <div class="np-text"><div id="npTitle" class="np-title"></div><button id="npArtist" class="np-artist"></button></div>
       <div id="npActions" class="np-actions"></div>
     </div>
     <button id="npNext" class="np-next" hidden></button>
@@ -50,7 +60,7 @@
   <footer id="bar" class="glass">
     <div id="barGlow" aria-hidden="true"></div>
     <div class="bar-track">
-      <div id="barCover" class="cover sm"></div>
+      <button id="barCover" class="cover sm" aria-label="Panel lagu"></button>
       <div class="bar-text"><div id="barTitle" class="t"></div><div id="barArtist" class="a"></div></div>
       <span id="barLike" class="np-twin"></span>
     </div>

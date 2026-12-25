@@ -23,7 +23,7 @@ rythMe mencari ke sepuluh sumber lirik, memilih versi yang cocok dengan lagunya,
 
 ### File sendiri dan YouTube Music jadi satu
 
-MP3, FLAC, M4A, Opus, WMA, APE, DSD, Dolby, dan lainnya diputar dari foldermu tanpa internet. YouTube Music menambahkan pencarian, album, artis, podcast, dan radio. Kamu juga bisa membuka pustaka YouTube Music dan Spotify milikmu, atau mengimpor playlist dari Spotify, Apple Music, CSV, dan M3U.
+MP3, FLAC, M4A, Opus, WMA, APE, DSD, Dolby, dan lainnya diputar dari foldermu tanpa internet. YouTube Music menambahkan pencarian, album, artis, podcast, dan radio, dan lagunya bisa diunduh untuk didengar tanpa internet. Kamu juga bisa membuka pustaka YouTube Music dan Spotify milikmu, atau mengimpor playlist dari Spotify, Apple Music, CSV, dan M3U.
 
 | Pustaka | Lagu dari YouTube Music, dengan videonya |
 |---|---|
@@ -55,7 +55,7 @@ Statistik per hari, pekan, bulan, dan tahun, kilas balik yang bisa diputar seper
 
 | Statistik | Streak |
 |---|---|
-| ![Menit didengar pekan ini dalam grafik batang](docs/images/statistics.jpg) | ![Streak 31 hari dengan apinya](docs/images/streak.jpg) |
+| ![Menit didengar pekan ini dalam grafik batang](docs/images/statistics.jpg) | ![Streak 32 hari dengan apinya](docs/images/streak.jpg) |
 
 ### Dan hal-hal kecil lainnya
 
@@ -86,7 +86,7 @@ Beberapa fitur memerlukan layanan lain. Untuk mencari lirik, misalnya, judul, ar
 
 ## Perlu diketahui
 
-rythMe adalah proyek independen, tidak dibuat atau disetujui oleh YouTube, Google, Spotify, maupun Apple. Aksesnya ke YouTube Music dan Spotify tidak resmi: bisa berhenti berfungsi kapan saja dan mungkin bertentangan dengan ketentuan layanan tersebut. Pakai dengan akunmu sendiri dan risikomu sendiri.
+rythMe adalah proyek independen, tidak dibuat atau disetujui oleh YouTube, Google, Spotify, maupun Apple. Aksesnya ke YouTube Music dan Spotify tidak resmi: bisa berhenti berfungsi kapan saja dan mungkin bertentangan dengan ketentuan layanan tersebut. Pakai dengan akunmu sendiri dan risikomu sendiri, dan unduh hanya yang memang boleh kamu simpan.
 
 ## Jalankan dari kode
 
@@ -112,4 +112,4 @@ Dokumentasi teknisnya berbahasa Inggris:
 
 ## Lisensi
 
-[MIT](LICENSE). Bagian pihak ketiga tetap memakai lisensinya masing-masing, terdaftar di [THIRD-PARTY.md](THIRD-PARTY.md); ffmpeg yang ikut di installer berlisensi GPL v3.
+[MIT](LICENSE). Bagian pihak ketiga tetap memakai lisensinya masing-masing, terdaftar di [THIRD-PARTY.md](THIRD-PARTY.md); ffmpeg dan yt-dlp yang ikut di installer berlisensi GPL v3.

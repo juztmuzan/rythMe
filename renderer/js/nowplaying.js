@@ -1,6 +1,6 @@
 // Now-playing panel, player bar, artwork background, queue and video mode.
 import { state, on, emit, isLiked, toggleLike, setSetting } from './state.js';
-import { player, toggle, next, prev, seek, setVolume, toggleShuffle, cycleRepeat, jump, removeAt, move } from './player.js';
+import { player, toggle, next, prev, seek, setVolume, effectiveRate, toggleShuffle, cycleRepeat, jump, removeAt, move } from './player.js';
 import { lyr, mountLyrics, moveLyrics, render as renderLyrics, syncLyrics, loadLyrics, lyricOptions, reffs, hasReff, jumpToReff } from './lyrics.js';
 import { chordsEnabled, chordBadge, chordStrip } from './chords.js';
 import { el, $, icon, iconBtn, fmt, artColors, cover, proxied, toast, fill, restClass, playIcon, setPlayIcon } from './ui.js';
@@ -8,6 +8,7 @@ import { go, trackMenu } from './views.js';
 import { fitLens } from './liquid.js';
 import { GLIDE, moves } from './motion.js';
 import { fx } from './perf.mjs';
+import { onBeat, wake as wakeBeat } from './beat.js';
 import { say } from './i18n.js';
 
 const api = window.api;
@@ -17,7 +18,9 @@ export function mountNowPlaying() {
   mountLyrics($('#lyrics'));
   buildBar();
   buildTabs();
-  const lens = fitLens($('#bar'), () => (fx.lens ? { bezel: 24, bend: 30, split: .1, blur: 5 } : null));
+  // The map travels to the graphics process with every frame, whatever moves on the page: at .4 of the size that costs a third less in all
+  // and looks the same (the bent picture is blurred anyway).
+  const lens = fitLens($('#bar'), () => (fx.lens ? { bezel: 24, bend: 30, split: .1, blur: 5, res: .4 } : null));
   on('perf', lens.fit);
   $('#npNext').addEventListener('click', () => setTab('queue'));
   $('#media').classList.add('empty');
@@ -33,7 +36,7 @@ export function mountNowPlaying() {
     document.body.classList.toggle('paused-video', !v);
     document.body.classList.toggle('is-playing', v);
   });
-  $('#npArtist').addEventListener('click', () => { const t = player.current(); if (t?.artistId) go('artist', { item: { type: 'artist', id: t.artistId, title: t.artist } }); });
+  $('#npArtist').addEventListener('click', () => { const t = player.current(); if (t?.artist) import('./song.js').then(m => m.openPageOf(t, 'artist')); });
   glassPointer();
   trackCoverClicks();
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (curTitle) marquee($('#npTitle'), curTitle); }, 200); });
@@ -212,22 +215,26 @@ export function nextBtn(size) {
 
 /** Wires a seek bar with its two times. The reff is a brighter stretch of the bar itself. */
 export function seekBar(pos, cur, left) {
-  let dragging = false, drawn = '', d = 0;
+  let dragging = false, drawn = '', at = null, d = 0;
+  // Runs four times a second. Writing even the same text again makes the whole window redraw, so only what changed is written.
+  const put = (n, text) => { if (n.textContent !== text) n.textContent = text; };
   pos.addEventListener('input', () => { dragging = true; cur.textContent = fmt(pos.value); paintRange(pos); });
-  pos.addEventListener('change', () => { dragging = false; seek(Number(pos.value)); });
+  pos.addEventListener('change', () => { dragging = false; at = null; seek(Number(pos.value)); });
   pos.addEventListener('pointermove', e => {
     const r = pos.getBoundingClientRect(), t = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * d;
     pos.title = (state.settings.reffMarks && reffs().some(s => t >= s.start && t <= s.end) ? say('Reff') + ' · ' : '') + fmt(t);
   });
   return (t, duration) => {
+    if (d !== duration) { at = null; pos.max = duration || 0; }
     d = duration;
-    left.textContent = d ? '-' + fmt(d - t) : fmt(0);
-    pos.max = d || 0;
-    const at = s => (Math.min(1, s / d) * 100).toFixed(2) + '%';
+    put(left, d ? '-' + fmt(d - t) : fmt(0));
+    const share = s => (Math.min(1, s / d) * 100).toFixed(2) + '%';
     const spans = d && state.settings.reffMarks ? reffs().filter(s => s.start < d) : [];
-    const reff = spans.length ? `linear-gradient(90deg, ${spans.map(s => `transparent ${at(s.start)}, var(--reff-ink) ${at(s.start)} ${at(s.end)}, transparent ${at(s.end)}`).join(', ')})` : 'none';
+    const reff = spans.length ? `linear-gradient(90deg, ${spans.map(s => `transparent ${share(s.start)}, var(--reff-ink) ${share(s.start)} ${share(s.end)}, transparent ${share(s.end)}`).join(', ')})` : 'none';
     if (reff !== drawn) pos.style.setProperty('--reff', drawn = reff);
-    if (!dragging) { pos.value = t; cur.textContent = fmt(t); paintRange(pos); }
+    if (dragging) return;
+    put(cur, fmt(t));
+    if (t !== at) { pos.value = at = t; paintRange(pos); }
   };
 }
 // Landed on the reff: the bar lights up for a moment.
@@ -262,11 +269,11 @@ function buildBar() {
     broadcast(t, d);
   }, 250);
 
-  const vol = el('input.vol', { type: 'range', min: 0, max: 1, step: 0.01, value: state.volume, attrs: { 'aria-label': 'Volume' }, on: { input: e => { setVolume(Number(e.target.value)); paintRange(e.target); } } });
+  const vol = el('input.vol', { type: 'range', min: 0, max: 1, step: 0.01, value: state.volume, attrs: { 'aria-label': 'Volume' }, on: { input: e => { setVolume(Number(e.target.value)); } } });
   paintRange(vol);
-  const volIcon = iconBtn(state.volume ? 'volume' : 'mute', say('Bisukan'), () => { const v = state.volume ? 0 : (lastVol || 0.8); if (state.volume) lastVol = state.volume; setVolume(v); vol.value = v; paintRange(vol); });
+  const volIcon = iconBtn(state.volume ? 'volume' : 'mute', say('Bisukan'), () => { const v = state.volume ? 0 : (lastVol || 0.8); if (state.volume) lastVol = state.volume; setVolume(v); });
   let lastVol = state.volume;
-  on('volume', v => { volIcon.replaceChildren(icon(v ? 'volume' : 'mute')); });
+  on('volume', v => { volIcon.replaceChildren(icon(v ? 'volume' : 'mute')); vol.value = v; paintRange(vol); }); // also from the phone and the control panel
   $('#barRight').replaceChildren(
     // Only while the song panel is away: its own tabs and heart do this otherwise.
     iconBtn('lyrics', say('Lirik'), () => { toggleNp(true); setTab('lyrics'); }, { cls: 'np-twin' }),
@@ -389,21 +396,41 @@ function renderQueue() {
 }
 
 // ---- Frame loop: lyrics sync -------------------------------------------------------------
-// While paused, or with the window out of sight, a few looks a second are enough.
+// Every frame of the screen only while a word is being coloured. Between the words, with the lyrics out of sight, while paused or with the
+// window away it looks less often: a request for a frame makes the whole page work, also when nothing changes.
 let drawn = 0, away = false, resting = 0;
+const lyricsSeen = () => !$('#lyrics').hidden && (!document.body.classList.contains('np-hidden') || !!$('#ambient'));
 const wake = () => { if (resting) { clearTimeout(resting); resting = 0; requestAnimationFrame(frame); } };
+const lookIn = ms => { resting = setTimeout(() => { resting = 0; frame(performance.now()); }, ms); };
 on('playing', wake);
 on('track', wake);
 api.app.onAway(v => { away = v; document.body.classList.toggle('away', v); wake(); });
 function frame(now) {
-  if (away || !player.playing) resting = setTimeout(() => { resting = 0; frame(performance.now()); }, away ? 250 : 80);
-  else requestAnimationFrame(frame);
-  if (!fx.highRefresh && now - drawn < 1000 / 60 - 3) return; // on a fast screen, every other frame will do
+  lyr.seen = lyricsSeen();
+  if (away) lookIn(250);
+  else if (!player.playing) lookIn(80);
+  else if (!lyr.seen) lookIn(33);
+  else if (now - lyr.sweptAt > 250) lookIn(16);
+  else if (fx.highRefresh || now - drawn < 1000 / 60 - 3) requestAnimationFrame(frame);
+  else resting = setTimeout(() => { resting = 0; requestAnimationFrame(frame); }, 9); // on a fast screen, every other frame will do
+  if (!fx.highRefresh && now - drawn < 1000 / 60 - 3) return;
   drawn = now;
   syncLyrics();
   drawLine();
   strip?.update();
 }
+
+// ---- What moves while music plays: the light around the player bar and the bars beside the song (beat.js) ----
+const GLOW_TURN = 7500, BARS_TURN = 1600;
+onBeat(now => {
+  if (!player.playing || !moves()) return;
+  if (away) return false;
+  const covered = !!$('#ambient'), body = document.body.classList;
+  if (fx.moving && !covered && body.contains('glass-on')) $('#barGlow').style.setProperty('--glow-ang', `${(now % GLOW_TURN / GLOW_TURN * 360).toFixed(1)}deg`);
+  if (!covered) for (const bars of document.querySelectorAll('.trow.playing .eqb')) bars.style.setProperty('--beat', (now % BARS_TURN / BARS_TURN).toFixed(3));
+  return !covered;
+});
+for (const ev of ['playing', 'perf']) on(ev, wakeBeat);
 
 // ---- State broadcast (phone remote, Windows media controls) -------
 let lastSent = 0;
@@ -414,13 +441,21 @@ function broadcast(t, d) {
   const tr = player.current();
   api.sendState({
     track: tr ? { id: tr.id, title: tr.title, artist: tr.artist, album: tr.album, thumb: tr.thumb, kind: tr.kind } : null,
-    playing: player.playing, time: t, duration: d, volume: state.volume,
+    playing: player.playing, time: t, duration: d, volume: state.volume, rate: effectiveRate(),
+    synced: lyr.data.synced.length > 0,
     lyric: lyr.currentText, nextLyric: lyr.data.synced[lyr.active + 1]?.text ?? '',
     lockLyrics: state.settings.lockLyrics,
-    accent: state.colors?.accent ?? null,
-    upNext: player.queue.slice(player.index + 1, player.index + 4).map(q => ({ title: q.title, artist: q.artist, thumb: q.thumb })),
+    accent: state.colors?.accent ?? null, base: state.colors?.avg ?? null,
+    liked: !!tr && isLiked(tr.id),
   });
 }
+
+/** What comes next, for the phone: the first hundred songs and how many there are. */
+const sendQueue = () => api.sendQueue({
+  first: player.index + 1, total: Math.max(0, player.queue.length - player.index - 1),
+  list: player.queue.slice(player.index + 1, player.index + 101).map(({ id, title, artist, thumb, duration }) => ({ id, title, artist, thumb, duration })),
+});
+for (const ev of ['queue', 'track', 'modes']) on(ev, sendQueue);
 
 // ---- Video mode ------------------------------------------------------------------------
 // "Video musik": Mati leaves videos out, Langsung opens one as soon as a video from the search starts.

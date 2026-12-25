@@ -1,6 +1,8 @@
 // Page navigation, the pieces pages share, and the collection (album / playlist / podcast) and artist pages.
-import { state, save, emit, on, isLiked, toggleLike, newPlaylist, addToPlaylist, slim } from './state.js';
-import { player, playList, playNext, addToQueue, startRadio, toggle, shuffled, unmatched, onDisk } from './player.js';
+import { state, save, emit, on, whileShown, isLiked, toggleLike, newPlaylist, addToPlaylist, slim } from './state.js';
+import { player, playList, playNext, addToQueue, startRadio, toggle, shuffled, unmatched, onDisk, playable } from './player.js';
+import { offline, checkNet } from './net.js';
+import { listed, newRow, pick, setUp } from './select.js';
 import { el, $, icon, iconBtn, fmt, menu, sheet, toast, cover, playIcon, setPlayIcon, large } from './ui.js';
 import { jumpToReff, hasReff } from './lyrics.js';
 import { leavePage, enterPage, moves } from './motion.js';
@@ -42,10 +44,11 @@ function render(dir) {
   const top = dir ? (dir === 'pop' ? currentRoute.scroll ?? 0 : 0) : v.scrollTop;
   const { name, params } = currentRoute;
   emit('route', name);
-  const out = pages[name]?.(params);
+  const out = offline() && NEEDS_NET(currentRoute) ? [head(params.label ?? params.title ?? params.item?.title ?? { spotify: 'Spotify', ytmusic: 'YouTube Music', podcasts: say('Podcast##many'), moods: say('Suasana dan gaya musik') }[name] ?? ''), waitForNet()] : pages[name]?.(params);
   const show = (nodes, how) => {
     if (how) leavePage(v, how);
     v.replaceChildren(...present(nodes));
+    if (offline() && SHOWS_LESS.includes(name)) v.querySelector('.page-head, .hero')?.after(offlineNote());
     v.scrollTop = top;
     if (how) enterPage(v, how);
     updateMini();
@@ -55,9 +58,18 @@ function render(dir) {
   const my = currentRoute;
   let how = dir;
   const wait = dir && setTimeout(() => { if (currentRoute === my) { show([backHead(), skeleton()], dir); how = 'tab'; } }, 120);
-  out.catch(e => [head(params.title ?? params.item?.title ?? ''), el('p.empty', { textContent: say('Gagal memuat: ') + e.message })])
+  out.catch(e => { checkNet(); return [head(params.title ?? params.item?.title ?? ''), el('p.empty', { textContent: say('Gagal memuat: ') + e.message })]; })
     .then(n => { clearTimeout(wait); if (currentRoute === my) show(n, how); });
 }
+
+// ---- Without internet ------------------------------------------------------------------
+// Pages with songs show the ones on this PC (playable in player.js); pages that come from the internet wait for it.
+const SHOWS_LESS = ['home', 'search', 'library', 'songs', 'liked', 'history', 'group', 'collection'];
+const NEEDS_NET = r => ['artist', 'mood', 'moods', 'podcasts', 'spotify', 'ytmusic'].includes(r.name) || (r.name === 'collection' && r.params.item.type !== 'local-playlist');
+const offlineNote = () => el('div.net-note.surface', { attrs: { role: 'status' } }, icon('offline', { size: 20 }), el('span', {}, el('strong', { textContent: say('Tidak ada internet') }), el('small', { textContent: say('Yang ditampilkan hanya lagu yang ada di PC ini.') })));
+const waitForNet = () => el('div.net-wait', { attrs: { role: 'status' } }, icon('offline', { size: 40 }), el('strong', { textContent: say('Halaman ini perlu internet') }), el('p.muted', { textContent: say('Halaman terbuka sendiri begitu internet kembali.') }),
+  el('button.pill.primary', { textContent: say('Lihat lagu di PC'), on: { click: () => go('songs') } }));
+on('net', () => { if (currentRoute && (SHOWS_LESS.includes(currentRoute.name) || NEEDS_NET(currentRoute))) rerender(); });
 
 // ---- Small title bar --------------------------------------------------------------------
 // Once a page's big title has scrolled away, a small one stays on top with the back button.
@@ -67,6 +79,9 @@ document.body.append(mini);
 view().addEventListener('scroll', updateMini, { passive: true });
 function updateMini() {
   const v = view(), h1 = v.querySelector('h1');
+  // A page that got shorter while scrolled no longer scrolls, and its faded title would stay faded.
+  const title = v.querySelector('.page-title');
+  if (title && !v.scrollTop && v.scrollHeight <= v.clientHeight) { title.style.animation = 'none'; title.offsetWidth; title.style.animation = ''; }
   const show = !!h1 && v.scrollTop > 0 && h1.getBoundingClientRect().bottom < v.getBoundingClientRect().top + 30;
   if (show && miniTitle.textContent !== h1.textContent) miniTitle.textContent = h1.textContent;
   mini.classList.toggle('show', show);
@@ -95,7 +110,7 @@ export function openItem(item) {
 
 export function trackMenu(anchor, t, ctx = {}) {
   const pl = ctx.playlistId ? state.playlists.find(p => p.id === ctx.playlistId) : null;
-  const now = player.current()?.id === t.id, song = run => () => import('./song.js').then(run);
+  const now = player.current()?.id === t.id, song = run => () => import('./song.js').then(run), inList = anchor.closest('.tracks .trow');
   menu(anchor, [
     now && hasReff() ? { icon: 'wave', label: say('Ke Reff'), run: () => jumpToReff() } : null,
     [
@@ -104,6 +119,7 @@ export function trackMenu(anchor, t, ctx = {}) {
       { icon: 'plus', label: say('Tambah ke playlist…'), run: () => addToPlaylistSheet([t]) },
     ],
     { icon: 'heart', label: isLiked(t.id) ? say('Hapus dari Disukai') : say('Suka'), run: () => toggleLike(t) },
+    inList ? { icon: 'picks', label: say('Pilih beberapa lagu'), run: () => pick(inList) } : null,
     canDownload(t) ? downloadItem(t) : null,
     '-',
     { icon: 'info', label: say('Lihat info'), run: song(m => m.openInfo(t)) },
@@ -111,7 +127,7 @@ export function trackMenu(anchor, t, ctx = {}) {
     { icon: 'gauge', label: say('Lihat kualitas audio'), run: () => import('./quality.js').then(m => m.openQuality(t)) },
     { icon: 'volume', label: say('Keluaran'), run: () => import('./quality.js').then(m => m.openOutput()) },
     now ? { icon: 'palette', label: say('Buat poster'), run: () => import('./poster.js').then(m => m.openPoster()) } : null,
-    t.kind !== 'local' && !unmatched(t) ? { icon: 'radio', label: say('Mulai radio'), run: () => startRadio(t) } : null,
+    t.kind !== 'local' && !unmatched(t) && !offline() ? { icon: 'radio', label: say('Mulai radio'), run: () => startRadio(t) } : null,
     '-',
     t.album || t.albumId ? { icon: 'disc', label: say('Ke album'), run: song(m => m.openPageOf(t, 'album')) } : null,
     t.artist && t.artist !== say('Tidak diketahui') ? { icon: 'artist', label: say('Ke artis'), run: song(m => m.openPageOf(t, 'artist')) } : null,
@@ -128,13 +144,14 @@ export function trackMenu(anchor, t, ctx = {}) {
 const songHead = t => el('div.menu-head', {}, cover(t.thumb), el('div.menu-song', {}, el('strong', { textContent: t.title }),
   ...[t.artist, t.album].filter(Boolean).map(text => el('span', { textContent: text }))));
 
-export function addToPlaylistSheet(tracks) {
+/** `after`: once they are in a playlist. */
+export function addToPlaylistSheet(tracks, after) {
   const list = el('div.list');
   const s = sheet(say('Tambah ke playlist'), el('div.stack', {},
-    el('button.pill.primary', { on: { click: () => { const name = prompt2(say('Nama playlist baru')); name.then(n => { if (!n) return; const p = newPlaylist(n, tracks); toast(say`Dibuat: ${p.title}`); s.close(); }); } } }, icon('plus', { size: 16 }), say('Playlist baru')),
+    el('button.pill.primary', { on: { click: () => { const name = prompt2(say('Nama playlist baru')); name.then(n => { if (!n) return; const p = newPlaylist(n, tracks); toast(say`Dibuat: ${p.title}`); s.close(); after?.(); }); } } }, icon('plus', { size: 16 }), say('Playlist baru')),
     list));
   list.append(...state.playlists.map(p => el('button.choice', {
-    on: { click: () => { const n = addToPlaylist(p.id, tracks); toast(n ? say`${n} lagu ditambahkan ke ${p.title}.` : say('Sudah ada di playlist itu.')); s.close(); } },
+    on: { click: () => { const n = addToPlaylist(p.id, tracks); toast(n ? say`${n} lagu ditambahkan ke ${p.title}.` : say('Sudah ada di playlist itu.')); s.close(); after?.(); } },
   }, cover(p.thumb || p.tracks[0]?.thumb, ''), el('div.choice-main', {}, el('strong', { textContent: p.title }), el('small', { textContent: say`${p.tracks.length} lagu` })))));
   if (!state.playlists.length) list.append(el('p.muted', { textContent: say('Belum ada playlist.') }));
 }
@@ -165,6 +182,7 @@ export function trackRow(t, i, list, ctx = {}) {
     iconBtn('more', say('Pilihan lain'), e => trackMenu(e.currentTarget, t, ctx)));
   if (player.current()?.id === t.id) row.classList.add('playing');
   row.classList.toggle('offline', onDisk(t)); // shows PC
+  newRow(row);
   return row;
 }
 on('track', t => document.querySelectorAll('.trow').forEach(r => r.classList.toggle('playing', r.dataset.id === t.id)));
@@ -181,17 +199,17 @@ on('liked', (id, liked) => {
 
 export function trackList(list, ctx = {}) {
   const rows = (from, to) => list.slice(from, to).map((t, i) => trackRow(t, from + i, list, ctx));
-  if (list.length <= PART * 3) return el('div.tracks', {}, ...rows(0));
+  if (list.length <= PART * 3) return listed(el('div.tracks', {}, ...rows(0)), list);
   // A long list is made of parts; one far from the screen is empty and only keeps its height (glass.css).
   // Over a thousand rows at once made the page take a second to open and the whole window stutter.
-  return el('div.tracks', {}, ...Array.from({ length: Math.ceil(list.length / PART) }, (_, k) => {
+  return listed(el('div.tracks', {}, ...Array.from({ length: Math.ceil(list.length / PART) }, (_, k) => {
     const from = k * PART, to = Math.min(list.length, from + PART), part = el('div.part');
     part.style.setProperty('--rows', to - from);
     if (!k) part.append(...rows(from, to));
     partRows.set(part, () => rows(from, to));
     nearScreen.observe(part);
     return part;
-  }));
+  })), list);
 }
 const PART = 40;
 const partRows = new WeakMap(); // part -> makes its rows
@@ -216,7 +234,7 @@ const LISTS = {
   album: id => api.yt.album(id),
   playlist: id => api.yt.playlist(id),
   podcast: id => api.yt.playlist(id),
-  'local-playlist': async id => state.playlists.find(p => p.id === id) ?? { tracks: [] },
+  'local-playlist': async id => ({ tracks: playable(state.playlists.find(p => p.id === id)?.tracks ?? []) }),
   'spotify-playlist': id => api.spotify.playlist(id),
   'spotify-album': id => api.spotify.album(id),
   'spotify-liked': () => api.spotify.liked().then(tracks => ({ title: say('Disukai di Spotify'), tracks })),
@@ -238,15 +256,12 @@ function playToggle(list, source) {
   const ic = playIcon(false, 16), label = el('span', { textContent: say('Putar') });
   const mine = () => !!player.current() && player.source === source && list.some(t => t.id === player.current().id);
   const btn = el('button.pill.primary', { on: { click: () => (mine() ? toggle() : playList(list, 0, source)) } }, ic, label);
-  let seen = false;
   const draw = () => {
-    if (btn.isConnected) seen = true;
-    else if (seen) { off.forEach(f => f()); return; }
     const p = mine() && player.playing;
     setPlayIcon(ic, p);
     label.textContent = p ? say('Jeda') : say('Putar');
   };
-  const off = [on('playing', draw), on('track', draw)];
+  whileShown(btn, ['playing', 'track'], draw);
   draw();
   return btn;
 }
@@ -302,13 +317,14 @@ export function playlistMenu(anchor, p, afterDelete) {
 function localPlaylistPage(id) {
   const p = state.playlists.find(x => x.id === id);
   if (!p) return [head('Playlist'), el('p.empty', { textContent: say('Playlist ini sudah dihapus.') })];
+  const songs = playable(p.tracks);
   const more = iconBtn('more', say('Pilihan playlist'), e => playlistMenu(e.currentTarget, p, back));
   return [
     hero({
-      kind: 'Playlist', title: p.title, thumb: p.thumb || p.tracks[0]?.thumb, actions: playButtons(p.tracks, p.title, [p.tracks.some(canDownload) ? downloadAll(() => p.tracks, p.title) : null, more]),
-      sub: say`${p.tracks.length} lagu · ${fmt(p.tracks.reduce((s, t) => s + (t.duration || 0), 0))}`,
+      kind: 'Playlist', title: p.title, thumb: p.thumb || p.tracks[0]?.thumb, actions: playButtons(songs, p.title, [p.tracks.some(canDownload) ? downloadAll(() => p.tracks, p.title) : null, more]),
+      sub: say`${songs.length} lagu · ${fmt(songs.reduce((s, t) => s + (t.duration || 0), 0))}`,
     }),
-    p.tracks.length ? trackList(p.tracks, { source: p.title, playlistId: p.id }) : el('p.empty', { textContent: say('Playlist ini masih kosong. Tambahkan lagu lewat menu ⋯ di lagu mana pun.') }),
+    songs.length ? trackList(songs, { source: p.title, playlistId: p.id }) : el('p.empty', { textContent: p.tracks.length ? say('Belum ada lagu di sini yang tersimpan di PC.') : say('Playlist ini masih kosong. Tambahkan lagu lewat menu ⋯ di lagu mana pun.') }),
   ];
 }
 on('playlists', () => {
@@ -330,6 +346,7 @@ pages.artist = async ({ item }) => {
   ];
 };
 
+setUp(route, addToPlaylistSheet);
 export function registerPage(name, fn) { pages[name] = fn; }
 const backHead = () => (stack.length ? el('div.page-head', {}, backBtn()) : null);
 export { head, backHead, playButtons, row, hero };

@@ -3,93 +3,357 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111">
-  <title>rythMe Remote</title>
+  <meta name="theme-color" content="#0d0f12">
+  <title>rythMe</title>
+  <link rel="icon" href="/icon?k=%KEY%">
+  <link rel="apple-touch-icon" href="/icon?k=%KEY%">
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; background: #111; overflow-x: hidden; }
-    #bg { position: fixed; inset: -20%; background-size: cover; background-position: center; filter: blur(60px) saturate(1.7) brightness(.7); z-index: -1; transition: background-image 1s; }
-    main { padding: 22px 20px 40px; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
-    .glass { background: rgba(255,255,255,.12); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border-radius: 26px; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 10px 30px rgba(0,0,0,.3); }
-    #art { width: 100%; aspect-ratio: 1; border-radius: 24px; object-fit: cover; box-shadow: 0 20px 50px rgba(0,0,0,.45); background: rgba(255,255,255,.08); }
-    h1 { margin: 0; font-size: 24px; } .artist { opacity: .7; margin-top: 2px; }
-    .lyric { font-size: 22px; font-weight: 700; min-height: 1.4em; } .next { opacity: .45; font-weight: 600; margin-top: 4px; }
-    .seek { display: flex; align-items: center; gap: 10px; font-size: 12px; opacity: .8; font-variant-numeric: tabular-nums; }
-    input[type=range] { flex: 1; accent-color: #fff; }
-    .ctl { display: flex; justify-content: space-around; align-items: center; padding: 10px; }
-    .ctl button { background: none; border: 0; color: #fff; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; }
-    .ctl button.play { background: #fff; color: #000; width: 74px; height: 74px; }
-    .ctl svg { width: 30px; height: 30px; }
-    form { display: flex; gap: 8px; padding: 6px; }
-    form input { flex: 1; background: transparent; border: 0; color: #fff; font-size: 16px; padding: 10px 12px; outline: none; }
-    form button, .res button { background: rgba(255,255,255,.2); border: 0; color: #fff; border-radius: 999px; padding: 10px 16px; font-weight: 600; }
-    .res { display: flex; flex-direction: column; gap: 6px; }
-    .res div { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; }
-    .res img { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; }
-    .res span { flex: 1; min-width: 0; } .res small { display: block; opacity: .65; }
-    .err { text-align: center; opacity: .8; }
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("/font?k=%KEY%") format("truetype"); font-weight: 200 800; font-display: swap; }
+    :root { --accent: #eff1f5; --base: #23262d; --gap: 14px; --ease: cubic-bezier(.22, .8, .3, 1); color-scheme: dark; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html { background: #0d0f12; }
+    body { margin: 0; color: #fff; font: 500 16px/1.4 "Plus Jakarta Sans", system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; cursor: pointer; transition: scale .22s var(--ease), background-color .2s, opacity .2s; }
+    button:active { scale: .92; }
+    button:disabled { opacity: .38; }
+    :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    svg.solid { fill: currentColor; }
+
+    /* The cover, spread out and dark enough for white text on any picture. */
+    #bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: color-mix(in srgb, var(--base) 55%, #0d0f12); transition: background-color .9s; }
+    #bg img { position: absolute; inset: -18%; width: 136%; height: 136%; object-fit: cover; filter: blur(48px) saturate(1.5); }
+    #bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(8 9 12 / .62), rgb(8 9 12 / .64) 45%, rgb(8 9 12 / .8)); }
+
+    main {
+      height: 100vh; height: 100dvh; max-width: 560px; margin: 0 auto; display: grid; gap: var(--gap);
+      grid-template: "head" auto "art" minmax(0, 1fr) "meta" auto "words" auto "seek" auto "ctl" auto "vol" auto / minmax(0, 1fr);
+      padding: calc(12px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
+      transition: opacity .3s, filter .3s;
+    }
+    body.lost main { opacity: .4; filter: saturate(.4); pointer-events: none; }
+
+    header { grid-area: head; display: flex; align-items: center; gap: 12px; }
+    header img { width: 36px; height: 36px; border-radius: 10px; }
+    header div { flex: 1; min-width: 0; line-height: 1.25; }
+    header strong { display: block; font-weight: 700; font-size: 15px; }
+    header small { display: block; font-size: 13px; color: rgb(255 255 255 / .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .round { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 50%; background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+    .round:active { background: rgb(255 255 255 / .28); }
+
+    /* As large as the space that is left allows, always square. */
+    #art { grid-area: art; container-type: size; display: grid; place-items: center; }
+    #cover {
+      position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; border-radius: clamp(14px, 6cqmin, 28px); overflow: hidden; display: grid; place-items: center;
+      background: rgb(255 255 255 / .08); color: rgb(255 255 255 / .5); box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 22px 50px rgb(0 0 0 / .42); transition: scale .5s var(--ease);
+    }
+    #cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    body.paused #cover { scale: .93; }
+
+    #meta, #words { z-index: 1; } /* above the cover's shadow */
+    #meta { grid-area: meta; display: flex; align-items: center; gap: 8px; }
+    #meta div { flex: 1; min-width: 0; }
+    #like { width: 48px; height: 48px; margin-right: -10px; flex: none; display: grid; place-items: center; border-radius: 50%; }
+    #like[aria-pressed=true] { color: #ff5c7a; }
+    #like[aria-pressed=true] svg { fill: currentColor; }
+    h1, #artist { margin: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow-wrap: anywhere; }
+    h1 { font-size: 24px; line-height: 1.25; font-weight: 800; letter-spacing: -.01em; }
+    #artist { margin-top: 2px; color: rgb(255 255 255 / .82); }
+
+    /* The height stays the same whether a line takes one row or two. */
+    #words { grid-area: words; height: 88px; overflow: hidden; }
+    #now { font-size: 21px; line-height: 1.3; font-weight: 700; max-height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    #then { margin-top: 4px; font-size: 16px; font-weight: 600; color: rgb(255 255 255 / .74); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; touch-action: none; --p: 0%; --h: 6px; }
+    input[type=range]::-webkit-slider-runnable-track { height: var(--h); border-radius: 9px; background: linear-gradient(90deg, #fff var(--p), rgb(255 255 255 / .26) var(--p)); transition: height .2s var(--ease); }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: calc((var(--h) - 18px) / 2); border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / .4); transition: scale .2s var(--ease), margin-top .2s var(--ease); }
+    input[type=range]::-moz-range-track { height: var(--h); border-radius: 9px; background: rgb(255 255 255 / .26); }
+    input[type=range]::-moz-range-progress { height: var(--h); border-radius: 9px; background: #fff; }
+    input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; }
+    input[type=range]:active { --h: 10px; }
+    input[type=range]:active::-webkit-slider-thumb { scale: 1.25; }
+    input[type=range]:disabled { opacity: .4; }
+    input[type=range]:focus-visible { outline-offset: -8px; border-radius: 14px; }
+    #seek { grid-area: seek; }
+    .times { display: flex; justify-content: space-between; margin-top: -8px; font-size: 13px; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .82); }
+
+    #ctl { grid-area: ctl; display: flex; justify-content: center; align-items: center; gap: 28px; }
+    #ctl button { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; }
+    #ctl button:active { background: rgb(255 255 255 / .16); }
+    #ctl #play { width: 80px; height: 80px; background: #fff; color: #111318; box-shadow: 0 10px 34px color-mix(in srgb, var(--accent) 45%, transparent); }
+    #ctl #play:active { background: #e6e8ee; }
+    #vol { grid-area: vol; display: flex; align-items: center; gap: 14px; color: rgb(255 255 255 / .8); }
+    #vol svg { flex: none; }
+
+    /* Search and queue */
+    dialog { width: 100%; max-width: 560px; height: 100vh; height: 100dvh; max-height: none; margin: 0 auto; padding: 0; border: 0; color: #fff; background: color-mix(in srgb, var(--base) 22%, #101216); }
+    dialog[open] { display: flex; flex-direction: column; animation: rise .32s var(--ease); }
+    dialog::backdrop { background: rgb(0 0 0 / .5); }
+    @keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+    form, .top { display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; }
+    .top { padding-left: 24px; }
+    .top div { flex: 1; min-width: 0; }
+    h2 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 800; }
+    .top small { font-size: 14px; color: rgb(255 255 255 / .8); font-variant-numeric: tabular-nums; }
+    .field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 16px; border-radius: 24px; background: rgb(255 255 255 / .12); }
+    .field:focus-within { box-shadow: 0 0 0 2px rgb(255 255 255 / .7); }
+    .field svg { flex: none; opacity: .75; }
+    .field input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: #fff; font: inherit; outline: none; -webkit-appearance: none; appearance: none; }
+    .field input::placeholder { color: rgb(255 255 255 / .66); }
+    .list { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px calc(20px + env(safe-area-inset-bottom)); }
+    .hit { width: 100%; min-height: 68px; display: flex; align-items: center; gap: 14px; padding: 8px; border-radius: 16px; text-align: left; }
+    .hit:active { scale: .98; background: rgb(255 255 255 / .12); }
+    .hit img, .hit i { width: 52px; height: 52px; flex: none; border-radius: 10px; object-fit: cover; background: rgb(255 255 255 / .1); }
+    .hit span { flex: 1; min-width: 0; }
+    .hit b, .hit small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hit b { font-weight: 700; }
+    .hit small, .hit time { font-size: 14px; color: rgb(255 255 255 / .72); }
+    .hit time { font-variant-numeric: tabular-nums; }
+    .wait { animation: pulse 1.2s ease-in-out infinite alternate; }
+    .wait u { display: block; height: 12px; border-radius: 6px; background: rgb(255 255 255 / .12); }
+    .wait u + u { width: 55%; margin-top: 9px; }
+    @keyframes pulse { to { opacity: .45; } }
+    .say { margin: 0 auto; padding: 15vh 24px 0; max-width: 340px; text-align: center; color: rgb(255 255 255 / .8); }
+    .more { padding-top: 12px; }
+    .say svg { margin: 0 auto 14px; opacity: .6; }
+
+    /* No connection */
+    #lost { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(440px, 100vw - 32px); padding: 20px; border-radius: 26px; background: #1b1e25; box-shadow: 0 0 0 1px rgb(255 255 255 / .14), 0 24px 60px rgb(0 0 0 / .6); }
+    #lost p { margin: 6px 0 16px; font-size: 15px; color: rgb(255 255 255 / .8); }
+    .pill { width: 100%; height: 48px; border-radius: 24px; background: #fff; color: #111318; font-weight: 700; }
+
+    @media (max-width: 350px) { header img { display: none; } }
+    @media (max-height: 740px) and (orientation: portrait) {
+      :root { --gap: 8px; }
+      main { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+      h1 { font-size: 21px; } #artist { margin-top: 0; font-size: 15px; } #words { height: 72px; } #now { font-size: 18px; line-height: 1.25; } #then { margin-top: 2px; font-size: 15px; }
+      #ctl button { width: 56px; height: 56px; } #ctl #play { width: 68px; height: 68px; }
+    }
+    @media (orientation: landscape) and (max-height: 620px) {
+      :root { --gap: 4px; }
+      main { max-width: 980px; column-gap: 32px; grid-template: "art head" auto "art meta" auto "art words" minmax(0, 1fr) "art seek" auto "art ctl" auto "art vol" auto / minmax(0, 42fr) minmax(0, 58fr); padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+      h1 { font-size: 20px; } #artist { margin: 0; }
+      #words { height: auto; padding-top: 4px; } #now { font-size: 17px; -webkit-line-clamp: 1; } #then { font-size: 14px; margin: 0; }
+      #ctl button { width: 52px; height: 52px; } #ctl #play { width: 60px; height: 60px; }
+      dialog { max-width: 760px; } .say { padding-top: 6vh; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01s !important; animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
   </style>
 </head>
-<body>
-  <div id="bg"></div>
+<body class="paused">
+  <div id="bg" aria-hidden="true"></div>
   <main>
-    <img id="art" alt="">
-    <div><h1 id="title">rythMe</h1><div id="artist" class="artist">{{Menghubungkan…}}</div></div>
-    <div class="glass" style="padding:16px 18px"><div id="lyric" class="lyric"></div><div id="next" class="next"></div></div>
-    <div class="seek"><span id="cur">0:00</span><input id="pos" type="range" min="0" max="0" step="1" aria-label="{{Posisi}}"><span id="dur">0:00</span></div>
-    <div class="ctl glass">
-      <button id="prev" aria-label="{{Sebelumnya}}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 5v14L9 12zM6 5h2v14H6z"/></svg></button>
-      <button id="play" class="play" aria-label="{{Putar atau jeda}}"><svg viewBox="0 0 24 24" fill="currentColor"><path id="pi" d="M7 4.5v15l12.5-7.5z"/></svg></button>
-      <button id="next2" aria-label="{{Berikutnya}}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l10-7zM16 5h2v14h-2z"/></svg></button>
+    <header>
+      <img src="/icon?k=%KEY%" alt="">
+      <div><strong>rythMe</strong><small id="status" role="status">{{Menghubungkan…}}</small></div>
+      <button id="more" class="round" aria-label="{{Antrean}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8M18 15v6l4-3z"/></svg></button>
+      <button id="find" class="round" aria-label="{{Cari lagu}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4.3-4.3"/></svg></button>
+    </header>
+    <div id="art"><div id="cover"><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v11M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zm10-3a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg></div></div>
+    <div id="meta">
+      <div><h1 id="title">&nbsp;</h1><p id="artist">&nbsp;</p></div>
+      <button id="like" hidden aria-pressed="false" aria-label="{{Suka}}"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-9.3-9.3C1.4 7.3 3.6 4 7 4c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.3 4.3 6.7C19.5 15.4 12 20 12 20z"/></svg></button>
     </div>
-    <div class="seek"><span>🔈</span><input id="vol" type="range" min="0" max="1" step="0.01" aria-label="Volume"><span>🔊</span></div>
-    <form id="f" class="glass"><input id="q" type="search" placeholder="{{Cari lagu untuk diputar}}" aria-label="{{Cari lagu}}"><button>{{Cari}}</button></form>
-    <div id="res" class="res"></div>
-    <p id="err" class="err" hidden></p>
+    <div id="words" hidden><div id="now"></div><div id="then"></div></div>
+    <div id="seek">
+      <input id="pos" type="range" min="0" max="0" step="1" value="0" disabled aria-label="{{Posisi}}">
+      <div class="times"><span id="cur">0:00</span><span id="left">0:00</span></div>
+    </div>
+    <div id="ctl">
+      <button id="prev" disabled aria-label="{{Sebelumnya}}"><svg class="solid" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M20.5 6.2v11.6c0 .8-.9 1.3-1.6.8l-6.9-5v4.2c0 .8-.9 1.3-1.6.8l-8-5.8c-.5-.4-.5-1.2 0-1.6l8-5.8c.7-.5 1.6 0 1.6.8v4.2l6.9-5c.7-.5 1.6 0 1.6.8z"/></svg></button>
+      <button id="play" disabled aria-label="{{Putar}}"><svg class="solid" width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4.5v15l12.5-7.5z"/></svg></button>
+      <button id="next" disabled aria-label="{{Berikutnya}}"><svg class="solid" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path stroke="none" d="M3.5 6.2v11.6c0 .8.9 1.3 1.6.8l6.9-5v4.2c0 .8.9 1.3 1.6.8l8-5.8c.5-.4.5-1.2 0-1.6l-8-5.8c-.7-.5-1.6 0-1.6.8v4.2l-6.9-5c-.7-.5-1.6 0-1.6.8z"/></svg></button>
+    </div>
+    <div id="vol">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9v6h4l5 4V5l-5 4z"/></svg>
+      <input id="volume" type="range" min="0" max="1" step="0.01" value="0" aria-label="Volume">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    </div>
   </main>
+
+  <dialog id="search" aria-label="{{Cari lagu}}">
+    <form id="form">
+      <label class="field"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4.3-4.3"/></svg>
+        <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="{{Judul atau artis}}" aria-label="{{Cari lagu}}"></label>
+      <button id="close" type="button" class="round" aria-label="{{Tutup}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </form>
+    <div id="res" class="list" aria-live="polite"></div>
+  </dialog>
+
+  <dialog id="queue" aria-labelledby="queueName">
+    <div class="top">
+      <div><h2 id="queueName">{{Antrean}}</h2><small id="count"></small></div>
+      <button id="done" class="round" aria-label="{{Tutup}}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div id="songs" class="list"></div>
+  </dialog>
+
+  <div id="lost" role="alert" hidden>
+    <strong>{{Tidak terhubung ke rythMe}}</strong>
+    <p>{{Pastikan rythMe terbuka dan HP di Wi-Fi yang sama. Kalau remote sempat dimatikan, pindai kode QR yang baru.}}</p>
+    <button id="again" class="pill">{{Coba lagi}}</button>
+  </div>
+
   <script>
     'use strict';
-    const key = new URLSearchParams(location.search).get('k');
+    const key = '?k=%KEY%';
     const $ = id => document.getElementById(id);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-    const api = (path, body) => fetch(path + '?k=' + encodeURIComponent(key), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-    const cmd = (c, arg) => api('/api/cmd', { cmd: c, arg }).then(refresh).catch(() => {});
-    let dragging = false, lastThumb = '';
-    async function refresh() {
-      try {
-        const s = await api('/api/state');
-        $('err').hidden = true;
-        if (!s.track) { $('artist').textContent = '{{Belum ada lagu diputar.}}'; return; }
-        $('title').textContent = s.track.title; $('artist').textContent = s.track.artist;
-        if (s.track.thumb !== lastThumb) { lastThumb = s.track.thumb; $('art').src = s.track.thumb.startsWith('http') ? s.track.thumb : ''; $('bg').style.backgroundImage = s.track.thumb.startsWith('http') ? 'url("' + s.track.thumb + '")' : 'none'; }
-        $('lyric').textContent = s.lyric || '♪'; $('next').textContent = s.nextLyric || '';
-        $('pi').setAttribute('d', s.playing ? 'M7 4h3.5v16H7zM13.5 4H17v16h-3.5z' : 'M7 4.5v15l12.5-7.5z');
-        $('dur').textContent = fmt(s.duration); $('pos').max = Math.floor(s.duration || 0);
-        if (!dragging) { $('pos').value = Math.floor(s.time); $('cur').textContent = fmt(s.time); }
-        if (document.activeElement !== $('vol')) $('vol').value = s.volume;
-      } catch { $('err').hidden = false; $('err').textContent = '{{Tidak terhubung ke rythMe. Pastikan aplikasinya terbuka dan HP di Wi-Fi yang sama.}}'; }
+    const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+    const post = (cmd, arg) => fetch('/api/cmd' + key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd, arg }) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const send = (cmd, arg) => post(cmd, arg).catch(() => {});
+
+    // ---- What the PC says, and what was just pressed here ----
+    let state = null, at = 0; // the last state and when it came
+    const mine = {}; // name -> { value, until }: shown at once, until the PC has had time to answer
+    const claim = (name, value, ms = 900) => { mine[name] = { value, until: performance.now() + ms }; draw(); setTimeout(draw, ms + 20); };
+    const get = name => (mine[name]?.until > performance.now() ? mine[name].value : state?.[name]);
+    const playing = () => !!get('playing');
+    function time() {
+      const m = mine.time?.until > performance.now() ? mine.time : null;
+      const from = m ? m.value : state?.time ?? 0, since = m ? m.at : at;
+      return Math.min(from + (playing() ? (performance.now() - since) / 1000 * (state?.rate || 1) : 0), state?.duration || Infinity);
     }
-    $('play').onclick = () => cmd('toggle'); $('prev').onclick = () => cmd('prev'); $('next2').onclick = () => cmd('next');
-    $('pos').oninput = () => { dragging = true; $('cur').textContent = fmt($('pos').value); };
-    $('pos').onchange = () => { dragging = false; cmd('seek', Number($('pos').value)); };
-    $('vol').onchange = () => cmd('volume', Number($('vol').value));
-    $('f').onsubmit = async e => {
-      e.preventDefault();
-      const q = $('q').value.trim(); if (!q) return;
-      $('res').textContent = '{{Mencari…}}';
-      try {
-        const list = await api('/api/cmd', { cmd: 'search', arg: q });
-        $('res').replaceChildren(...list.slice(0, 15).map(t => {
-          const row = document.createElement('div'); row.className = 'glass';
-          const img = document.createElement('img'); img.src = t.thumb; img.alt = '';
-          const span = document.createElement('span'); span.textContent = t.title;
-          const small = document.createElement('small'); small.textContent = t.artist; span.append(small);
-          const b = document.createElement('button'); b.textContent = '{{Putar}}'; b.onclick = () => { cmd('playTrack', t); $('res').replaceChildren(); $('q').value = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); };
-          row.append(img, span, b); return row;
-        }));
-      } catch { $('res').textContent = '{{Pencarian gagal.}}'; }
+
+    // ---- Drawing ----
+    // Covers of songs on the PC come from the PC; the others from where it has them, in a size that suits a phone.
+    const picture = (url, size) => (!url ? '' : url.startsWith('/') ? url + key + (size > 200 ? '' : '&small') : url.replace(/=w\d+-h\d+/, `=w${size}-h${size}`));
+    let shown = null, line = null;
+    const NOTHING = { opacity: 0 };
+    function swap(box, url) { // the new picture fades in over the old one
+      const old = [...box.querySelectorAll('img')], away = () => old.forEach(n => n.remove());
+      if (!url) { away(); return; }
+      const img = new Image();
+      img.alt = '';
+      box.wanted = img;
+      img.onload = () => {
+        if (box.wanted !== img) return;
+        box.append(img);
+        if (calm.matches) away(); else img.animate([NOTHING, { opacity: 1 }], { duration: 500, easing: 'ease-out' }).finished.then(away, away);
+      };
+      img.onerror = () => { if (box.wanted === img) away(); };
+      img.src = url;
+    }
+    function draw() {
+      if (!state) return;
+      const track = get('track'), on = playing();
+      document.body.classList.toggle('paused', !on);
+      put($('status'), !track ? '{{Terhubung}}' : on ? '{{Memutar di PC}}' : '{{Dijeda}}');
+      put($('title'), track ? track.title : '{{Belum ada lagu diputar.}}');
+      put($('artist'), track ? track.artist : '{{Cari lagu untuk mulai mendengarkan.}}');
+      for (const id of ['prev', 'play', 'next']) $(id).disabled = !track;
+      $('like').hidden = !track || track !== state.track;
+      $('like').setAttribute('aria-pressed', !!get('liked'));
+      const thumb = track?.thumb ?? '';
+      if (thumb !== shown) { shown = thumb; swap($('cover'), picture(thumb, 1000)); swap($('bg'), picture(thumb, 200)); }
+      document.documentElement.style.setProperty('--accent', state.accent || '#eff1f5');
+      document.documentElement.style.setProperty('--base', state.base || '#23262d');
+      $('playIcon').setAttribute('d', on ? 'M7 4h3.5v16H7zM13.5 4H17v16h-3.5z' : 'M7 4.5v15l12.5-7.5z');
+      $('play').setAttribute('aria-label', on ? '{{Jeda}}' : '{{Putar}}');
+      $('words').hidden = !track || !state.synced || track !== state.track;
+      const sung = state.lyric || '• • •';
+      if (sung !== line) {
+        line = sung;
+        $('now').textContent = sung;
+        if (!calm.matches) $('words').animate([{ opacity: .25, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,.8,.3,1)' });
+      }
+      put($('then'), state.nextLyric || '');
+      if (!sliding.volume) paint($('volume'), get('volume') ?? 0);
+      drawTime();
+    }
+    const paint = (input, value) => { input.value = value; input.style.setProperty('--p', (input.max > 0 ? input.value / input.max * 100 : 0) + '%'); };
+    const sliding = { pos: false, volume: false };
+    function drawTime() {
+      const pos = $('pos'), all = Math.floor(state?.duration || 0);
+      if (Number(pos.max) !== all) pos.max = all;
+      pos.disabled = !all;
+      if (!sliding.pos) paint(pos, Math.floor(time()));
+      put($('cur'), fmt(pos.value));
+      put($('left'), all ? '-' + fmt(all - pos.value) : '0:00');
+      pos.setAttribute('aria-valuetext', fmt(pos.value));
+    }
+    setInterval(() => { if (state && playing() && !document.hidden) drawTime(); }, 250);
+
+    // ---- Controls ----
+    const stay = value => { mine.time = { value, at: performance.now(), until: performance.now() + 900 }; };
+    $('play').onclick = () => { const to = !playing(); stay(time()); claim('playing', to); send(to ? 'play' : 'pause'); };
+    $('prev').onclick = () => send('prev');
+    $('next').onclick = () => send('next');
+    $('like').onclick = () => { claim('liked', !get('liked')); send('like', state.track.id); };
+    $('pos').oninput = () => { sliding.pos = true; paint($('pos'), $('pos').value); drawTime(); };
+    $('pos').onchange = () => { sliding.pos = false; const to = Number($('pos').value); stay(to); send('seek', to); drawTime(); };
+    // The sound follows the finger, a few times a second.
+    let volumeTimer = 0;
+    const sendVolume = () => { volumeTimer = 0; send('volume', Number($('volume').value)); };
+    $('volume').oninput = () => { sliding.volume = true; paint($('volume'), $('volume').value); volumeTimer ||= setTimeout(sendVolume, 90); };
+    $('volume').onchange = () => { sliding.volume = false; clearTimeout(volumeTimer); sendVolume(); claim('volume', Number($('volume').value)); };
+
+    // ---- Connection ----
+    let source = null, heard = 0, songs = {}; // songs: those that come next, `first` is the place of the first in the queue
+    const lose = lost => { document.body.classList.toggle('lost', lost); $('lost').hidden = !lost; if (lost) { $('search').close(); $('queue').close(); put($('status'), '{{Tidak terhubung}}'); } };
+    function connect() {
+      source?.close();
+      heard = performance.now();
+      source = new EventSource('/api/events' + key);
+      source.addEventListener('queue', e => { songs = JSON.parse(e.data); if ($('queue').open) drawQueue(); });
+      source.onmessage = e => { const id = state?.track?.id; state = JSON.parse(e.data); if (id !== state.track?.id) delete mine.liked; at = heard = performance.now(); lose(false); draw(); };
+      source.onerror = () => lose(true); // it tries again by itself, unless the link is no longer valid
+    }
+    setInterval(() => { if (!document.hidden && performance.now() - heard > 11000) { lose(true); connect(); } }, 2000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) connect(); });
+    $('again').onclick = connect;
+    connect();
+
+    // ---- Search ----
+    const words = (text, path) => {
+      const p = document.createElement('p'); p.className = 'say'; p.textContent = text;
+      p.insertAdjacentHTML('afterbegin', `<svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`);
+      return p;
     };
-    refresh(); setInterval(refresh, 1000);
+    const LENS = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4.3-4.3', WARN = 'M12 4 2.8 20h18.4zM12 10v4.5M12 17.2v.1';
+    const waiting = () => Array.from({ length: 7 }, () => { const d = document.createElement('div'); d.className = 'hit wait'; d.innerHTML = '<i></i><span><u></u><u></u></span>'; return d; });
+    function row(t, pick) {
+      const b = document.createElement('button'), text = document.createElement('span'), img = t.thumb ? new Image() : document.createElement('i');
+      b.className = 'hit';
+      if (t.thumb) { img.alt = ''; img.loading = 'lazy'; img.src = picture(t.thumb, 160); }
+      for (const [tag, value] of [['b', t.title], ['small', t.artist]]) { const n = document.createElement(tag); n.textContent = value; text.append(n); }
+      b.append(img, text);
+      if (t.duration) { const n = document.createElement('time'); n.textContent = fmt(t.duration); b.append(n); }
+      b.onclick = () => { pick(); b.closest('dialog').close(); claim('track', { title: t.title, artist: t.artist, thumb: t.thumb }, 4000); };
+      return b;
+    }
+    $('res').append(words('{{Cari lagu untuk diputar}}', LENS));
+    $('find').onclick = () => { $('search').showModal(); $('q').focus(); $('q').select(); };
+    $('close').onclick = () => $('search').close();
+    let asked = 0;
+    $('form').onsubmit = async e => {
+      e.preventDefault();
+      const q = $('q').value.trim(), n = ++asked;
+      if (!q) return;
+      $('q').blur();
+      $('res').scrollTop = 0;
+      $('res').replaceChildren(...waiting());
+      let show;
+      try {
+        const found = (await post('search', q)).filter(t => t.id).slice(0, 20);
+        show = found.length ? found.map(t => row(t, () => send('playTrack', t))) : [words('{{Tidak ada hasil. Coba kata lain.}}', LENS)];
+      } catch { show = [words('{{Pencarian gagal. Periksa internet di PC, lalu cari lagi.}}', WARN)]; }
+      if (n === asked) $('res').replaceChildren(...show);
+    };
+
+    // ---- Queue ----
+    function drawQueue() {
+      const { first = 0, total = 0, list = [] } = songs, more = total - list.length;
+      put($('count'), total ? `{{Setelah ini}} · ${total}` : '');
+      $('songs').replaceChildren(...list.map((t, i) => row(t, () => send('jump', { at: first + i, id: t.id }))));
+      if (!total) $('songs').append(words('{{Antrean kosong.}}', 'M4 6h12M4 12h12M4 18h8M18 15v6l4-3z'));
+      if (more) { const p = document.createElement('p'); p.className = 'say more'; p.textContent = '+' + more; $('songs').append(p); }
+    }
+    $('more').onclick = () => { drawQueue(); $('songs').scrollTop = 0; $('queue').showModal(); };
+    $('done').onclick = () => $('queue').close();
   </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // The Performance page: a mode for weak and strong PCs, each effect on its own, and a 3-second test.
-import { state, on, emit, setSetting } from './state.js';
+import { state, on, whileShown, emit, setSetting } from './state.js';
 import { el, icon, segmented, toggle, toast, fill } from './ui.js';
-import { group, item, rowEl, choices } from './rows.js';
+import { group, item, rowEl } from './rows.js';
 import { EFFECTS, fx, decide, judge } from './perf.mjs';
 import { say } from './i18n.js';
 
@@ -56,7 +56,7 @@ async function runTest(node, onFrame) {
         if (!node.isConnected || (last && took > 1500)) { done(false); return; }
         if (last && t > SETTLE) frames.push(took);
         last = now;
-        onFrame(t, frames.slice(-30));
+        onFrame(t, frames);
         if (t < SETTLE + TEST) requestAnimationFrame(step); else done(true);
       };
       requestAnimationFrame(step);
@@ -65,84 +65,153 @@ async function runTest(node, onFrame) {
   } finally { testing = false; applyPerf(); }
 }
 
+const svg = (tag, attrs, ...kids) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...kids); return n; };
+
+/** The ring: one part per effect, or a gauge while the test runs. */
+function ring() {
+  const arc = (cls, extra) => svg('circle', { class: cls, cx: 60, cy: 60, r: 52, ...extra });
+  const parts = EFFECTS.map((k, i) => arc('pf-part', { pathLength: 80, 'stroke-dasharray': '6.4 73.6', transform: `rotate(${i * 45 - 90 + 3.6} 60 60)`, style: `transition-delay:${i * 28}ms` }));
+  const gauge = arc('pf-gauge', { pathLength: 100, 'stroke-dasharray': '0 100', transform: 'rotate(-90 60 60)' });
+  const big = el('b'), unit = el('small');
+  const node = el('div.pf-ring', { attrs: { 'aria-hidden': 'true' } }, svg('svg', { viewBox: '0 0 120 120' }, arc('pf-track', {}), ...parts, gauge), el('span', {}, big, unit));
+  return {
+    node,
+    effects() {
+      node.classList.remove('gauging');
+      parts.forEach((p, i) => p.classList.toggle('on', fx[EFFECTS[i]]));
+      big.textContent = EFFECTS.filter(k => fx[k]).length; unit.textContent = say`dari ${EFFECTS.length} efek`;
+    },
+    fps(value, share) {
+      node.classList.add('gauging');
+      gauge.setAttribute('stroke-dasharray', `${Math.max(.01, Math.min(1, share) * 100).toFixed(1)} 100`);
+      big.textContent = value ?? '–'; unit.textContent = 'fps';
+    },
+  };
+}
+
+/** How smooth each moment of the test was: the line stays at the top as long as the screen gets every frame it can show. */
+function drawGraph(canvas, frames, hz, whole = SETTLE + TEST) {
+  const w = canvas.clientWidth * devicePixelRatio, h = canvas.clientHeight * devicePixelRatio, g = canvas.getContext('2d');
+  if (!w) return;
+  if (canvas.width !== Math.round(w) || canvas.height !== Math.round(h)) { canvas.width = w; canvas.height = h; } else g.clearRect(0, 0, w, h);
+  const pad = 3 * devicePixelRatio, points = [];
+  let time = 0, smooth = 1;
+  for (const took of frames) { time += took; smooth += (Math.min(1, 1000 / hz / took) - smooth) * .25; points.push([time / (whole - SETTLE) * w, pad + (1 - smooth) * (h - pad * 2)]); }
+  const colour = getComputedStyle(canvas).color;
+  g.strokeStyle = colour; g.lineWidth = devicePixelRatio; g.globalAlpha = .28; g.setLineDash([3 * devicePixelRatio, 4 * devicePixelRatio]);
+  g.beginPath(); g.moveTo(0, pad); g.lineTo(w, pad); g.stroke();
+  if (points.length < 2) return;
+  g.setLineDash([]); g.globalAlpha = 1; g.lineWidth = 2 * devicePixelRatio; g.lineJoin = 'round';
+  g.beginPath(); for (const p of points) g.lineTo(...p); g.stroke();
+  g.lineTo(points.at(-1)[0], h); g.lineTo(points[0][0], h); g.closePath();
+  g.globalAlpha = .16; g.fillStyle = colour; g.fill(); g.globalAlpha = 1;
+}
+
 export function performanceRows() {
   const s = state.settings;
-  let result = null;
+  let result = null, record = []; // what the test found, and every frame it timed
   const eyebrow = el('small.eyebrow'), name = el('strong.pf-name'), line = el('p.muted', { attrs: { 'aria-live': 'polite' } });
-  const big = el('b'), unit = el('small'), foot = el('div.pf-foot');
-  const bars = EFFECTS.map((k, i) => el('i', { style: `transition-delay:${i * 32}ms` }));
-  const marks = EFFECTS.map(k => el('span', { title: NAMES[k] }, icon(ICONS[k], { size: 16 })));
-  const hero = el('section.surface.pf-hero', {},
-    el('div.pf-top', {}, el('div', {}, eyebrow, name, line), el('div.pf-count', {}, big, unit)),
-    el('div.pf-bars', { attrs: { 'aria-hidden': 'true' } }, ...bars), el('div.pf-marks', { attrs: { 'aria-hidden': 'true' } }, ...marks), foot);
-  const modes = el('div'), details = el('section.surface.settings-group'), rule = el('p.set-caption');
-  const testBtn = el('button.pill', { on: { click: () => test() } });
-  const testRow = rowEl('gauge', say('Tes PC ini'), ' ', testBtn), testHint = testRow.querySelector('small');
+  const dial = ring(), chips = el('div.pf-chips'), foot = el('div.pf-foot'), graph = el('canvas.pf-graph', { attrs: { 'aria-hidden': 'true' } });
+  const hero = el('section.surface.pf-hero', {}, dial.node, el('div.pf-words', {}, eyebrow, name, line, chips), foot);
+  const testBtn = el('button.pill', { on: { click: () => test() } }), testHint = el('small.pf-hint');
 
+  // Custom begins with what is on now, so nothing jumps.
+  const asNow = () => ({ ...fx, frost: fx.frost || !s.glass, highRefresh: fx.highRefresh || specs.hz <= 61 });
   const pick = v => {
-    // Custom begins with what is on now, so nothing jumps.
-    if (v === 'custom' && !s.perfCustom) s.perfCustom = { ...fx, frost: fx.frost || !s.glass, highRefresh: fx.highRefresh || specs.hz <= 61 };
+    if (v === 'custom' && !s.perfCustom) s.perfCustom = asNow();
     result = null;
     setSetting('perfLevel', v);
   };
-  const row = k => {
-    const custom = s.perfLevel === 'custom', want = s.perfCustom?.[k] ?? true, set = v => setSetting('perfCustom', { ...s.perfCustom, [k]: v });
-    const why = k === 'frost' && !s.glass ? say('Perlu gaya Kaca di Tampilan') : k === 'lens' && !fx.frost ? say('Perlu kaca buram') : k === 'highRefresh' && specs.hz <= 61 ? say('Layar ini hanya 60 Hz') : '';
-    const hint = why || { frost: say('Yang ada di belakang panel terlihat buram'), lens: say('Tepi bar pemutar membiaskan halaman di belakangnya'), lyricBlur: say('Tanpa ini, baris lain cukup dibuat pudar'),
-      moving: say('Cahaya di bar pemutar dan latar mode ambient'), motion: say('Perpindahan halaman, tombol, dan lirik'), highRefresh: say('Lirik digambar mengikuti layar, bukan sekitar 60 kali per detik'),
-      pictures: say('Hemat memakai sampul yang lebih kecil, jadi RAM lebih ringan'), video: say('Untuk kartu lirik dan poster') }[k];
-    const two = { pictures: [say('Normal'), say('Hemat')], video: ['1080p', '720p'] }[k];
-    if (!custom || why) return rowEl(ICONS[k], NAMES[k], hint, el('span.set-value', { textContent: two ? two[fx[k] ? 0 : 1] : fx[k] ? say('Aktif') : say('Mati') }));
-    return two ? rowEl(ICONS[k], NAMES[k], hint, segmented([[true, two[0]], [false, two[1]]], want, set)) : item(ICONS[k], toggle(NAMES[k], want, set, hint));
+  /** One effect on its own. From another mode this moves to Custom, and says so. */
+  const change = (k, v) => {
+    result = null;
+    if (s.perfLevel === 'custom') { setSetting('perfCustom', { ...s.perfCustom, [k]: v }); return; }
+    const before = [s.perfLevel, s.perfCustom];
+    s.perfCustom = { ...asNow(), [k]: v };
+    setSetting('perfLevel', 'custom');
+    toast(say('Mode menjadi Kustom.'), { action: { label: say('Urungkan'), run: () => { s.perfCustom = before[1]; setSetting('perfLevel', before[0]); } } });
   };
 
+  // ---- Modes
+  const cards = Object.keys(LEVEL_HINTS).map(l => {
+    const note = el('span.pf-note'), pips = l === 'auto' ? null : el('span.pf-pips', { attrs: { 'aria-hidden': 'true' } }, ...EFFECTS.map(() => el('i')));
+    const node = el('button.pf-mode' + (l === 'auto' || l === 'custom' ? '.wide' : ''), { attrs: { role: 'radio' }, on: { click: () => { if (s.perfLevel !== l || result) pick(l); } } },
+      el('span.pf-mode-words', {}, el('strong', { textContent: levelName(l) }), el('small', { textContent: LEVEL_HINTS[l] })), pips ?? note, el('span.pf-tick', {}, icon('check', { size: 14 })));
+    return { node, sync() {
+      const now = s.perfLevel === l;
+      node.classList.toggle('on', now); node.setAttribute('aria-checked', String(now));
+      const got = decide({ level: l, custom: s.perfCustom ?? asNow(), specs, glass: s.glass, lowBattery, tested: s.perfTest?.pick });
+      note.textContent = levelName(got.level);
+      const n = EFFECTS.filter(k => got.effects[k]).length;
+      if (pips) { [...pips.children].forEach((p, i) => p.classList.toggle('on', i < n)); node.title = say`${n} dari ${EFFECTS.length} efek aktif`; }
+    } };
+  });
+
+  // ---- Effects: built once, so that the switch under the finger keeps its focus and its motion.
+  const HINTS = { frost: say('Yang ada di belakang panel terlihat buram'), lens: say('Tepi bar pemutar membiaskan halaman di belakangnya'), lyricBlur: say('Tanpa ini, baris lain cukup dibuat pudar'),
+    moving: say('Cahaya di bar pemutar dan latar mode ambient'), motion: say('Perpindahan halaman, tombol, dan lirik'), highRefresh: say('Lirik digambar mengikuti layar, bukan sekitar 60 kali per detik'),
+    pictures: say('Hemat memakai sampul yang lebih kecil, jadi RAM lebih ringan'), video: say('Untuk kartu lirik dan poster') };
+  const PAIRS = { pictures: [say('Normal'), say('Hemat')], video: ['1080p', '720p'] };
+  const effects = EFFECTS.map(k => {
+    const two = PAIRS[k];
+    let shown = null;
+    const seg = () => segmented([[true, two[0]], [false, two[1]]], shown = fx[k], v => { shown = v; change(k, v); });
+    const node = two ? rowEl(ICONS[k], NAMES[k], HINTS[k], seg()) : item(ICONS[k], toggle(NAMES[k], fx[k], v => change(k, v), HINTS[k]));
+    const hint = node.querySelector('small'), input = node.querySelector('input');
+    return { node, sync() {
+      const why = k === 'frost' && !s.glass ? say('Perlu gaya Kaca di Tampilan') : k === 'lens' && !fx.frost ? say('Perlu kaca buram') : k === 'highRefresh' && specs.hz <= 61 ? say('Layar ini hanya 60 Hz') : '';
+      hint.textContent = why || HINTS[k];
+      node.classList.toggle('lit', fx[k]); node.classList.toggle('barred', !!why);
+      if (input) { input.checked = fx[k]; input.disabled = !!why; } else if (shown !== fx[k]) node.querySelector('.seg').replaceWith(seg());
+    } };
+  });
+
   const drawHero = () => {
-    const count = EFFECTS.filter(k => fx[k]).length, auto = s.perfLevel === 'auto';
+    const auto = s.perfLevel === 'auto', last = s.perfTest;
     eyebrow.textContent = result ? say('Hasil tes') : auto ? say('Otomatis') : say('Mode performa');
     name.textContent = levelName(result ? result.pick : used);
-    line.textContent = result ? say`Cocok untuk PC ini. ${Math.round(result.slow * 100)}% frame lambat · RAM ${Math.max(1, Math.round(specs.ram / 1024))} GB · layar ${specs.hz} Hz`
-      : auto ? (lowBattery ? say('Baterai tinggal sedikit, jadi dibuat hemat.') : s.perfTest ? say('Disetel dari hasil tes PC ini.') : say('Disetel untuk PC ini.')) : LEVEL_HINTS[s.perfLevel];
-    big.textContent = result ? result.fps : count; unit.textContent = result ? 'fps' : say`/${EFFECTS.length} efek`;
-    bars.forEach((b, i) => { b.classList.toggle('on', fx[EFFECTS[i]]); b.style.scale = ''; });
-    marks.forEach((m, i) => m.classList.toggle('on', fx[EFFECTS[i]]));
-    const inUse = result && (result.pick === used);
-    fill(foot, ...(result ? [
+    line.textContent = result ? say`Cocok untuk PC ini. ${Math.round(result.slow * 100)}% frame lambat.`
+      : auto ? (lowBattery ? say('Baterai tinggal sedikit, jadi dibuat hemat.') : last ? say('Disetel dari hasil tes PC ini.') : say('Disetel untuk PC ini.')) : LEVEL_HINTS[s.perfLevel];
+    fill(chips, ...[`RAM ${Math.max(1, Math.round(specs.ram / 1024))} GB`, say`${specs.cores} thread`, `${specs.hz} Hz`].map(t => el('span', { textContent: t })));
+    if (result) dial.fps(result.fps, result.fps / specs.hz); else dial.effects();
+    testBtn.textContent = last ? say('Tes lagi') : say('Tes PC ini'); testBtn.disabled = false;
+    testHint.textContent = last ? say`Terakhir: cocok ${levelName(last.pick)}, ${last.fps} fps` : say('Uji kelancaran selama 3 detik');
+    const inUse = result && result.pick === used;
+    fill(foot, ...(result ? [graph,
       el('button.pill.primary', { textContent: inUse ? say('Sedang dipakai') : say`Pakai ${levelName(result.pick)}`, disabled: inUse, on: { click: () => pick(result.pick) } }),
       el('button.pill', { textContent: say('Tutup'), on: { click: () => { result = null; draw(); } } }),
-    ] : [el('small.faint', { textContent: say`${count} dari ${EFFECTS.length} efek aktif` })]));
-  };
-  const drawTest = () => {
-    const last = s.perfTest;
-    testBtn.textContent = last ? say('Tes lagi') : say('Mulai tes'); testBtn.disabled = testing;
-    testHint.textContent = last ? say`Terakhir: cocok ${levelName(last.pick)}, ${last.fps} fps` : say('Uji kelancaran selama 3 detik');
+    ] : [testHint, testBtn]));
+    if (result) drawGraph(graph, record, specs.hz);
   };
   const draw = () => {
     if (testing) return;
-    drawHero(); drawTest();
-    fill(modes, el('section.surface.settings-group.pf-modes', {}, choices(Object.keys(LEVEL_HINTS).map(l => [l, levelName(l), LEVEL_HINTS[l]]), s.perfLevel, pick)));
-    fill(details, ...EFFECTS.map(row));
-    rule.textContent = s.perfLevel === 'custom' ? say('Berlaku langsung.') : say('Pilih Kustom untuk mengubahnya satu per satu.');
+    drawHero();
+    for (const part of [...cards, ...effects]) part.sync();
   };
   async function test() {
     if (testing) return;
     result = null;
-    eyebrow.textContent = say('Tes PC ini'); name.textContent = say('Mengukur…'); line.textContent = say('Tetap di layar ini.'); unit.textContent = 'fps'; big.textContent = '–'; testBtn.disabled = true;
-    fill(foot, el('small.faint', { textContent: say('Mengukur setiap frame dengan semua efek aktif') }));
-    bars.forEach(b => { b.classList.add('on'); b.style.transition = 'none'; });
+    eyebrow.textContent = say('Tes PC ini'); name.textContent = say('Mengukur…'); line.textContent = say('Tetap di layar ini.');
+    testBtn.textContent = say('Mengukur…'); testBtn.disabled = true;
+    fill(foot, graph, testBtn);
+    dial.fps(null, 0);
+    // Gauge and graph are drawn on every frame on purpose: that makes the glass redraw, which is what a weak PC can't keep up with.
     const got = await runTest(hero, (t, frames) => {
-      bars.forEach((b, i) => { b.style.scale = `1 ${(.55 + .45 * Math.sin(t / 210 - i * .7)).toFixed(3)}`; });
-      if (frames.length > 5) big.textContent = Math.round(frames.length * 1000 / frames.reduce((a, b) => a + b, 0));
+      const recent = frames.slice(-30);
+      record = frames;
+      dial.fps(recent.length > 5 ? Math.round(recent.length * 1000 / recent.reduce((a, b) => a + b, 0)) : null, t / (SETTLE + TEST));
+      drawGraph(graph, frames, specs.hz);
     });
-    bars.forEach(b => { b.style.transition = ''; });
     if (got) { result = got; setSetting('perfTest', got); } else if (hero.isConnected) toast(say('Tesnya berhenti karena jendelanya ditutup.'));
     draw();
   }
 
   let shown = false;
-  const off = on('perf', () => { if (hero.isConnected) { shown = true; draw(); } else if (shown) off(); });
+  whileShown(hero, ['perf'], () => { if (hero.isConnected) { shown = true; draw(); } });
   draw();
   requestAnimationFrame(() => { shown = true; });
   // The screen may have changed since the app was opened.
   api.app.specs().then(now => { if (now.hz !== specs.hz) { specs = now; applyPerf(); } }, () => {});
-  return [hero, ...group(say('Mode')).slice(0, 1), modes, ...group(null, testRow), ...group(say('Rincian')).slice(0, 1), details, rule];
+  return [hero, ...group(say('Mode')).slice(0, 1), el('div.pf-modes', { attrs: { role: 'radiogroup', 'aria-label': say('Mode performa') } }, ...cards.map(c => c.node)),
+    ...group(say('Efek')).slice(0, 1), el('section.settings-group.pf-effects', {}, ...effects.map(e => e.node)), el('p.set-caption', { textContent: say('Mengubah satu efek memindahkan mode ke Kustom.') })];
 }

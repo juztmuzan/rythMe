@@ -1,4 +1,5 @@
 // What a song's menu opens: its details, its cover, and the pages of its album and artist.
+import { offline } from './net.js';
 import { state } from './state.js';
 import { el, cover, fmt, iconBtn, original, proxied, savedToast, sheet, toast } from './ui.js';
 import { findSpotifySong, unmatched } from './player.js';
@@ -99,8 +100,8 @@ export async function openPageOf(t, kind) {
   const key = `${kind}Id`;
   let from = t;
   // Some lists only keep a song's names (downloads, Spotify): look the song up.
-  if (t.kind !== 'local' && !t[key]) from = await (unmatched(t) ? findSpotifySong(t) : api.yt.match(t.title, t.artist, t.duration)).catch(() => null) ?? t;
-  if (t.kind !== 'local' && from[key]) { go(kind === 'artist' ? 'artist' : 'collection', { item: { type: kind, id: from[key], title: from[kind] } }); return; }
+  if (t.kind !== 'local' && !t[key] && !offline()) from = await (unmatched(t) ? findSpotifySong(t) : api.yt.match(t.title, t.artist, t.duration)).catch(() => null) ?? t;
+  if (t.kind !== 'local' && from[key] && !offline()) { go(kind === 'artist' ? 'artist' : 'collection', { item: { type: kind, id: from[key], title: from[kind] } }); return; }
   const group = libraryGroup(state.localTracks.find(x => x.id === t.id) ?? t, kind);
   if (group) go('group', group);
   else toast(kind === 'artist' ? say('Halaman artisnya tidak ditemukan.') : say('Albumnya tidak ditemukan.'));
