@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- When the day's free translations are used up, RythMe says so. Before, the service's warning showed up as the translation under every line.
+
 ## 1.4.0 (2026-12-26)
 
 Songs can be downloaded and heard without internet, Home makes its own mixes every day, and the lyrics menu, both share editors, video mode, the profile, the look back and most pages are rebuilt.

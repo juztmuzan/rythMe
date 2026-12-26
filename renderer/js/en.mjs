@@ -141,7 +141,7 @@ export const EN = {
   'Tidak ada hasil untuk "{0}". Coba kata lain.': 'No results for "{0}". Try other words.', 'Pencarian "{0}"': 'Search "{0}"', 'Jelajahi': 'Browse', 'Pencarian kamu': 'Your searches', 'Hapus semua': 'Clear all', 'Hapus pencarian {0}': 'Remove search {0}',
 
   // ---- Lyrics
-  'Terjemahan tidak tersedia saat ini.': "Translation isn't available right now.", 'Menerjemahkan lirik…': 'Translating lyrics…', 'Mengubah ke huruf Latin…': 'Converting to Latin letters…', 'Pilih lagu untuk melihat lirik.': 'Pick a song to see its lyrics.', 'Mencari lirik…': 'Finding lyrics…',
+  'Terjemahan tidak tersedia saat ini.': "Translation isn't available right now.", 'Jatah terjemahan gratis hari ini sudah habis. Coba lagi besok.': "Today's free translations are used up. Try again tomorrow.", 'Menerjemahkan lirik…': 'Translating lyrics…', 'Mengubah ke huruf Latin…': 'Converting to Latin letters…', 'Pilih lagu untuk melihat lirik.': 'Pick a song to see its lyrics.', 'Mencari lirik…': 'Finding lyrics…',
   'Lirik ini belum tersinkron dengan lagu.': "These lyrics aren't synced to the song.", 'Belum ada lirik untuk lagu ini.': 'No lyrics for this song yet.', 'Cari sumber lain': 'Try other sources', 'Sumber: {0}': 'Source: {0}', ' (luas)': ' (wide search)', ' dtk': ' s',
   'Layar penuh': 'Full screen', 'Atur lirik': 'Lyrics settings', 'Versi': 'Versions', 'Tampilan': 'Appearance',
   'Indonesia': 'Indonesian', 'Inggris': 'English', 'Jawa': 'Javanese', 'Sunda': 'Sundanese', 'Melayu': 'Malay', 'Jepang': 'Japanese', 'Korea': 'Korean', 'Mandarin': 'Chinese', 'Arab': 'Arabic', 'Spanyol': 'Spanish',

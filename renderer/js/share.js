@@ -96,7 +96,7 @@ export async function openShare() {
       const texts = lines.map(l => l.text);
       small[k] = k === 'latin' ? await window.api.lyrics.romanize(texts) : await window.api.lyrics.translate(texts, state.settings.translateTo);
       return true;
-    } catch { toast(k === 'latin' ? say('Huruf Latin tidak tersedia saat ini.') : say('Terjemahan tidak tersedia saat ini.')); return false; }
+    } catch (e) { toast(k === 'latin' ? say('Huruf Latin tidak tersedia saat ini.') : e.message); return false; }
   }
   if (o.latin || o.translate) Promise.all(['latin', 'translate'].filter(k => o[k]).map(fetchSmall)).then(redraw);
   const under = k => async v => { change({ [k]: v }); if (v && !await fetchSmall(k)) { change({ [k]: false }, true); return; } redraw(); };

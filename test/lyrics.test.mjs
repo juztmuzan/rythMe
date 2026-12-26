@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { describe, fits } from '../lib/lyric-match.mjs';
 import { fromTtml, tidyKugou } from '../lib/lyric-sources.mjs';
-import { byFit, parseLrc } from '../lib/lyrics.mjs';
+import { byFit, parseLrc, translate } from '../lib/lyrics.mjs';
 
 const song = (title, artist, duration = 200) => describe({ id: 'local:1', title, artist, duration });
 const hit = (title, artist, duration = 200) => ({ title, artist, duration });
@@ -46,4 +46,31 @@ test('in time beats words only, which beats timing for another version', () => {
   const c = (key, o) => ({ key, source: 'LRCLIB', synced: true, durationDiff: 0, ...o });
   const list = [c('far', { durationDiff: 40 }), c('plain', { synced: false }), c('line', { durationDiff: 1 }), c('word', { word: true, durationDiff: 2 }), c('mine', { own: true })];
   assert.deepEqual(list.sort(byFit).map(x => x.key), ['mine', 'word', 'line', 'plain', 'far']);
+});
+
+test('a refusal of the translation service never becomes a lyric', async t => {
+  const answer = (text, responseStatus = 200, more = {}) => new Response(JSON.stringify({ responseData: { translatedText: text }, responseStatus, ...more }));
+  let reply; const asked = t.mock.method(globalThis, 'fetch', async url => reply(new URL(url).searchParams.get('q')));
+  t.mock.timers.enable({ apis: ['Date'], now: 1e12 });
+
+  reply = q => answer(q.toUpperCase());
+  assert.deepEqual(await translate(['one', 'two']), ['ONE', 'TWO']);
+  reply = q => answer(q.replace('\n', ' ')); // merged: asked again line by line
+  assert.deepEqual(await translate(['one', 'two']), ['one', 'two']);
+  reply = () => answer('PLEASE SELECT TWO DISTINCT LANGUAGES', '403');
+  assert.deepEqual(await translate(['satu', 'dua']), ['', '']);
+  reply = () => answer('INVALID LANGUAGE PAIR SPECIFIED', '403');
+  await assert.rejects(translate(['one']), /tidak tersedia/);
+  reply = () => { throw new TypeError('fetch failed'); };
+  await assert.rejects(translate(['one']), /tidak tersedia/);
+
+  // The day's amount runs out while lines are asked for one by one.
+  reply = q => q.includes('\n') ? answer('merged') : q === 'one' ? answer('satu') : answer('MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY.', 429, { quotaFinished: null });
+  await assert.rejects(translate(['one', 'two', 'three']), /besok/);
+  const before = asked.mock.callCount();
+  await assert.rejects(translate(['one']), /besok/);
+  assert.equal(asked.mock.callCount(), before); // left alone for now
+  t.mock.timers.tick(3600_001);
+  reply = q => answer(q.toUpperCase());
+  assert.deepEqual(await translate(['one']), ['ONE']);
 });

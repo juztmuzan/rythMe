@@ -99,20 +99,23 @@ export async function loadLyrics(t) {
   lyr.data = data ?? lyr.data;
   if (lyr.data.synced?.length) lyr.data.synced = lyr.data.synced.map(stripSection);
   if (lyr.data.plain) lyr.data.plain = lyr.data.plain.split('\n').map(t => t.replace(SECTION_RE, '')).join('\n');
-  if (lyr.showTranslation) await translateNow(my);
+  if (lyr.showTranslation) await translateNow(my, true);
   if (state.settings.lyricRomaji) await romanizeNow(my);
   render();
   emit('lyrics');
 }
 
-async function translateNow(my = token) {
+let refused = ''; // why the last translation failed: said once, not again for every song that starts
+async function translateNow(my = token, byItself = false) {
   const lines = lyr.data.synced.length ? lyr.data.synced.map(l => l.text) : lyr.data.plain.split('\n');
   if (!lines.length) return;
   try {
     const tr = await api.lyrics.translate(lines, state.settings.translateTo);
+    refused = '';
     if (my === token) lyr.translation = tr;
-  } catch {
-    toast(say('Terjemahan tidak tersedia saat ini.'));
+  } catch (e) {
+    if (!byItself || refused !== e.message) toast(e.message);
+    refused = e.message;
   }
 }
 
