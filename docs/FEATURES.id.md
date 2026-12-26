@@ -90,7 +90,7 @@ Dibuka dengan tombol ⋯ atau klik kanan.
   | Gaya | Tampilannya |
   |---|---|
   | *Baris* | daftar yang bergulir mengikuti lagu |
-  | *Dinamis* | beberapa kata sekaligus dalam ukuran berbeda, setinggi sampul di mode ambient |
+  | *Dinamis* | beberapa kata sekaligus dalam baris yang ukurannya berbeda-beda, paling tinggi setinggi sampul di mode ambient |
   | *Mesin tik* | huruf demi huruf mengikuti penyanyi, dengan tiga kecepatan ketik dan kursor berkedip kalau kamu mau |
   | *Chat* | gelembung muncul saat dinyanyikan, titik mengetik menandai yang berikutnya, dan penyanyi kedua ada di sisi seberang |
 

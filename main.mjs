@@ -304,6 +304,7 @@ handle('yt:look', async (id, want, light) => {
   return seen.find(Boolean) ?? null;
 });
 handle('yt:search', (q, type) => YT.search(str(q, 200), ['song', 'video', 'album', 'artist', 'playlist', 'podcast'].includes(type) ? type : 'song'));
+handle('yt:songs', q => YT.searchSongs(str(q, 200)));
 handle('yt:suggest', q => YT.suggestions(str(q, 100)));
 handle('yt:radio', id => YT.radio(str(id, 100)));
 handle('yt:alternatives', t => YT.alternatives(trackArg(t)));
@@ -567,7 +568,7 @@ handle('remote:start', () => Remote.start({
   coverFile: async (name, small) => (!/^[\w-]+\.(jpg|png)$/.test(name) ? null : small ? smallCover(coverDir(), name, makeSmall) : path.join(coverDir(), name)),
   onCount: n => mainWin?.webContents.send('remote:phones', n),
   onCommand: async (cmd, arg) => {
-    if (cmd === 'search') return YT.search(str(arg, 200), 'song');
+    if (cmd === 'search') { const { songs, versions } = await YT.searchSongs(str(arg, 200)); return [...songs, ...versions]; }
     return { ok: sendCommand(cmd, arg) };
   },
 }));

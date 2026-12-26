@@ -39,7 +39,7 @@ function ink(row) {
 }
 
 function dynamic(root, { lines, under, go, look, span }) {
-  let all = [], n = -2, node = null, words = [], lit = -1, size = '', top = 0, high = 0;
+  let all = [], n = -2, node = null, words = [], lit = -1, size = '', top = 0, high = 0, shape = 0;
   const now = () => `${root.clientWidth}x${root.clientHeight}@${span()}*${look().scale}`;
   const pause = breaks(root, look);
 
@@ -53,16 +53,16 @@ function dynamic(root, { lines, under, go, look, span }) {
     const set = el('div.v-set', {}, ...rows), box = el('div.verse', { style: `top:${top}px;height:${high}px`, on: { click: () => go(v.line) } }, set, ...under(v.line));
     return { box, set, rows, scales: v.rows.map(r => r.scale) };
   };
-  /** As large as the area allows: the letters of the first row touch its top, those of the last its bottom, and nothing passes them. */
+  /** As large as the area allows. Where the words are enough, the first row touches its top and the last its bottom; nothing passes them. */
   const measure = ({ box, set, rows, scales }) => {
     const W = root.clientWidth - 24, more = [...box.children].reduce((sum, c) => sum + (c === set ? 0 : c.offsetHeight + 14), 0), small = Math.min(1, look().scale); // it fills the area already, so it can only be made smaller
     rows.forEach(r => { r.style.fontSize = '100px'; });
     const reach = rows.map(ink), line = rows[0].offsetHeight / 100;
-    const { sizes, gap } = fillRows(rows.map((r, i) => ({ scale: scales[i], wide: r.offsetWidth / 100 * scales[i], tall: (reach[i].up + reach[i].down) * scales[i] })), W, high - more);
+    const { size: large, gap } = fillRows(rows.map((r, i) => ({ wide: r.offsetWidth / 100 * scales[i], tall: (reach[i].up + reach[i].down) * scales[i] })), W, high - more);
     // Between the letters of two rows lies the gap; the free part of their line boxes is taken off again.
     let below = 0;
     rows.forEach((r, i) => {
-      const px = sizes[i] * scales[i] * small, above = (reach[i].up - line / 2) * px;
+      const px = large * scales[i] * small, above = (reach[i].up - line / 2) * px;
       Object.assign(r.style, { fontSize: `${px}px`, marginTop: `${above + below + (i ? gap * small : 0)}px` });
       below = (reach[i].down - line / 2) * px;
     });
@@ -91,7 +91,10 @@ function dynamic(root, { lines, under, go, look, span }) {
       if (!W || !H) return;
       const [from, to] = span();
       top = from; high = Math.max(1, to - from);
-      all = verses(lines, (W - 24) / high); size = now();
+      // Only another shape asks for other rows: while the window is being resized the words stay where they are.
+      const near = Math.max(.05, Math.round((W - 24) / high * 20) / 20);
+      if (near !== shape) { shape = near; all = verses(lines, near); }
+      size = now();
       root.querySelectorAll('.verse').forEach(v => v.remove());
       node = null; n = -2;
     },

@@ -90,7 +90,7 @@ The ⋯ button or a right-click opens it.
   | Style | What it looks like |
   |---|---|
   | *Lines* | a list that scrolls along with the song |
-  | *Dynamic* | a few words at a time in different sizes, as tall as the cover in ambient mode |
+  | *Dynamic* | a few words at a time in rows of different sizes, up to the height of the cover in ambient mode |
   | *Typewriter* | letter by letter with the singer, in three typing speeds, with a blinking cursor if you like |
   | *Chat* | bubbles arrive as they are sung, typing dots announce the next one, and the second singer sits on the other side |
 

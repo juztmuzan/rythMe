@@ -42,8 +42,15 @@ export function rowAt(lines, t, stay = 1.2, gap = 3) {
 }
 
 // ---- Dynamic -----------------------------------------------------------------------------------
-const MOST = 7, LONG = 36; // words and letters in one arrangement
-const SCALES = { 1: [[1]], 2: [[1, .5], [.5, 1], [1, .36], [.36, 1], [1, .7], [.7, 1]], 3: [[.36, 1, .5], [.5, 1, .36], [.5, .36, 1], [.36, .6, 1], [1, .5, .36], [1, .36, .6], [.6, 1, .6], [.6, .6, 1], [1, .6, .6]] };
+const MOST = 9, LONG = 48; // words and letters in one arrangement
+// How large each row is, from the top. Neighbours always differ, so the right edge steps in and out instead of making a box.
+const SCALES = {
+  1: [[1]],
+  2: [[1, .55], [.6, 1], [1, .78], [.75, 1], [1, .38], [.42, 1], [.86, 1]],
+  3: [[1, .65, .85], [.9, .65, 1], [1, .6, .34], [.5, 1, .62], [.42, 1, .72], [.7, .44, 1], [1, .5, .74], [.62, 1, .38], [.36, .62, 1]],
+  4: [[.5, 1, .58, .36], [1, .62, .88, .5], [.6, .42, 1, .62], [.8, .5, .64, 1], [1, .5, .36, .76], [.45, .8, .52, 1], [.62, 1, .45, .8]],
+  5: [[.94, .76, 1, .6, .36], [.5, 1, .6, .48, .34], [.6, .4, 1, .5, .74], [1, .6, .88, .5, .72], [.42, .7, .5, 1, .6], [.76, .5, .36, 1, .56]],
+};
 const letters = ws => ws.reduce((n, w) => n + w.text.length + (w.space ? 1 : 0), 0);
 
 /** Cuts a long line where the singer breathes, at a comma, or in the middle. */
@@ -59,41 +66,50 @@ function parts(ws) {
   return [...parts(ws.slice(0, best)), ...parts(ws.slice(best))];
 }
 
-/** Every way to put n words on one to three rows, as the places where a row begins. */
-function* cuts(n) {
-  yield [0];
-  for (let a = 1; a < n; a++) { yield [0, a]; for (let b = a + 1; b < n; b++) yield [0, a, b]; }
+/** Every way to put n words on one to five rows, as the places where a row begins. */
+function* cuts(n, at = [0]) {
+  yield at;
+  if (at.length < 5) for (let next = at.at(-1) + 1; next < n; next++) yield* cuts(n, [...at, next]);
 }
 const chance = text => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32; };
 
-/** Letter sizes that make rows reach from the top of an area of W x H to its bottom. `rows`: their `scale` (1 for the large
- *  one), and how wide and tall that makes them at size 1. The large row decides; when it is as wide as the area, the others grow, and what is still free goes between
- *  the rows, up to a point: two long words would drift apart. Returns { sizes, gap, height }. */
+/** The size of the large letters at which rows fit an area of W x H, and the space between them. `rows`: how wide and tall each is
+ *  when the large letters are 1. All rows grow together: a short one stays short. The rows may move apart a little to reach the
+ *  bottom, but stay one block. Returns { size, gap, height }. */
 export function fillRows(rows, W, H) {
   const n = rows.length, tall = rows.reduce((sum, r) => sum + r.tall, 0);
   const size = Math.min(W / Math.max(...rows.map(r => r.wide)), H / (tall + GAP * (n - 1)), H * .48, W * .36); // no word becomes a wall
-  const at = f => rows.map(r => Math.min(size * f, Math.max(size, Math.min(W / r.wide, H * .55 / r.scale)))), high = sizes => sizes.reduce((sum, s, i) => sum + s * rows[i].tall, 0);
-  let grow = 1;
-  if (n > 1) for (let step = .4; step > .01; step /= 2) while (grow + step <= 1.8 && high(at(grow + step)) + GAP * size * (n - 1) <= H) grow += step;
-  const sizes = at(grow), used = high(sizes), gap = n > 1 ? Math.min((H - used) / (n - 1), size * WIDE) : 0;
-  return { sizes, gap, height: used + gap * (n - 1) };
+  const gap = n > 1 ? Math.min((H - tall * size) / (n - 1), size * WIDE) : 0;
+  return { size, gap, height: tall * size + gap * (n - 1) };
 }
-const GAP = .2, WIDE = .75; // between two rows, in letter sizes: usual and at most
+const LUCK = .35; // how much chance has a say
+const GAP = .15, WIDE = .3; // between two rows, in large letters: usual and at most
 
-function arrange(ws, aspect, name, last) {
+/** `past`: the looks of the last few arrangements, which this one should not repeat. */
+function arrange(ws, aspect, name, past) {
+  // A very long line (only pictures show one whole) is set in pieces of a few words: there are too many ways to cut it.
+  const step = Math.ceil(ws.length / 14), pieces = Math.ceil(ws.length / step);
   // The word to stress: the longest that is not a little one; of equals the later.
   const key = ws.reduce((b, w) => { const n = plain(w.text).length - (SMALL.has(plain(w.text)) ? 20 : 0); return n >= b.n ? { n, w } : b; }, { n: -99, w: ws[0] }).w;
+  const small = new Set(ws.filter(w => SMALL.has(plain(w.text)))), sums = [0]; // letters before each word
+  for (const w of ws) sums.push(sums.at(-1) + letters([w]));
   let best = null;
-  for (const at of cuts(ws.length)) {
-    const rows = at.map((from, i) => ws.slice(from, at[i + 1]));
+  for (const at of cuts(pieces)) {
+    const rows = at.map((from, i) => ws.slice(from * step, (at[i + 1] ?? pieces) * step)), long = at.map((from, i) => (sums[Math.min(ws.length, (at[i + 1] ?? pieces) * step)] - sums[from * step]) * .62);
+    if (rows.some(r => r.length > Math.max(4, ws.length / 3))) continue;
+    // A row holds a phrase of two or three words; one word by itself now and then.
+    const crowded = rows.reduce((sum, r) => sum + Math.max(0, r.length - 3), 0), alone = Math.max(0, rows.filter(r => r.length === 1).length - Math.max(1, 5 - ws.length)), hanging = rows.some((r, i) => i && small.has(rows[i - 1].at(-1)) && rows[i - 1].length > 1);
     for (const scales of SCALES[rows.length]) {
-      const wide = rows.map((r, i) => letters(r) * .62 * scales[i]), look = scales.join('/'), large = rows[scales.indexOf(1)];
-      const { sizes, height, gap } = fillRows(rows.map((r, i) => ({ scale: scales[i], wide: wide[i], tall: .76 * scales[i] })), aspect, 1);
-      const filled = rows.reduce((a, r, i) => a + wide[i] * scales[i] * sizes[i] ** 2, 0) / aspect;
-      const score = filled * 1.5 + height * .9 - gap * 1.6 + (large.includes(key) ? .45 : 0) - (large.every(w => SMALL.has(plain(w.text))) ? .3 : 0) - (Math.min(...scales.map((s, i) => s * sizes[i])) < .07 ? .5 : 0)
-        - (rows.length === 1 && ws.length > 2 ? .4 : 0) - (rows.some((r, i) => i && SMALL.has(plain(rows[i - 1].at(-1).text)) && rows[i - 1].length > 1) ? .06 : 0)
-        - (look === last ? 2 : 0) + chance(name + look + at) * .3;
-      if (!best || score > best.score) best = { score, look, rows: rows.map((words, i) => ({ scale: scales[i], words })) };
+      const wide = long.map((w, i) => w * scales[i]), look = scales.join('/'), most = Math.max(...wide), large = rows[scales.indexOf(1)];
+      const { size, height } = fillRows(rows.map((r, i) => ({ wide: wide[i], tall: .76 * scales[i] })), aspect, 1);
+      const filled = wide.reduce((sum, w, i) => sum + w * scales[i], 0) * size ** 2 / aspect;
+      const even = wide.reduce((sum, w, i) => sum + (i && Math.abs(w - wide[i - 1]) < most * .14 ? 1 : 0), 0); // rows that end under each other
+      const score = filled * 1.4 + height * .9 - even * .4 - crowded * .3 - alone * .35 + (large.includes(key) ? .3 : 0) - (large.every(w => small.has(w)) ? .15 : 0)
+        - (Math.min(...scales) * size < .06 ? .5 : 0) - (rows.length === 1 && ws.length > 2 ? .4 : 0) - (hanging ? .06 : 0)
+        - (look === past[0] ? 2 : past.includes(look) ? .3 : 0) ;
+      if (best && score + LUCK <= best.score) continue;
+      const lucky = score + chance(name + look + at) * LUCK;
+      if (!best || lucky > best.score) best = { score: lucky, look, rows: rows.map((words, i) => ({ scale: scales[i], words })) };
     }
   }
   return best;
@@ -106,7 +122,7 @@ export function verses(lines, aspect, whole) {
   lines.forEach((l, line) => {
     if (!/[\p{L}\p{N}]/u.test(l.text || '')) return; // "..." and "♪" only mark a pause
     (whole ? [timed(l)] : parts(timed(l))).forEach((ws, i) => {
-      const { look, rows } = arrange(ws, aspect, `${line}.${i}.${l.text}`, out.at(-1)?.look);
+      const { look, rows } = arrange(ws, aspect, `${line}.${i}.${l.text}`, out.slice(-3).map(v => v.look).reverse());
       out.push({ line, start: ws[0].time, end: ws.at(-1).end, look, rows });
     });
   });

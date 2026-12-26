@@ -12,7 +12,7 @@ const listen = channel => fn => {
 contextBridge.exposeInMainWorld('api', {
   lang: ipcRenderer.sendSync('app:lang'),
   yt: {
-    search: invoke('yt:search'), suggest: invoke('yt:suggest'), radio: invoke('yt:radio'),
+    search: invoke('yt:search'), songs: invoke('yt:songs'), suggest: invoke('yt:suggest'), radio: invoke('yt:radio'),
     alternatives: invoke('yt:alternatives'), album: invoke('yt:album'), playlist: invoke('yt:playlist'),
     artist: invoke('yt:artist'), home: invoke('yt:home'), match: invoke('yt:match'), quality: invoke('yt:quality'),
   },

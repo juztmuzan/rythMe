@@ -125,3 +125,9 @@ test('of several pages those that can be read count', async () => {
   assert.deepEqual((await read(['x', 'y', 'z'], 1, { exe: 'yt-dlp', run })).map(p => p.title), ['a', 'c']);
   await assert.rejects(read('x', 1, { exe: 'yt-dlp', run }), /one is gone/);
 });
+
+test('the search puts the most watched song with those words first, not a trailer or an hour of remixes', async () => {
+  const video = (id, title, views, duration = 220) => ({ id: id.padEnd(11, '0'), title, channel: 'c', view_count: views, duration });
+  const b = createBackup(async () => ({ entries: [video('a', 'Bad Apple but in a game', 7e6), video('b', 'Bad Apples trailer', 9e8), video('c', 'Bad Apple mix', 5e8, 5000), video('d', '【東方】Bad Apple!! PV', 1.5e8)] }));
+  assert.deepEqual((await b.search('bad apple')).map(t => t.id[0]), ['d', 'a', 'b', 'c']);
+});

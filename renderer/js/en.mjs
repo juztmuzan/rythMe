@@ -109,6 +109,7 @@ export const EN = {
   'Belum selesai': 'Not finished', 'Lanjut dari tempat terakhir': 'Pick up where you left off', 'Lanjut dari {0}': 'Go on from {0}', 'Lanjutkan {0}': 'Continue {0}', 'Suasana': 'Moods',
   'Rekomendasi tidak bisa dimuat. Periksa koneksi internet.': "Couldn't load recommendations. Check your internet connection.", 'Rekomendasi YouTube': 'YouTube picks', 'Dari YouTube Music': 'From YouTube Music',
   'Belum ada lagu untuk diacak di sini.': 'No songs to shuffle here yet.', 'Semua lagu kamu': 'All your songs', 'Lagu kamu': 'Your songs', 'Lagu yang kamu sukai': 'Songs you like', 'Favorit kamu': 'Your favourites',
+  'Cover, remix, dan judul yang sama': 'Covers, remixes and songs of the same name',
   'Milik kamu': 'Yours', 'Playlist buatanmu': 'Playlists you made', 'Buka Pustaka': 'Open Library', 'Terakhir diputar': 'Recently played', 'Buka riwayat': 'Open history', 'Suasana dan gaya musik': 'Moods and music styles',
 
   // ---- Downloads (offline songs)

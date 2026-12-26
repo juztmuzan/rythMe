@@ -434,9 +434,9 @@ export function lyricPainter({ o, t, lines, picked, art, photo, pal, scale = 1, 
       const set = whole => verses(told, a.w / a.h, whole).map(v => {
         const s = sub(v.line), room = a.h - (s ? s.h + 30 * u : 0), k = Math.min(1, o.size ?? 1);
         const probe = v.rows.map(r => { pen.font = fontFor(100); const gap = pen.measureText(' ').width; let x = 0; const words = r.words.map(w => { const wide = pen.measureText(w.text).width, at = x; x += wide + (w.space ? gap : 0); return { ...w, x: at, wide }; }); const last = words.at(-1); return { words, wide: last.x + last.wide, scale: r.scale }; });
-        const fit = fillRows(probe.map(r => ({ scale: r.scale, wide: r.wide / 100 * r.scale, tall: r.scale })), a.w * k, room * k), used = fit.height + (s ? s.h + 30 * u : 0);
+        const fit = fillRows(probe.map(r => ({ wide: r.wide / 100 * r.scale, tall: r.scale })), a.w * k, room * k), used = fit.height + (s ? s.h + 30 * u : 0);
         let y = a.y + (a.h - used) / 2;
-        const rows = probe.map((r, i) => { const cap = r.scale * fit.sizes[i], w = r.wide * cap / 100, row = { ...r, cap, y: y + cap, x: rowX(o.align, a.x, a.w, w), k: cap / 100 }; y += cap + fit.gap; return row; });
+        const rows = probe.map((r, i) => { const cap = r.scale * fit.size, w = r.wide * cap / 100, row = { ...r, cap, y: y + cap, x: rowX(o.align, a.x, a.w, w), k: cap / 100 }; y += cap + fit.gap; return row; });
         return { ...v, rows, sub: s, subY: y - fit.gap + 30 * u };
       });
       const sets = set(false), stills = set(true);

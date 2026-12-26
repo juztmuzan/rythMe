@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Searching for a song puts the song itself first. Karaoke, sped-up copies, remixes, covers and namesakes hardly anyone plays stand in a list of their own below it, and a song that was only ever put up as a video is found too. When yt-dlp has to stand in for YouTube Music, the most watched match comes first instead of a parody or a trailer. Ask for a version or a singer by name and it stays on top. Artists without a page of their own are no longer missing their name.
+- The Dynamic lyrics have a freer layout: up to five rows of a few words, each a different size, with a right edge that steps in and out. Rows are no longer stretched to the same width, which made every line look like a box. The Big words card in Share lyrics follows.
 - When the day's free translations are used up, RythMe says so. Before, the service's warning showed up as the translation under every line.
 
 ## 1.4.0 (2026-12-26)

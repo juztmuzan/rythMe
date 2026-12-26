@@ -13,7 +13,7 @@ import { say } from './i18n.js';
 
 const api = window.api;
 const FILTERS = [['song', say('Lagu')], ['video', say('Video##many')], ['album', say('Album##many')], ['artist', say('Artis##many')], ['playlist', say('Playlist##many')], ['podcast', say('Podcast##many')]];
-let last = { q: '', type: 'song', results: null };
+let last = { q: '', type: 'song', results: null }; // results: { items, versions } — versions: covers, karaoke and the like
 
 registerPage('search', () => {
   const filters = FILTERS;
@@ -47,23 +47,25 @@ registerPage('search', () => {
     searching(true);
     fill(results, el('div.skeleton', { attrs: { role: 'status', 'aria-label': say('Mencari') } }, ...Array.from({ length: 8 }, () => el('div.sk-row', {}, el('i'), el('span', {}, el('i'), el('i'))))));
     try {
-      const items = await api.yt.search(q, last.type);
+      const found = last.type === 'song' ? await api.yt.songs(q).then(r => ({ items: r.songs, versions: r.versions })) : { items: await api.yt.search(q, last.type), versions: [] };
       if (my !== token) return;
-      last.results = items;
-      showResults(items);
+      last.results = found;
+      showResults(found.items, found.versions);
     } catch {
       checkNet();
       if (my === token) fill(results, el('p.empty', { textContent: say('Pencarian gagal. Periksa koneksi internet lalu coba lagi.') }));
     }
   };
   const searching = on => { chips.hidden = !on || offline(); cancel.hidden = !on; if (on) requestAnimationFrame(() => lens?.sync(false)); };
-  const showResults = items => {
+  const showResults = (items, versions = []) => {
     searching(true);
     const tracks = items.filter(i => i.type === 'track'), others = items.filter(i => i.type !== 'track');
     fill(results,
       !items.length ? el('p.empty', { textContent: say`Tidak ada hasil untuk "${last.q}". Coba kata lain.` }) : null,
       others.length ? el('div.grid-cards', { style: 'margin-top:18px' }, ...others.map(card)) : null,
-      tracks.length ? el('div', { style: 'margin-top:14px' }, trackList(tracks, { source: say`Pencarian "${last.q}"` })) : null);
+      tracks.length ? el('div', { style: 'margin-top:14px' }, trackList(tracks, { source: say`Pencarian "${last.q}"` })) : null,
+      versions.length ? section(say('Cover, remix, dan judul yang sama')) : null,
+      versions.length ? trackList(versions, { source: say`Pencarian "${last.q}"` }) : null);
     if (moves()) results.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: GLIDE });
   };
 
@@ -113,7 +115,7 @@ registerPage('search', () => {
     opts.forEach((b, i) => b.classList.toggle('sel', i === sel));
   });
 
-  if (last.q && offline()) run(); else if (last.results && last.q) showResults(last.results); else if (last.q) run(); else showBrowse();
+  if (last.q && offline()) run(); else if (last.results && last.q) showResults(last.results.items, last.results.versions); else if (last.q) run(); else showBrowse();
   setTimeout(() => input.focus({ preventScroll: true }), 30);
   return [head(say('Cari')), el('div.search-top', {}, el('div.searchbox', {}, icon('search'), input), cancel, sugg), chips, results];
 });
