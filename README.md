@@ -1,8 +1,8 @@
 <div align="center">
   <img src="docs/images/icon.png" width="120" alt="RythMe logo">
   <h1>RythMe</h1>
-  <p><b>A music player for Windows with lyrics that follow the song.</b><br>
-  The files on your PC and the songs of YouTube Music, in one library.</p>
+  <h3>Your music, word by word.</h3>
+  <p>Your own files and YouTube Music, side by side<br>in one elegant player for Windows.</p>
   <p>
     <a href="https://github.com/juztmuzan/RythMe/releases/latest"><img src="https://img.shields.io/github/v/release/juztmuzan/RythMe?label=version&color=f0845c" alt="version"></a>
     <img src="https://img.shields.io/badge/Windows-10%20and%2011-5b7cfa" alt="Windows 10 and 11">

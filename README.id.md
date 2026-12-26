@@ -1,8 +1,8 @@
 <div align="center">
   <img src="docs/images/icon.png" width="120" alt="Logo RythMe">
   <h1>RythMe</h1>
-  <p><b>Pemutar musik untuk Windows dengan lirik yang mengikuti lagunya.</b><br>
-  File di PC dan lagu dari YouTube Music, dalam satu pustaka.</p>
+  <h3>Musikmu, kata demi kata.</h3>
+  <p>Koleksimu sendiri dan YouTube Music, berdampingan<br>dalam satu pemutar yang elegan untuk Windows.</p>
   <p>
     <a href="https://github.com/juztmuzan/RythMe/releases/latest"><img src="https://img.shields.io/github/v/release/juztmuzan/RythMe?label=versi&color=f0845c" alt="versi"></a>
     <img src="https://img.shields.io/badge/Windows-10%20dan%2011-5b7cfa" alt="Windows 10 dan 11">
